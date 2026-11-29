@@ -28,12 +28,15 @@ public sealed class AuditInterceptor(ITenantContext tenant, RequestContext reque
     /// <summary>Never written to the audit log in clear.</summary>
     public static readonly HashSet<string> Masked = new(StringComparer.Ordinal)
     {
-        nameof(User.PasswordHash), nameof(RefreshToken.TokenHash), nameof(UserMfa.SecretProtected),
-        nameof(UserMfa.RecoveryCodesHash), nameof(Secret.Ciphertext), nameof(Invitation.TokenHash),
+        nameof(User.PasswordHash), nameof(RefreshToken.TokenHash),
+        nameof(PasswordResetToken.TokenHash), nameof(EmailVerificationToken.TokenHash),
+        nameof(UserMfa.SecretProtected), nameof(UserMfa.RecoveryCodesHash),
+        nameof(Secret.Ciphertext), nameof(Invitation.TokenHash),
     };
 
     /// <summary>Not audited here: logs of their own, or high-volume session plumbing.</summary>
     private static readonly HashSet<Type> Skipped = [typeof(AuditLog), typeof(ConfigChangeLog), typeof(RefreshToken),
+        typeof(PasswordResetToken), typeof(EmailVerificationToken),
         typeof(CaDesk.Domain.Notifications.Notification)];   // the outbox is its own log
 
     /// <summary>

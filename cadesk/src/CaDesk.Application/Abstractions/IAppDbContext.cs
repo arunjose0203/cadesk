@@ -49,6 +49,8 @@ public interface IAppDbContext
     DbSet<UserRole> UserRoles { get; }
     DbSet<Permission> Permissions { get; }
     DbSet<RefreshToken> RefreshTokens { get; }
+    DbSet<PasswordResetToken> PasswordResetTokens { get; }
+    DbSet<EmailVerificationToken> EmailVerificationTokens { get; }
     DbSet<UserMfa> UserMfa { get; }
     DbSet<Invitation> Invitations { get; }
     DbSet<ClientGroup> ClientGroups { get; }

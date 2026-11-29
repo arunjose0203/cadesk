@@ -23,6 +23,19 @@ export default tseslint.config(
         'warn',
         { allowConstantExport: true },
       ],
+      'no-restricted-globals': [
+        'error',
+        {
+          name: 'fetch',
+          message: 'Use api(), apiText(), or apiBlob() from src/api.ts so bearer auth and 401 refresh apply.',
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/api.ts'],
+    rules: {
+      'no-restricted-globals': 'off',
     },
   },
 )

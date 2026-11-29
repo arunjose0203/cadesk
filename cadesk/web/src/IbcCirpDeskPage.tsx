@@ -4,6 +4,7 @@ import { downloadAsPdfFromHtml } from './components/htmlPdf'
 import {
   ibcCirpApi,
   api,
+  apiText,
   type CirpCaseDto,
   type CirpCaseDetailDto,
   type SaveCirpCaseRequest,
@@ -480,8 +481,7 @@ export function IbcCirpDeskPage({ can }: { can?: (p: string) => boolean }) {
     setLoading(true)
     try {
       const url = ibcCirpApi.getImDossierHtmlUrl(selectedCaseId)
-      const res = await fetch(url, { headers: { 'Authorization': `Bearer ${localStorage.getItem('token') || ''}` } })
-      const html = await res.text()
+      const html = await apiText(url)
       setDossierHtml(html)
       setShowDossierModal(true)
     } catch (err: unknown) {

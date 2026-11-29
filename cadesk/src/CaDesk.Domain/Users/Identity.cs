@@ -14,6 +14,7 @@ public class User : TenantEntity, ISoftDelete
     public int FailedLoginCount { get; set; }
     public DateTime? LockoutUntil { get; set; }
     public DateTime? LastLoginAt { get; set; }
+    public DateTime? EmailVerifiedAt { get; set; }
     public DateTime? DeletedAt { get; set; }
 
     public List<UserRole> UserRoles { get; set; } = new();
@@ -91,6 +92,28 @@ public class Invitation : Entity, ITenantOwned
     public DateTime ExpiresAt { get; set; }
     public DateTime? AcceptedAt { get; set; }
     public Guid InvitedBy { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>Single-use password reset token (SHA-256 hash stored; 30-minute expiry; one active token per user).</summary>
+public class PasswordResetToken : Entity, ITenantOwned
+{
+    public Guid FirmId { get; set; }
+    public Guid UserId { get; set; }
+    public string TokenHash { get; set; } = "";
+    public DateTime ExpiresAt { get; set; }
+    public DateTime? UsedAt { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>Single-use sign-up email verification token (SHA-256 hash stored).</summary>
+public class EmailVerificationToken : Entity, ITenantOwned
+{
+    public Guid FirmId { get; set; }
+    public Guid UserId { get; set; }
+    public string TokenHash { get; set; } = "";
+    public DateTime ExpiresAt { get; set; }
+    public DateTime? UsedAt { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
 

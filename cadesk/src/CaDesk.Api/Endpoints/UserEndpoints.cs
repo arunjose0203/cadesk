@@ -16,6 +16,9 @@ public static class UserEndpoints
         api.MapPut("/users/{id:guid}", async (Guid id, UpdateUserRequest r, UserAdminService s, CancellationToken ct) =>
                 await s.UpdateUserAsync(id, r, ct) ? Results.NoContent() : Results.NotFound())
             .RequirePermission(Perms.UsersManage);
+        api.MapPost("/users/{id:guid}/mfa/reset", async (Guid id, UserAdminService s, CancellationToken ct) =>
+                await s.ResetUserMfaAsync(id, ct) ? Results.NoContent() : Results.NotFound())
+            .RequirePermission(Perms.UsersManage);
 
         // roles + permission catalogue
         api.MapGet("/roles", async (UserAdminService s, CancellationToken ct) => Results.Ok(await s.ListRolesAsync(ct)))

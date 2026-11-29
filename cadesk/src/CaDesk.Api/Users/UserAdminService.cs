@@ -35,7 +35,7 @@ public sealed class LoginEventItem
 /// and can't change a user who has permissions they don't have (e.g. a Partner).
 /// </summary>
 public sealed class UserAdminService(AppDbContext db, ITenantContext tenant, TimeProvider clock, IHttpContextAccessor http, AuditWriter audit,
-    CaDesk.Application.Subscriptions.PlanAccessService plans)
+    CaDesk.Application.Subscriptions.PlanAccessService plans, TransactionalEmailSender emailSender)
 {
     private const string PartnerRole = "Partner";
     private static readonly TimeSpan InvitationLifetime = TimeSpan.FromDays(7);
@@ -111,6 +111,41 @@ public sealed class UserAdminService(AppDbContext db, ITenantContext tenant, Tim
         if (!user.IsActive) // sign the user out everywhere
             await db.RefreshTokens.Where(x => x.UserId == id && x.RevokedAt == null)
                 .ExecuteUpdateAsync(s => s.SetProperty(x => x.RevokedAt, Now).SetProperty(x => x.RevokedReason, "deactivated"), ct);
+        return true;
+    }
+
+    /// <summary>
+    /// Clears a team member's two-step sign-in (authenticator MFA) so they can enroll a fresh device.
+    /// Audited under user_mfa/revoke and emailed to the affected user (Sprint 74.3).
+    /// </summary>
+    public async Task<bool> ResetUserMfaAsync(Guid targetUserId, CancellationToken ct)
+    {
+        var user = await db.Users.Include(u => u.UserRoles).FirstOrDefaultAsync(u => u.Id == targetUserId, ct);
+        if (user is null) return false;
+
+        if (targetUserId == tenant.UserId)
+            throw new BusinessRuleException("Use Two-step sign-in settings to turn off your own authenticator with a code.", 400);
+
+        EnsureCallerHolds(await PermissionsOfRolesAsync(user.UserRoles.Select(ur => ur.RoleId), ct), "reset two-step sign-in for this user");
+
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var deleted = await db.UserMfa.Where(m => m.UserId == targetUserId).ExecuteDeleteAsync(ct);
+        if (deleted == 0)
+        {
+            await tx.RollbackAsync(ct);
+            throw new BusinessRuleException("Two-step sign-in is not set up for this user.", 409);
+        }
+
+        var actorName = "A partner";
+        if (tenant.UserId is { } actorId)
+            actorName = await db.Users.AsNoTracking().Where(u => u.Id == actorId).Select(u => u.Name).FirstOrDefaultAsync(ct) ?? actorName;
+        var firmName = await db.Firms.AsNoTracking().Select(f => f.Name).FirstOrDefaultAsync(ct) ?? "your firm";
+
+        await audit.RecordAsync("user_mfa", targetUserId.ToString(), AuditAction.Revoke,
+            new { user.Email }, new { Reason = "mfa_reset", ResetBy = tenant.UserId, ResetByName = actorName }, ct);
+        await tx.CommitAsync(ct);
+
+        await emailSender.SendMfaResetNoticeAsync(user.Email, firmName, actorName, ct);
         return true;
     }
 
@@ -200,6 +235,10 @@ public sealed class UserAdminService(AppDbContext db, ITenantContext tenant, Tim
 
     public async Task<InviteCreated> InviteAsync(InviteRequest r, CancellationToken ct)
     {
+        if (!await db.Users.AsNoTracking().AnyAsync(u => u.IsActive && u.EmailVerifiedAt != null, ct))
+            throw new BusinessRuleException(
+                "Verify your email address before inviting team members. Check your inbox or resend the verification email.", 403);
+
         var email = (r.Email ?? "").Trim();
         if (!AuthService.LooksLikeEmail(email)) throw new RequestValidationException("email", "Enter a valid email address.");
         if (!await db.Roles.AnyAsync(x => x.Id == r.RoleId, ct)) throw new RequestValidationException("roleId", "Unknown role.");

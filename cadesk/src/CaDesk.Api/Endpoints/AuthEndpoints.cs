@@ -29,6 +29,15 @@ public static class AuthEndpoints
         open.MapPost("/accept-invite", async (AcceptInviteRequest r, AuthService auth, HttpContext ctx, CancellationToken ct) =>
             Respond(ctx, await auth.AcceptInvitationAsync(r, Info(ctx), ct)));
 
+        open.MapPost("/forgot-password", async (ForgotPasswordRequest r, AuthService auth, CancellationToken ct) =>
+            Results.Ok(await auth.ForgotPasswordAsync(r, ct)));
+
+        open.MapPost("/reset-password", async (ResetPasswordRequest r, AuthService auth, HttpContext ctx, CancellationToken ct) =>
+            Results.Ok(await auth.ResetPasswordAsync(r, Info(ctx), ct)));
+
+        open.MapPost("/verify-email", async (VerifyEmailRequest r, AuthService auth, CancellationToken ct) =>
+            Results.Ok(await auth.VerifyEmailAsync(r, ct)));
+
         open.MapPost("/logout", async (AuthService auth, HttpContext ctx, CancellationToken ct) =>
         {
             await auth.LogoutAsync(ctx.Request.Cookies[RefreshCookie], ct);
@@ -41,6 +50,10 @@ public static class AuthEndpoints
 
         me.MapGet("/me", async (AuthService auth, HttpContext ctx, CancellationToken ct) =>
             Results.Ok(await auth.GetProfileAsync(ctx.User.UserId()!.Value, ct)));
+
+        me.MapPost("/resend-verification", async (AuthService auth, HttpContext ctx, CancellationToken ct) =>
+                Results.Ok(await auth.ResendVerificationAsync(ctx.User.UserId()!.Value, ct)))
+            .RequireRateLimiting(RateLimitPolicy);
 
         me.MapPost("/password", async (ChangePasswordRequest r, AuthService auth, HttpContext ctx, CancellationToken ct) =>
                 Respond(ctx, await auth.ChangePasswordAsync(ctx.User.UserId()!.Value, r, Info(ctx), ct)))

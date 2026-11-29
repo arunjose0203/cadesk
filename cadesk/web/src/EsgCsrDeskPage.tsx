@@ -5,6 +5,7 @@ import {
   esgCsrApi,
   errorMessage,
   api,
+  apiText,
   type CsrAssessmentDto,
   type CsrAssessmentDetailDto,
   type BrsrCoreReportDto,
@@ -408,8 +409,7 @@ export function EsgCsrDeskPage() {
   async function handleViewDossier(brsrId: string) {
     setLoading(true)
     try {
-      const res = await fetch(esgCsrApi.getDossierHtmlUrl(brsrId))
-      const html = await res.text()
+      const html = await apiText(esgCsrApi.getDossierHtmlUrl(brsrId))
       setDossierHtml(html)
       setShowDossierModal(true)
     } catch (err: unknown) {

@@ -8,13 +8,18 @@ public sealed record LoginRequest(string Email, string Password, Guid? FirmId);
 public sealed record MfaVerifyRequest(string MfaToken, string Code);
 public sealed record MfaCodeRequest(string Code);
 public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
+public sealed record ForgotPasswordRequest(string Email, Guid? FirmId = null);
+public sealed record ResetPasswordRequest(string Token, string NewPassword);
+public sealed record VerifyEmailRequest(string Token);
+public sealed record EmailActionResponse(string Message);
 public sealed record AcceptInviteRequest(string Token, string Name, string Password);
 
 public sealed record UserProfile(
     Guid Id, string Name, string Email, Guid FirmId, string FirmName,
     IReadOnlyList<string> Roles, IReadOnlyList<string> Permissions, bool MfaEnabled,
     bool MfaSetupRequired = false,       // firm requires two-step sign-in for one of this user's roles
-    int SessionTimeoutMinutes = 30);     // web app signs out after this much inactivity
+    int SessionTimeoutMinutes = 30,      // web app signs out after this much inactivity
+    bool EmailVerified = true);          // Sprint 74.2: verified email unlocks team invites & bulk imports
 
 public sealed record FirmChoice(Guid FirmId, string FirmName);
 
@@ -85,4 +90,14 @@ public sealed class InvitationLookup
     public string Email { get; set; } = "";
     public DateTime ExpiresAt { get; set; }
     public DateTime? AcceptedAt { get; set; }
+}
+
+public sealed class EmailTokenLookup
+{
+    public Guid Id { get; set; }
+    public Guid FirmId { get; set; }
+    public Guid UserId { get; set; }
+    public string Email { get; set; } = "";
+    public DateTime ExpiresAt { get; set; }
+    public DateTime? UsedAt { get; set; }
 }

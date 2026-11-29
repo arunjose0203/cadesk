@@ -4,6 +4,7 @@ import { downloadAsPdfFromHtml } from './components/htmlPdf'
 import {
   foreignRemittanceApi,
   api,
+  apiText,
   type ForeignRemittanceAssessmentDto,
   type ForeignRemittanceSummaryDto,
   type CreateForeignRemittanceRequest,
@@ -407,8 +408,7 @@ export function ForeignRemittancePage() {
     setLoading(true)
     try {
       const url = foreignRemittanceApi.getFirmsCertificateHtmlUrl(id)
-      const res = await fetch(url, { headers: { 'Authorization': `Bearer ${localStorage.getItem('token') || ''}` } })
-      const html = await res.text()
+      const html = await apiText(url)
       setFirmsCertHtml(html)
       setShowFirmsCertViewer(true)
     } catch (err: unknown) {
@@ -536,8 +536,7 @@ export function ForeignRemittancePage() {
     setLoading(true)
     try {
       const url = foreignRemittanceApi.getFlaReportHtmlUrl(id)
-      const res = await fetch(url, { headers: { 'Authorization': `Bearer ${localStorage.getItem('token') || ''}` } })
-      const html = await res.text()
+      const html = await apiText(url)
       setFlaReportHtml(html)
       setShowFlaReportViewer(true)
     } catch (err: unknown) {

@@ -54,6 +54,10 @@ public sealed class ClientImportService(IAppDbContext db, ClientService clients,
 
     public async Task<ImportResult> CommitAsync(ImportTable table, bool skipInvalid, CancellationToken ct)
     {
+        if (!await db.Users.AsNoTracking().AnyAsync(u => u.IsActive && u.EmailVerifiedAt != null, ct))
+            throw new BusinessRuleException(
+                "Verify your email address before importing clients. Check your inbox or resend the verification email.", 403);
+
         var check = await CheckAsync(table, ct);
         if (check.Preview.ErrorRows > 0 && !skipInvalid)
             return new ImportResult(0, check.Preview.TotalRows, check.Preview);

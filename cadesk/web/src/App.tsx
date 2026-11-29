@@ -1,6 +1,6 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { api, onSessionEnded, refreshSession, setAccessToken, featuresApi, type AuthResult, type UserProfile } from './api'
-import AuthScreens from './AuthScreens'
+import { api, friendlyErrorMessage, onSessionEnded, refreshSession, setAccessToken, featuresApi, type AuthResult, type UserProfile } from './api'
+import AuthScreens, { VerifyEmailScreen } from './AuthScreens'
 import SecurityPage from './SecurityPage'
 import PublicConfirmationPortal from './PublicConfirmationPortal'
 import { LandingPage } from './LandingPage'
@@ -113,7 +113,7 @@ export default function App() {
 
 function initialPublicView(): 'landing' | 'auth' | 'wizard' {
   const q = new URLSearchParams(window.location.search)
-  if (q.has('invite') || q.get('auth') === 'signin') return 'auth'
+  if (q.has('invite') || q.has('reset') || q.has('verify') || q.get('auth') === 'signin') return 'auth'
   if (q.get('auth') === 'signup' || q.get('trial') === '1') return 'wizard'
   return 'landing'
 }
@@ -121,6 +121,8 @@ function initialPublicView(): 'landing' | 'auth' | 'wizard' {
 function publicViewUrl(view: 'landing' | 'auth' | 'wizard'): string {
   const q = new URLSearchParams(window.location.search)
   if (view === 'auth' && q.has('invite')) return `/?invite=${encodeURIComponent(q.get('invite')!)}`
+  if (view === 'auth' && q.has('reset')) return `/?reset=${encodeURIComponent(q.get('reset')!)}`
+  if (view === 'auth' && q.has('verify')) return `/?verify=${encodeURIComponent(q.get('verify')!)}`
   if (view === 'auth') return '/?auth=signin'
   if (view === 'wizard') return '/?trial=1'
   return '/'
@@ -134,7 +136,10 @@ function Workspace() {
   const [checking, setChecking] = useState(true)
   const [page, setPageState] = useState<Page>(pageFromUrl)
   const [notice, setNotice] = useState<string | null>(null)
+  const [verifyFeedback, setVerifyFeedback] = useState<{ ok: boolean; text: string } | null>(null)
+  const [resendingVerify, setResendingVerify] = useState(false)
   const [publicView, setPublicView] = useState<'landing' | 'auth' | 'wizard'>(initialPublicView)
+  const [urlSearch, setUrlSearch] = useState(() => window.location.search)
   const [showTour, setShowTour] = useState<boolean>(false)
   const [showTestDrive, setShowTestDrive] = useState<boolean>(false)
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -151,6 +156,7 @@ function Workspace() {
     if (window.location.pathname + window.location.search + window.location.hash !== target) {
       history.pushState({ publicView: next }, '', target)
     }
+    setUrlSearch(window.location.search)
     window.scrollTo(0, 0)
   }, [])
 
@@ -170,6 +176,7 @@ function Workspace() {
     const onPop = () => {
       setPageState(pageFromUrl())
       setPublicView(initialPublicView())
+      setUrlSearch(window.location.search)
     }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
@@ -220,6 +227,7 @@ function Workspace() {
     setAccessToken(r.accessToken ?? null)
     setUser(r.user ?? null)
     history.replaceState(null, '', page === 'today' ? '/' : `/?page=${page}`) // drop ?invite=..., keep the desk
+    setUrlSearch(window.location.search)
   }
 
   const signOut = async (reason?: string) => {
@@ -262,10 +270,15 @@ function Workspace() {
     )
   }
 
-  if (!user) {
+  const searchParams = new URLSearchParams(urlSearch)
+  const resetUrlToken = searchParams.get('reset')
+  const verifyUrlToken = searchParams.get('verify')
+  const effectivePublicView = resetUrlToken || verifyUrlToken ? 'auth' : publicView
+
+  if (!user || resetUrlToken) {
     return (
       <>
-        {publicView === 'landing' && (
+        {effectivePublicView === 'landing' && (
           <LandingPage
             onStartTrial={() => navigatePublic('wizard')}
             onSignIn={() => navigatePublic('auth')}
@@ -273,14 +286,14 @@ function Workspace() {
             onOpenTestDrive={() => setShowTestDrive(true)}
           />
         )}
-        {publicView === 'wizard' && (
+        {effectivePublicView === 'wizard' && (
           <OnboardingWizard
             onSignedIn={signedIn}
             onCancel={() => navigatePublic('landing')}
             onSignIn={() => navigatePublic('auth')}
           />
         )}
-        {publicView === 'auth' && (
+        {effectivePublicView === 'auth' && (
           <main className="auth-shell">
             <div className="auth-split">
               <div className="auth-brand-panel">
@@ -322,7 +335,16 @@ function Workspace() {
                   <span style={{ fontSize: '0.78rem', color: 'var(--muted)', fontWeight: 500 }}>India GST / ITR / TDS</span>
                 </div>
                 {notice && <p className="notice small" style={{ marginBottom: '16px' }}>{notice}</p>}
-                <AuthScreens onSignedIn={signedIn} onCreateFirm={() => navigatePublic('wizard')} />
+                <AuthScreens
+                  key={urlSearch}
+                  onSignedIn={signedIn}
+                  onCreateFirm={() => navigatePublic('wizard')}
+                  onResetDone={() => {
+                    history.replaceState(null, '', '/?auth=signin')
+                    setUrlSearch('?auth=signin')
+                    setPublicView('auth')
+                  }}
+                />
               </div>
             </div>
           </main>
@@ -419,6 +441,35 @@ function Workspace() {
       </button>
     </div>
   )
+
+  const resendVerificationEmail = async () => {
+    setResendingVerify(true)
+    setVerifyFeedback(null)
+    try {
+      const res = await api<{ message: string }>('/api/auth/resend-verification', { method: 'POST' })
+      setVerifyFeedback({ ok: true, text: res.message })
+    } catch (err) {
+      setVerifyFeedback({ ok: false, text: friendlyErrorMessage(err) })
+    } finally {
+      setResendingVerify(false)
+    }
+  }
+
+  if (verifyUrlToken) {
+    return (
+      <main className="page" style={{ display: 'flex', minHeight: '70vh', alignItems: 'center', justifyContent: 'center' }}>
+        <VerifyEmailScreen
+          token={verifyUrlToken}
+          signedIn
+          onDone={async () => {
+            history.replaceState(null, '', '/')
+            setUrlSearch('')
+            setUser(await api<UserProfile>('/api/auth/me'))
+          }}
+        />
+      </main>
+    )
+  }
 
   return (
     <div className="app-shell">
@@ -551,6 +602,21 @@ function Workspace() {
         </header>
 
         <main className="app-content">
+          {user.emailVerified === false && (
+            <div className="notice small" style={{ marginBottom: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+              <span>
+                Verify your email address (<strong>{user.email}</strong>) to unlock team invitations and bulk client imports.
+                {verifyFeedback && (
+                  <span className={verifyFeedback.ok ? 'ok' : 'error'} style={{ marginLeft: 10 }}>
+                    {verifyFeedback.text}
+                  </span>
+                )}
+              </span>
+              <button type="button" className="small" disabled={resendingVerify} onClick={resendVerificationEmail}>
+                {resendingVerify ? 'Sending…' : 'Resend verification email'}
+              </button>
+            </div>
+          )}
           {!current && (
             <div className="feature-off">
               <h2>This desk isn't available</h2>

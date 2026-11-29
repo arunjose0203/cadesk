@@ -4,7 +4,9 @@ namespace CaDesk.Api.Ops;
 
 /// <summary>
 /// Server-side operator CLI commands executed with the owner database role (never exposed over HTTP).
-/// Usage: dotnet CaDesk.Api.dll ops set-plan --firm &lt;uuid&gt; --tier &lt;STARTER|GROWTH|ENTERPRISE&gt;
+/// Usage:
+///   dotnet CaDesk.Api.dll ops set-plan --firm &lt;uuid&gt; --tier &lt;STARTER|GROWTH|ENTERPRISE&gt;
+///   dotnet CaDesk.Api.dll ops reset-mfa --firm &lt;uuid&gt; --email &lt;user-email&gt;
 /// </summary>
 public static class OpsCli
 {
@@ -49,11 +51,56 @@ public static class OpsCli
         return true;
     }
 
+    public static bool TryParseResetMfaArgs(string[] args, out Guid firmId, out string email, out string error)
+    {
+        firmId = Guid.Empty;
+        email = string.Empty;
+        error = string.Empty;
+
+        if (args.Length < 2 || !args[0].Equals("ops", StringComparison.OrdinalIgnoreCase) ||
+            !args[1].Equals("reset-mfa", StringComparison.OrdinalIgnoreCase))
+        {
+            error = "Unknown ops command. Usage: ops reset-mfa --firm <uuid> --email <user-email>";
+            return false;
+        }
+
+        string? firmRaw = null;
+        string? emailRaw = null;
+        for (var i = 2; i < args.Length; i++)
+        {
+            if (args[i] == "--firm" && i + 1 < args.Length) firmRaw = args[++i];
+            else if (args[i] == "--email" && i + 1 < args.Length) emailRaw = args[++i];
+        }
+
+        if (string.IsNullOrWhiteSpace(firmRaw) || !Guid.TryParse(firmRaw, out firmId) || firmId == Guid.Empty)
+        {
+            error = "Missing or invalid --firm <uuid>.";
+            return false;
+        }
+
+        var trimmedEmail = (emailRaw ?? string.Empty).Trim();
+        if (!Auth.AuthService.LooksLikeEmail(trimmedEmail))
+        {
+            error = $"Missing or invalid --email '{emailRaw}'.";
+            return false;
+        }
+
+        email = trimmedEmail;
+        return true;
+    }
+
     public static async Task<int> RunAsync(string[] args, IConfiguration config, CancellationToken ct = default)
     {
-        if (!TryParseSetPlanArgs(args, out var firmId, out var tier, out var parseError))
+        if (args.Length < 2 || !IsOpsCommand(args))
         {
-            Console.Error.WriteLine(parseError);
+            Console.Error.WriteLine("Usage: ops <set-plan|reset-mfa> ...");
+            return 1;
+        }
+
+        var sub = args[1].ToLowerInvariant();
+        if (sub is not ("set-plan" or "reset-mfa"))
+        {
+            Console.Error.WriteLine($"Unknown ops subcommand '{args[1]}'. Expected: set-plan, reset-mfa.");
             return 1;
         }
 
@@ -72,14 +119,38 @@ public static class OpsCli
             MigrateOnStartup = false,
         });
 
-        var updated = await db.SetPlanAsync(firmId, tier, allowUnrestricted: false, ct);
-        if (!updated)
+        if (sub == "set-plan")
         {
-            Console.Error.WriteLine($"Firm {firmId} was not found.");
-            return 2;
+            if (!TryParseSetPlanArgs(args, out var firmId, out var tier, out var parseError))
+            {
+                Console.Error.WriteLine(parseError);
+                return 1;
+            }
+            var updated = await db.SetPlanAsync(firmId, tier, allowUnrestricted: false, ct);
+            if (!updated)
+            {
+                Console.Error.WriteLine($"Firm {firmId} was not found.");
+                return 2;
+            }
+            Console.WriteLine($"Updated firm {firmId} plan to {tier} (owner role).");
+            return 0;
         }
 
-        Console.WriteLine($"Updated firm {firmId} plan to {tier} (owner role).");
+        if (!TryParseResetMfaArgs(args, out var mfaFirmId, out var email, out var mfaErr))
+        {
+            Console.Error.WriteLine(mfaErr);
+            return 1;
+        }
+
+        var (userFound, hadMfa) = await db.ResetUserMfaAsync(mfaFirmId, email, ct);
+        if (!userFound)
+        {
+            Console.Error.WriteLine($"Active user '{email}' was not found in firm {mfaFirmId}.");
+            return 2;
+        }
+        Console.WriteLine(hadMfa
+            ? $"Cleared two-step sign-in (user_mfa) for {email} in firm {mfaFirmId} and recorded audit entry."
+            : $"User {email} in firm {mfaFirmId} had no MFA enrollment; recorded audit entry.");
         return 0;
     }
 }

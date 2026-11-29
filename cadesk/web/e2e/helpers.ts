@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, type APIRequestContext, type Page } from '@playwright/test'
@@ -35,11 +35,36 @@ export function gstinFor(stateCode: string, pan: string, entity = '1'): string {
 
 export type Firm = { firmName: string; email: string; accessToken: string }
 
+export type DevEmail = {
+  id: string
+  to: string
+  subject: string
+  body: string
+  actionUrl?: string | null
+  token?: string | null
+  sentAt: string
+}
+
+export async function latestDevEmail(request: APIRequestContext, to: string, kind?: 'verify' | 'reset'): Promise<DevEmail> {
+  const res = await request.get(`/dev/emails?to=${encodeURIComponent(to)}`)
+  expect(res.ok(), `dev/emails failed: ${res.status()}`).toBeTruthy()
+  const list = await res.json() as DevEmail[]
+  const match = kind
+    ? list.find(m => m.actionUrl?.includes(`?${kind}=`))
+    : list[0]
+  expect(match, `expected ${kind ?? 'transactional'} email for ${to}, saw ${JSON.stringify(list)}`).toBeTruthy()
+  return match!
+}
+
 /**
  * Signs up a firm through the API (quicker than the form, which has its own test) and accepts the legal
  * documents, so the page opens straight on Today. The refresh cookie lands in the page's browser context.
  */
-export async function signUpFirm(page: Page, name = 'E2E'): Promise<Firm> {
+export async function signUpFirm(
+  page: Page,
+  name = 'E2E',
+  opts: { verifyEmail?: boolean } = {},
+): Promise<Firm> {
   const id = uniq()
   const firmName = `${name} ${id}`.slice(0, 20)
   const email = `e2e-${id}@example.test`
@@ -48,6 +73,13 @@ export async function signUpFirm(page: Page, name = 'E2E'): Promise<Firm> {
   })
   expect(res.ok(), `sign-up failed: ${res.status()} ${await res.text()}`).toBeTruthy()
   const body = await res.json() as { accessToken: string }
+  if (opts.verifyEmail !== false) {
+    const mail = await latestDevEmail(page.request, email, 'verify')
+    const verified = await page.request.post('/api/auth/verify-email', {
+      data: { token: mail.token },
+    })
+    expect(verified.ok(), `email verify failed: ${verified.status()} ${await verified.text()}`).toBeTruthy()
+  }
   const accepted = await page.request.post('/api/legal/accept', {
     headers: { Authorization: `Bearer ${body.accessToken}` },
     data: { documents: ['terms', 'privacy', 'dpa'] },
@@ -84,10 +116,11 @@ export function setFirmPlanViaOps(firmId: string, tier: 'STARTER' | 'GROWTH' | '
   const dotnetExe = process.env.DOTNET_EXE
     ?? (existsSync('C:\\Users\\arunj\\dotnet10\\dotnet.exe') ? 'C:\\Users\\arunj\\dotnet10\\dotnet.exe' : 'dotnet')
   const dllCandidates = [
-    resolve(apiDir, 'bin/Debug/net10.0/CaDesk.Api.dll'),
     resolve(apiDir, 'bin/Release/net10.0/CaDesk.Api.dll'),
-  ]
-  const dll = dllCandidates.find(p => existsSync(p))
+    resolve(apiDir, 'bin/Debug/net10.0/CaDesk.Api.dll'),
+  ].filter(p => existsSync(p))
+  dllCandidates.sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)
+  const dll = dllCandidates[0]
   const args = dll
     ? ['exec', dll, 'ops', 'set-plan', '--firm', firmId, '--tier', tier]
     : ['run', '--no-build', '--project', apiDir, '--', 'ops', 'set-plan', '--firm', firmId, '--tier', tier]

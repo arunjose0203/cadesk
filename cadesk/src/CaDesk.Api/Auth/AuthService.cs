@@ -28,10 +28,18 @@ public sealed class AuthService(
     IServiceScopeFactory scopes,
     ISettings settings,
     TimeProvider clock,
+    TransactionalEmailSender emailSender,
+    PerEmailTokenLimiter emailLimiter,
+    CaDesk.Infrastructure.Audit.AuditWriter audit,
     ILogger<AuthService> log)
 {
     public const int MaxFailedLogins = 5;
+    public const int ForgotPasswordEmailLimit = 3;
+    public const int ResendVerificationEmailLimit = 3;
     public static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
+    public static readonly TimeSpan PasswordResetLifetime = TimeSpan.FromMinutes(30);
+    public static readonly TimeSpan EmailVerificationLifetime = TimeSpan.FromHours(24);
+    public static readonly TimeSpan TokenEmailWindow = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan RotationGrace = TimeSpan.FromSeconds(30);
     private static readonly PasswordHasher<User> Hasher = new();
     private static readonly string DummyHash = Hasher.HashPassword(new User(), "not-a-real-password-0000");
@@ -63,6 +71,7 @@ public sealed class AuthService(
 
         log.LogInformation("Firm {FirmId} signed up", created.firmId);
         tenant.Set(created.firmId, created.userId, null);
+        await IssueAndSendVerificationAsync(created.userId, r.Email.Trim(), r.FirmName.Trim(), ct);
         return await CompleteLoginAsync(created.userId, info, familyId: null, ct);
     }
 
@@ -315,7 +324,7 @@ public sealed class AuthService(
         if (await EmailTakenAsync(invitation.Email, ct))
             throw new BusinessRuleException("A user with this email already exists in the firm.");
 
-        var user = new User { Id = userId, Name = r.Name.Trim(), Email = invitation.Email };
+        var user = new User { Id = userId, Name = r.Name.Trim(), Email = invitation.Email, EmailVerifiedAt = Now };
         user.PasswordHash = Hasher.HashPassword(user, r.Password);
         db.Users.Add(user);
         db.UserRoles.Add(new UserRole { UserId = userId, RoleId = invitation.RoleId });
@@ -324,6 +333,174 @@ public sealed class AuthService(
 
         await LogLoginAsync(inv.FirmId, userId, invitation.Email, true, "invitation_accepted", info, ct);
         return await CompleteLoginAsync(userId, info, familyId: null, ct);
+    }
+
+    // ------------------------------------------------------------------ password reset (Sprint 74.1)
+
+    public async Task<EmailActionResponse> ForgotPasswordAsync(ForgotPasswordRequest r, CancellationToken ct)
+    {
+        const string generic = "If an account exists for that email, we sent a password reset link.";
+        var email = (r.Email ?? "").Trim();
+        if (!LooksLikeEmail(email))
+            throw new RequestValidationException("email", "Enter a valid email address.");
+
+        // Enforce per-email throttling BEFORE looking up accounts so responses never reveal existence.
+        if (!emailLimiter.TryAcquire("forgot", email, ForgotPasswordEmailLimit, TokenEmailWindow))
+            throw new AuthFailedException("Too many password reset requests for this email. Try again later.", 429);
+
+        var matches = (await FindUsersAsync(email, ct))
+            .Where(x => x.IsActive && x.FirmStatus is not (FirmStatus.Suspended or FirmStatus.Closed))
+            .ToList();
+        if (r.FirmId is { } wanted) matches = matches.Where(x => x.FirmId == wanted).ToList();
+
+        foreach (var match in matches)
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            scope.ServiceProvider.GetRequiredService<ITenantSetter>().Set(match.FirmId, match.UserId, null);
+            var scopedDb = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+            var now = Now;
+            // Maintain at most one active (unused, unexpired) token per user.
+            await scopedDb.PasswordResetTokens
+                .Where(t => t.UserId == match.UserId && t.UsedAt == null)
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.UsedAt, now), ct);
+
+            var rawToken = SecureTokens.New();
+            scopedDb.PasswordResetTokens.Add(new PasswordResetToken
+            {
+                UserId = match.UserId,
+                TokenHash = SecureTokens.Hash(rawToken),
+                ExpiresAt = now.Add(PasswordResetLifetime),
+                CreatedAt = now,
+            });
+            await scopedDb.SaveChangesAsync(ct);
+            await emailSender.SendPasswordResetAsync(email, match.FirmName, rawToken, ct);
+        }
+
+        return new EmailActionResponse(generic);
+    }
+
+    public async Task<EmailActionResponse> ResetPasswordAsync(ResetPasswordRequest r, RequestInfo info, CancellationToken ct)
+    {
+        var hash = SecureTokens.Hash(r.Token ?? "");
+        var tok = (await db.Database.SqlQuery<EmailTokenLookup>($"""
+            select id as "Id", firm_id as "FirmId", user_id as "UserId", email::text as "Email",
+                   expires_at as "ExpiresAt", used_at as "UsedAt"
+            from auth_find_password_reset_token({hash})
+            """).ToListAsync(ct)).FirstOrDefault();
+
+        var now = Now;
+        if (tok is null || tok.UsedAt is not null || tok.ExpiresAt <= now)
+            throw new BusinessRuleException("This password reset link is invalid or has expired. Request a new one.", 410);
+
+        tenant.Set(tok.FirmId, tok.UserId, null);
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == tok.UserId, ct);
+        if (user is null || !user.IsActive || await FirmBlockedAsync(ct))
+            throw new AuthFailedException("This account is not active. Contact your firm's partner.", 403);
+
+        var minLength = await settings.GetAsync(Keys.PasswordMinLength, ct: ct);
+        if (PasswordProblem(r.NewPassword, tok.Email, minLength) is { } problem)
+            throw new RequestValidationException("newPassword", problem);
+
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var claimed = await db.PasswordResetTokens
+            .Where(t => t.Id == tok.Id && t.UsedAt == null && t.ExpiresAt > now)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.UsedAt, now), ct);
+        if (claimed == 0)
+        {
+            await tx.RollbackAsync(ct);
+            throw new BusinessRuleException("This password reset link is invalid or has expired. Request a new one.", 410);
+        }
+
+        user.PasswordHash = Hasher.HashPassword(user, r.NewPassword);
+        user.FailedLoginCount = 0;
+        user.LockoutUntil = null;
+        await db.SaveChangesAsync(ct);
+
+        await db.RefreshTokens
+            .Where(x => x.UserId == user.Id && x.RevokedAt == null)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(x => x.RevokedAt, now)
+                .SetProperty(x => x.RevokedReason, "password_reset"), ct);
+
+        await audit.RecordAsync("users", user.Id.ToString(), CaDesk.Domain.Audit.AuditAction.Update,
+            null, new { Reason = "password_reset", user.Email }, ct);
+        await LogLoginAsync(tok.FirmId, tok.UserId, tok.Email, true, "password_reset", info, ct);
+        await tx.CommitAsync(ct);
+
+        return new EmailActionResponse("Your password has been reset. You can now sign in.");
+    }
+
+    // ------------------------------------------------------------------ email verification (Sprint 74.2)
+
+    public async Task<EmailActionResponse> VerifyEmailAsync(VerifyEmailRequest r, CancellationToken ct)
+    {
+        var hash = SecureTokens.Hash(r.Token ?? "");
+        var tok = (await db.Database.SqlQuery<EmailTokenLookup>($"""
+            select id as "Id", firm_id as "FirmId", user_id as "UserId", email::text as "Email",
+                   expires_at as "ExpiresAt", used_at as "UsedAt"
+            from auth_find_email_verification_token({hash})
+            """).ToListAsync(ct)).FirstOrDefault();
+
+        var now = Now;
+        if (tok is null || tok.UsedAt is not null || tok.ExpiresAt <= now)
+            throw new BusinessRuleException("This verification link is invalid or has expired. Request a new verification email.", 410);
+
+        tenant.Set(tok.FirmId, tok.UserId, null);
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == tok.UserId, ct);
+        if (user is null || !user.IsActive || await FirmBlockedAsync(ct))
+            throw new AuthFailedException("This account is not active.", 403);
+
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var claimed = await db.EmailVerificationTokens
+            .Where(t => t.Id == tok.Id && t.UsedAt == null && t.ExpiresAt > now)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.UsedAt, now), ct);
+        if (claimed == 0)
+        {
+            await tx.RollbackAsync(ct);
+            throw new BusinessRuleException("This verification link is invalid or has expired. Request a new verification email.", 410);
+        }
+
+        user.EmailVerifiedAt ??= now;
+        await db.SaveChangesAsync(ct);
+        await audit.RecordAsync("users", user.Id.ToString(), CaDesk.Domain.Audit.AuditAction.Update,
+            null, new { Reason = "email_verified", user.Email, user.EmailVerifiedAt }, ct);
+        await tx.CommitAsync(ct);
+
+        return new EmailActionResponse("Email address verified. Full firm access is now unlocked.");
+    }
+
+    public async Task<EmailActionResponse> ResendVerificationAsync(Guid userId, CancellationToken ct)
+    {
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId, ct) ?? throw new AuthFailedException("Not signed in.");
+        if (user.EmailVerifiedAt is not null)
+            return new EmailActionResponse("Your email address is already verified.");
+
+        if (!emailLimiter.TryAcquire("verify", $"{user.FirmId}:{user.Email}", ResendVerificationEmailLimit, TokenEmailWindow))
+            throw new AuthFailedException("Too many verification email requests. Try again later.", 429);
+
+        var firm = await db.Firms.AsNoTracking().FirstAsync(ct);
+        await IssueAndSendVerificationAsync(user.Id, user.Email, firm.Name, ct);
+        return new EmailActionResponse("Verification email sent.");
+    }
+
+    private async Task IssueAndSendVerificationAsync(Guid userId, string email, string firmName, CancellationToken ct)
+    {
+        var now = Now;
+        await db.EmailVerificationTokens
+            .Where(t => t.UserId == userId && t.UsedAt == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.UsedAt, now), ct);
+
+        var rawToken = SecureTokens.New();
+        db.EmailVerificationTokens.Add(new EmailVerificationToken
+        {
+            UserId = userId,
+            TokenHash = SecureTokens.Hash(rawToken),
+            ExpiresAt = now.Add(EmailVerificationLifetime),
+            CreatedAt = now,
+        });
+        await db.SaveChangesAsync(ct);
+        await emailSender.SendEmailVerificationAsync(email, firmName, rawToken, ct);
     }
 
     /// <summary>Includes soft-deleted users: the unique index covers them too.</summary>
@@ -396,7 +573,8 @@ public sealed class AuthService(
             roles.SelectMany(r => r.Permissions).Select(p => p.PermissionCode).Distinct().OrderBy(p => p).ToList(),
             mfaEnabled,
             setupRequired,
-            await EffectiveIdleMinutesAsync(ct));
+            await EffectiveIdleMinutesAsync(ct),
+            user.EmailVerifiedAt is not null);
     }
 
     /// <summary>

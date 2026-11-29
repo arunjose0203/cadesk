@@ -52,8 +52,8 @@ export class ApiError extends Error {
 
 async function raw(path: string, init: RequestInit, token: string | null) {
   const headers = new Headers(init.headers)
-  headers.set('Accept', 'application/json')
-  if (init.body && !(init.body instanceof FormData)) headers.set('Content-Type', 'application/json')
+  if (!headers.has('Accept')) headers.set('Accept', 'application/json')
+  if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
   if (token) headers.set('Authorization', `Bearer ${token}`)
   return fetch(path, { ...init, headers, credentials: 'same-origin' })
 }
@@ -77,7 +77,7 @@ export function refreshSession(): Promise<boolean> {
   return refreshing
 }
 
-export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function authedFetch(path: string, init: RequestInit = {}): Promise<Response> {
   let res: Response
   try {
     res = await raw(path, init, accessToken)
@@ -89,21 +89,40 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     if (err instanceof TypeError) throw new ApiError(0, NETWORK_ERROR_MSG)
     throw err
   }
-  if (res.status === 204) return undefined as T
-  const body = await res.json().catch(() => null)
   if (!res.ok) {
+    const body = await res.json().catch(() => null)
     if (!body && (res.status === 500 || res.status === 502 || res.status === 503 || res.status === 504)) {
       throw new ApiError(res.status, NETWORK_ERROR_MSG)
     }
     const errorId: string | undefined = typeof body?.errorId === 'string' ? body.errorId : undefined
-    const title: string = body?.title ?? res.statusText
+    const title: string = body?.title ?? (res.statusText || `HTTP ${res.status}`)
     if (res.status >= 500) {
       // the error monitor (shell/monitor.ts) keeps these for crash and problem reports
       window.dispatchEvent(new CustomEvent('cadesk:api-error', { detail: { status: res.status, path, title, errorId } }))
     }
     throw new ApiError(res.status, errorId ? `${title} (reference ${errorId})` : title, body?.errors, errorId)
   }
-  return body as T
+  return res
+}
+
+export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await authedFetch(path, init)
+  if (res.status === 204) return undefined as T
+  return await res.json().catch(() => null) as T
+}
+
+export async function apiText(path: string, init: RequestInit = {}): Promise<string> {
+  const headers = new Headers(init.headers)
+  if (!headers.has('Accept')) headers.set('Accept', 'text/html, text/plain, */*')
+  const res = await authedFetch(path, { ...init, headers })
+  return res.text()
+}
+
+export async function apiBlob(path: string, init: RequestInit = {}): Promise<Blob> {
+  const headers = new Headers(init.headers)
+  if (!headers.has('Accept')) headers.set('Accept', '*/*')
+  const res = await authedFetch(path, { ...init, headers })
+  return res.blob()
 }
 
 // ---------------------------------------------------------------- types
@@ -119,6 +138,7 @@ export type UserProfile = {
   mfaEnabled: boolean
   mfaSetupRequired?: boolean
   sessionTimeoutMinutes?: number
+  emailVerified?: boolean
 }
 
 export type AuthResult = {
@@ -185,13 +205,7 @@ export type ImportResult = { created: number; skipped: number; preview: ImportPr
 
 /** Downloads a file from the API (with the access token) and saves it in the browser. */
 export async function download(path: string, fileName: string) {
-  let res = await raw(path, {}, accessToken)
-  if (res.status === 401 && await refreshSession()) res = await raw(path, {}, accessToken)
-  if (!res.ok) {
-    const body = await res.json().catch(() => null)
-    throw new ApiError(res.status, body?.title ?? 'Download failed')
-  }
-  saveBlob(await res.blob(), fileName)
+  saveBlob(await apiBlob(path), fileName)
 }
 
 export function saveBlob(blob: Blob, fileName: string) {
@@ -2037,7 +2051,7 @@ export const auditApi = {
   exportConfirmationSummaryHtml: (campaignId: string) =>
     api<ConfirmationSummaryExportHtmlDto>(`/api/audit/confirmation-campaigns/${campaignId}/export-summary`),
   getConfirmationLetterHtml: (requestId: string) =>
-    fetch(`/api/audit/confirmations/${requestId}/letter-html`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }).then(r => r.text()),
+    apiText(`/api/audit/confirmations/${requestId}/letter-html`),
   getPublicConfirmation: (token: string) =>
     api<PublicConfirmationDetailsDto>(`/api/audit/confirmations/public/${token}`),
   submitPublicConfirmation: (token: string, req: SubmitConfirmationResponseRequest) =>
@@ -8516,12 +8530,8 @@ export const aqmmApi = {
   getGapAnalysis: (fy?: string) => api<AqmmGapAnalysisDto>(`/api/aqmm/gap-analysis${fy ? `?fy=${encodeURIComponent(fy)}` : ''}`),
   certify: (req: CertifyAqmmAssessmentRequest, fy?: string) =>
     api<AqmmAssessmentSummaryDto>(`/api/aqmm/certify${fy ? `?fy=${encodeURIComponent(fy)}` : ''}`, { method: 'POST', body: JSON.stringify(req) }),
-  getDossierHtml: async (fy?: string) => {
-    const res = await fetch(`/api/aqmm/dossier${fy ? `?fy=${encodeURIComponent(fy)}` : ''}`, {
-      headers: { Authorization: `Bearer ${localStorage.getItem('accessToken') || ''}` }
-    })
-    return res.text()
-  }
+  getDossierHtml: (fy?: string) =>
+    apiText(`/api/aqmm/dossier${fy ? `?fy=${encodeURIComponent(fy)}` : ''}`),
 }
 
 // ---------------------------------------------------------------- Communications & Gateway Types (Sprint 51)
@@ -8718,12 +8728,8 @@ export const securityComplianceApi = {
       method: 'POST',
       body: JSON.stringify(req)
     }),
-  getWhitepaperHtml: async (period?: string) => {
-    const res = await fetch(`/api/security-compliance/whitepaper${period ? `?period=${encodeURIComponent(period)}` : ''}`, {
-      headers: { Authorization: `Bearer ${localStorage.getItem('accessToken') || ''}` }
-    })
-    return res.text()
-  }
+  getWhitepaperHtml: (period?: string) =>
+    apiText(`/api/security-compliance/whitepaper${period ? `?period=${encodeURIComponent(period)}` : ''}`),
 }
 
 // Sprint 53: Partner Mobile Companion Desk & PWA

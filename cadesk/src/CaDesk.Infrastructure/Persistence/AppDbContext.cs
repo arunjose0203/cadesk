@@ -70,6 +70,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
     public DbSet<UserRole> UserRoles => Set<UserRole>();
     public DbSet<Permission> Permissions => Set<Permission>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
+    public DbSet<EmailVerificationToken> EmailVerificationTokens => Set<EmailVerificationToken>();
     public DbSet<UserMfa> UserMfa => Set<UserMfa>();
     public DbSet<Invitation> Invitations => Set<Invitation>();
     public DbSet<ClientGroup> ClientGroups => Set<ClientGroup>();
@@ -1482,6 +1484,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
         });
 
         b.Entity<RefreshToken>(e => e.ToTable("refresh_tokens"));
+
+        b.Entity<PasswordResetToken>(e => e.ToTable("password_reset_tokens"));
+
+        b.Entity<EmailVerificationToken>(e => e.ToTable("email_verification_tokens"));
 
         b.Entity<UserMfa>(e =>
         {

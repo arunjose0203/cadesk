@@ -112,6 +112,8 @@ else
         Console.WriteLine("WARNING: Notifications:Email:Mode is not Smtp - reminder emails are only logged, not sent.");
     builder.Services.AddSingleton<CaDesk.Application.Notifications.INotificationChannel>(sp =>
         new CaDesk.Api.Notifications.LogChannel("email", sp.GetRequiredService<ILogger<CaDesk.Api.Notifications.LogChannel>>()));
+    if (isDevOrTest)
+        builder.Services.AddSingleton<DevEmailMailbox>();
 }
 if (waOptions.Mode.Equals("Cloud", StringComparison.OrdinalIgnoreCase))
 {
@@ -224,6 +226,8 @@ else
     builder.Services.AddSingleton<CaDesk.Application.Documents.IVirusScanner, CaDesk.Api.Documents.NoVirusScanner>();
 }
 
+builder.Services.AddSingleton<PerEmailTokenLimiter>();
+builder.Services.AddScoped<TransactionalEmailSender>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<UserAdminService>();
 builder.Services.AddHttpContextAccessor();
@@ -435,6 +439,13 @@ app.MapEsgCsrEndpoints();
 app.MapIbcCirpEndpoints();
 app.MapOfficeEndpoints();
 CaDesk.Api.Endpoints.FeatureEndpoints.Map(app);
+
+if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
+{
+    app.MapGet("/dev/emails", (string? to, DevEmailMailbox? mailbox) =>
+        mailbox is null ? Results.Ok(Array.Empty<DevEmailMessage>()) : Results.Ok(mailbox.ForRecipient(to)))
+        .AllowAnonymous();
+}
 
 app.Run();
 

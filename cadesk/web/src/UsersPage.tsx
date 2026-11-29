@@ -10,6 +10,7 @@ export default function UsersPage({ can, me }: Props) {
   const [invites, setInvites] = useState<InvitationItem[]>([])
   const [invite, setInvite] = useState({ email: '', name: '', roleId: '' })
   const [link, setLink] = useState<string | null>(null)
+  const [statusMsg, setStatusMsg] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const manage = can('users.manage')
@@ -25,7 +26,7 @@ export default function UsersPage({ can, me }: Props) {
   useEffect(() => { load().catch(() => {}) }, [load])
 
   const act = async (fn: () => Promise<unknown>) => {
-    setBusy(true); setError(null)
+    setBusy(true); setError(null); setStatusMsg(null)
     try { await fn(); await load() } catch (e) {
       setError(e instanceof ApiError ? (e.errors ? Object.values(e.errors).flat().join(' ') : e.message) : 'Failed')
     } finally { setBusy(false) }
@@ -43,11 +44,17 @@ export default function UsersPage({ can, me }: Props) {
   const setRole = (u: UserListItem, roleId: string) =>
     act(() => api(`/api/users/${u.id}`, { method: 'PUT', body: JSON.stringify({ roleIds: [roleId] }) }))
 
+  const resetMfa = (u: UserListItem) => act(async () => {
+    await api(`/api/users/${u.id}/mfa/reset`, { method: 'POST' })
+    setStatusMsg(`Two-step sign-in cleared for ${u.name}. Email notification sent to ${u.email}.`)
+  })
+
   return (
     <>
       <section className="card">
         <h2>Users</h2>
         {error && <p className="error">{error}</p>}
+        {statusMsg && <p className="ok">{statusMsg}</p>}
         <table>
           <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>2-step</th><th>Status</th></tr></thead>
           <tbody>
@@ -62,7 +69,14 @@ export default function UsersPage({ can, me }: Props) {
                     </select>
                   ) : u.roles.map(r => r.name).join(', ')}
                 </td>
-                <td>{u.mfaEnabled ? 'On' : 'Off'}</td>
+                <td>
+                  {u.mfaEnabled ? 'On' : 'Off'}
+                  {manage && u.id !== me.id && u.mfaEnabled && (
+                    <button className="ghost" disabled={busy} onClick={() => resetMfa(u)} style={{ marginLeft: 8 }}>
+                      Reset 2-step
+                    </button>
+                  )}
+                </td>
                 <td>
                   {u.isActive ? 'Active' : 'Inactive'}
                   {manage && u.id !== me.id && (
@@ -80,6 +94,9 @@ export default function UsersPage({ can, me }: Props) {
       {manage && (
         <section className="card">
           <h2>Invite a team member</h2>
+          {me.emailVerified === false && (
+            <p className="notice small">Verify your email address first to unlock team invitations.</p>
+          )}
           <div className="grid">
             <input type="email" placeholder="Email" disabled={busy} value={invite.email} onChange={e => setInvite({ ...invite, email: e.target.value })} />
             <input placeholder="Name (optional)" disabled={busy} value={invite.name} onChange={e => setInvite({ ...invite, name: e.target.value })} />

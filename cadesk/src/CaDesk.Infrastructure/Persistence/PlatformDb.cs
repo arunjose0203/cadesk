@@ -126,4 +126,50 @@ public sealed class PlatformDb(DatabaseOptions options)
         await tx.CommitAsync(ct);
         return true;
     }
+
+    /// <summary>
+    /// Operator-only sole-partner MFA reset via the owner DB role (Sprint 74.3).
+    /// Deletes user_mfa and writes an audit_logs entry under actor_type='platform_admin'.
+    /// </summary>
+    public async Task<(bool UserFound, bool HadMfa)> ResetUserMfaAsync(Guid firmId, string email, CancellationToken ct = default)
+    {
+        var trimmed = (email ?? string.Empty).Trim();
+        await using var conn = new NpgsqlConnection(options.OwnerConnectionString);
+        await conn.OpenAsync(ct);
+        await using var tx = await conn.BeginTransactionAsync(ct);
+
+        await using var findCmd = new NpgsqlCommand(
+            "select id from users where firm_id = @firmId and email = @email::citext and deleted_at is null limit 1",
+            conn, tx);
+        findCmd.Parameters.AddWithValue("firmId", firmId);
+        findCmd.Parameters.AddWithValue("email", trimmed);
+        var rawId = await findCmd.ExecuteScalarAsync(ct);
+        if (rawId is not Guid userId)
+        {
+            await tx.RollbackAsync(ct);
+            return (false, false);
+        }
+
+        await using var delCmd = new NpgsqlCommand(
+            "delete from user_mfa where firm_id = @firmId and user_id = @userId",
+            conn, tx);
+        delCmd.Parameters.AddWithValue("firmId", firmId);
+        delCmd.Parameters.AddWithValue("userId", userId);
+        var deleted = await delCmd.ExecuteNonQueryAsync(ct);
+
+        await using var auditCmd = new NpgsqlCommand("""
+            insert into audit_logs (id, firm_id, actor_id, actor_type, entity, entity_id, action, new_values, at)
+            values (@id, @firmId, null, 'platform_admin', 'user_mfa', @entityId, 'revoke',
+                    jsonb_build_object('reason', 'mfa_reset_ops', 'email', @email, 'hadMfa', @hadMfa), now())
+            """, conn, tx);
+        auditCmd.Parameters.AddWithValue("id", Guid.CreateVersion7());
+        auditCmd.Parameters.AddWithValue("firmId", firmId);
+        auditCmd.Parameters.AddWithValue("entityId", userId.ToString());
+        auditCmd.Parameters.AddWithValue("email", trimmed);
+        auditCmd.Parameters.AddWithValue("hadMfa", deleted > 0);
+        await auditCmd.ExecuteNonQueryAsync(ct);
+
+        await tx.CommitAsync(ct);
+        return (true, deleted > 0);
+    }
 }

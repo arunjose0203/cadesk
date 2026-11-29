@@ -4,6 +4,7 @@ import { downloadAsPdfFromHtml } from './components/htmlPdf'
 import {
   taxLitigationApi,
   api,
+  apiText,
   type TaxAppealDto,
   type TaxAppealDetailDto,
   type CreateOrUpdateTaxAppealRequest,
@@ -333,8 +334,7 @@ export function TaxLitigationDeskPage() {
     if (!selectedAppealId) return
     try {
       const url = taxLitigationApi.getDossierHtmlUrl(selectedAppealId)
-      const res = await fetch(url)
-      const html = await res.text()
+      const html = await apiText(url)
       setDossierHtml(html)
       setShowDossierModal(true)
     } catch (err: unknown) {

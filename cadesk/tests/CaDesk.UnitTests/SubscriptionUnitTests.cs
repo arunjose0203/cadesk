@@ -149,4 +149,28 @@ public class SubscriptionUnitTests
             Assert.NotEmpty(err);
         }
     }
+
+    [Theory]
+    [InlineData("partner@firm.in", true)]
+    [InlineData("not-an-email", false)]
+    [InlineData("", false)]
+    public void OpsCli_ResetMfa_ValidatesFirmAndEmail(string emailInput, bool expectedOk)
+    {
+        var firmId = Guid.NewGuid();
+        var ok = CaDesk.Api.Ops.OpsCli.TryParseResetMfaArgs(
+            ["ops", "reset-mfa", "--firm", firmId.ToString(), "--email", emailInput],
+            out var parsedFirm, out var parsedEmail, out var err);
+
+        Assert.Equal(expectedOk, ok);
+        if (expectedOk)
+        {
+            Assert.Equal(firmId, parsedFirm);
+            Assert.Equal(emailInput.Trim(), parsedEmail);
+            Assert.Equal(string.Empty, err);
+        }
+        else
+        {
+            Assert.NotEmpty(err);
+        }
+    }
 }
