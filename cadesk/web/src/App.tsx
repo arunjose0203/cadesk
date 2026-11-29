@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { api, onSessionEnded, refreshSession, setAccessToken, featuresApi, type AuthResult, type UserProfile } from './api'
 import AuthScreens from './AuthScreens'
 import SecurityPage from './SecurityPage'
@@ -16,58 +16,59 @@ import { ReportProblem } from './shell/ReportProblem'
 import { CommandPalette } from './shell/CommandPalette'
 import { TodayPage } from './shell/TodayPage'
 import { DeskBoundary } from './shell/DeskBoundary'
+import { lazyDesk } from './shell/lazyDesk'
 import { currentFinancialYear, pushRecent, useStored, useTheme } from './shell/prefs'
 
 // Desks load on first visit, so signing in downloads only the shell and the open desk.
-const ClientsPage = lazy(() => import('./ClientsPage'))
-const UsersPage = lazy(() => import('./UsersPage'))
-const SettingsPage = lazy(() => import('./SettingsPage'))
-const AuditPage = lazy(() => import('./AuditPage'))
-const DeadlinesPage = lazy(() => import('./DeadlinesPage'))
-const TasksPage = lazy(() => import('./TasksPage'))
-const BillingPage = lazy(() => import('./BillingPage'))
-const DscPage = lazy(() => import('./DscPage'))
-const PortalPage = lazy(() => import('./PortalPage'))
-const TrialBalancePage = lazy(() => import('./TrialBalancePage'))
-const AuditWorkspacePage = lazy(() => import('./AuditWorkspacePage').then(m => ({ default: m.AuditWorkspacePage })))
-const TaxPage = lazy(() => import('./TaxPage').then(m => ({ default: m.TaxPage })))
-const GstReconciliationPage = lazy(() => import('./GstReconciliationPage').then(m => ({ default: m.GstReconciliationPage })))
-const TdsPage = lazy(() => import('./TdsPage'))
-const McaCompliancePage = lazy(() => import('./McaCompliancePage'))
-const EngagementKycPage = lazy(() => import('./EngagementKycPage'))
-const BankFeedsPage = lazy(() => import('./BankFeedsPage').then(m => ({ default: m.BankFeedsPage })))
-const ReportsPage = lazy(() => import('./ReportsPage').then(m => ({ default: m.ReportsPage })))
-const TaxNoticesPage = lazy(() => import('./TaxNoticesPage').then(m => ({ default: m.TaxNoticesPage })))
-const PayrollPage = lazy(() => import('./PayrollPage').then(m => ({ default: m.PayrollPage })))
-const EInvoicingPage = lazy(() => import('./EInvoicingPage').then(m => ({ default: m.EInvoicingPage })))
-const FixedAssetsPage = lazy(() => import('./FixedAssetsPage').then(m => ({ default: m.FixedAssetsPage })))
-const AdvanceTaxPage = lazy(() => import('./AdvanceTaxPage').then(m => ({ default: m.AdvanceTaxPage })))
-const Gstr1ExportPage = lazy(() => import('./Gstr1ExportPage'))
-const Gstr9Page = lazy(() => import('./Gstr9Page').then(m => ({ default: m.Gstr9Page })))
-const PresumptiveTaxPage = lazy(() => import('./PresumptiveTaxPage').then(m => ({ default: m.PresumptiveTaxPage })))
-const CaroAuditDeskPage = lazy(() => import('./CaroAuditDeskPage').then(m => ({ default: m.CaroAuditDeskPage })))
-const TaxAuditDeskPage = lazy(() => import('./TaxAuditDeskPage').then(m => ({ default: m.TaxAuditDeskPage })))
-const Schedule3DeskPage = lazy(() => import('./Schedule3DeskPage').then(m => ({ default: m.Schedule3DeskPage })))
-const BranchAuditDeskPage = lazy(() => import('./BranchAuditDeskPage').then(m => ({ default: m.BranchAuditDeskPage })))
-const AuditCommitteeDeskPage = lazy(() => import('./AuditCommitteeDeskPage').then(m => ({ default: m.AuditCommitteeDeskPage })))
-const ForeignRemittancePage = lazy(() => import('./ForeignRemittancePage').then(m => ({ default: m.ForeignRemittancePage })))
-const RelatedPartyPage = lazy(() => import('./RelatedPartyPage').then(m => ({ default: m.RelatedPartyPage })))
-const InternalAuditPage = lazy(() => import('./InternalAuditPage').then(m => ({ default: m.InternalAuditPage })))
-const AntiProfiteeringPage = lazy(() => import('./AntiProfiteeringPage').then(m => ({ default: m.AntiProfiteeringPage })))
-const SecretarialAuditPage = lazy(() => import('./SecretarialAuditPage').then(m => ({ default: m.SecretarialAuditPage })))
-const TransferPricingPage = lazy(() => import('./TransferPricingPage').then(m => ({ default: m.TransferPricingPage })))
-const CostAuditPage = lazy(() => import('./CostAuditPage'))
-const SubscriptionsPage = lazy(() => import('./SubscriptionsPage'))
-const AqmmDeskPage = lazy(() => import('./AqmmDeskPage'))
-const CommunicationsGatewayPage = lazy(() => import('./CommunicationsGatewayPage'))
-const SecurityComplianceVaultPage = lazy(() => import('./SecurityComplianceVaultPage'))
-const PartnerMobileDeskPage = lazy(() => import('./PartnerMobileDeskPage'))
-const UaeCorporateTaxDesk = lazy(() => import('./UaeCorporateTaxDesk'))
-const PracticeHealthDeskPage = lazy(() => import('./PracticeHealthDeskPage'))
-const LedgerSyncDeskPage = lazy(() => import('./LedgerSyncDeskPage').then(m => ({ default: m.LedgerSyncDeskPage })))
-const TaxLitigationDeskPage = lazy(() => import('./TaxLitigationDeskPage').then(m => ({ default: m.TaxLitigationDeskPage })))
-const EsgCsrDeskPage = lazy(() => import('./EsgCsrDeskPage').then(m => ({ default: m.EsgCsrDeskPage })))
-const IbcCirpDeskPage = lazy(() => import('./IbcCirpDeskPage').then(m => ({ default: m.IbcCirpDeskPage })))
+const ClientsPage = lazyDesk(() => import('./ClientsPage'))
+const UsersPage = lazyDesk(() => import('./UsersPage'))
+const SettingsPage = lazyDesk(() => import('./SettingsPage'))
+const AuditPage = lazyDesk(() => import('./AuditPage'))
+const DeadlinesPage = lazyDesk(() => import('./DeadlinesPage'))
+const TasksPage = lazyDesk(() => import('./TasksPage'))
+const BillingPage = lazyDesk(() => import('./BillingPage'))
+const DscPage = lazyDesk(() => import('./DscPage'))
+const PortalPage = lazyDesk(() => import('./PortalPage'))
+const TrialBalancePage = lazyDesk(() => import('./TrialBalancePage'))
+const AuditWorkspacePage = lazyDesk(() => import('./AuditWorkspacePage').then(m => ({ default: m.AuditWorkspacePage })))
+const TaxPage = lazyDesk(() => import('./TaxPage').then(m => ({ default: m.TaxPage })))
+const GstReconciliationPage = lazyDesk(() => import('./GstReconciliationPage').then(m => ({ default: m.GstReconciliationPage })))
+const TdsPage = lazyDesk(() => import('./TdsPage'))
+const McaCompliancePage = lazyDesk(() => import('./McaCompliancePage'))
+const EngagementKycPage = lazyDesk(() => import('./EngagementKycPage'))
+const BankFeedsPage = lazyDesk(() => import('./BankFeedsPage').then(m => ({ default: m.BankFeedsPage })))
+const ReportsPage = lazyDesk(() => import('./ReportsPage').then(m => ({ default: m.ReportsPage })))
+const TaxNoticesPage = lazyDesk(() => import('./TaxNoticesPage').then(m => ({ default: m.TaxNoticesPage })))
+const PayrollPage = lazyDesk(() => import('./PayrollPage').then(m => ({ default: m.PayrollPage })))
+const EInvoicingPage = lazyDesk(() => import('./EInvoicingPage').then(m => ({ default: m.EInvoicingPage })))
+const FixedAssetsPage = lazyDesk(() => import('./FixedAssetsPage').then(m => ({ default: m.FixedAssetsPage })))
+const AdvanceTaxPage = lazyDesk(() => import('./AdvanceTaxPage').then(m => ({ default: m.AdvanceTaxPage })))
+const Gstr1ExportPage = lazyDesk(() => import('./Gstr1ExportPage'))
+const Gstr9Page = lazyDesk(() => import('./Gstr9Page').then(m => ({ default: m.Gstr9Page })))
+const PresumptiveTaxPage = lazyDesk(() => import('./PresumptiveTaxPage').then(m => ({ default: m.PresumptiveTaxPage })))
+const CaroAuditDeskPage = lazyDesk(() => import('./CaroAuditDeskPage').then(m => ({ default: m.CaroAuditDeskPage })))
+const TaxAuditDeskPage = lazyDesk(() => import('./TaxAuditDeskPage').then(m => ({ default: m.TaxAuditDeskPage })))
+const Schedule3DeskPage = lazyDesk(() => import('./Schedule3DeskPage').then(m => ({ default: m.Schedule3DeskPage })))
+const BranchAuditDeskPage = lazyDesk(() => import('./BranchAuditDeskPage').then(m => ({ default: m.BranchAuditDeskPage })))
+const AuditCommitteeDeskPage = lazyDesk(() => import('./AuditCommitteeDeskPage').then(m => ({ default: m.AuditCommitteeDeskPage })))
+const ForeignRemittancePage = lazyDesk(() => import('./ForeignRemittancePage').then(m => ({ default: m.ForeignRemittancePage })))
+const RelatedPartyPage = lazyDesk(() => import('./RelatedPartyPage').then(m => ({ default: m.RelatedPartyPage })))
+const InternalAuditPage = lazyDesk(() => import('./InternalAuditPage').then(m => ({ default: m.InternalAuditPage })))
+const AntiProfiteeringPage = lazyDesk(() => import('./AntiProfiteeringPage').then(m => ({ default: m.AntiProfiteeringPage })))
+const SecretarialAuditPage = lazyDesk(() => import('./SecretarialAuditPage').then(m => ({ default: m.SecretarialAuditPage })))
+const TransferPricingPage = lazyDesk(() => import('./TransferPricingPage').then(m => ({ default: m.TransferPricingPage })))
+const CostAuditPage = lazyDesk(() => import('./CostAuditPage'))
+const SubscriptionsPage = lazyDesk(() => import('./SubscriptionsPage'))
+const AqmmDeskPage = lazyDesk(() => import('./AqmmDeskPage'))
+const CommunicationsGatewayPage = lazyDesk(() => import('./CommunicationsGatewayPage'))
+const SecurityComplianceVaultPage = lazyDesk(() => import('./SecurityComplianceVaultPage'))
+const PartnerMobileDeskPage = lazyDesk(() => import('./PartnerMobileDeskPage'))
+const UaeCorporateTaxDesk = lazyDesk(() => import('./UaeCorporateTaxDesk'))
+const PracticeHealthDeskPage = lazyDesk(() => import('./PracticeHealthDeskPage'))
+const LedgerSyncDeskPage = lazyDesk(() => import('./LedgerSyncDeskPage').then(m => ({ default: m.LedgerSyncDeskPage })))
+const TaxLitigationDeskPage = lazyDesk(() => import('./TaxLitigationDeskPage').then(m => ({ default: m.TaxLitigationDeskPage })))
+const EsgCsrDeskPage = lazyDesk(() => import('./EsgCsrDeskPage').then(m => ({ default: m.EsgCsrDeskPage })))
+const IbcCirpDeskPage = lazyDesk(() => import('./IbcCirpDeskPage').then(m => ({ default: m.IbcCirpDeskPage })))
 
 function FeatureDisabledNotice({ featureName }: { featureName: string }) {
   return (
@@ -138,7 +139,7 @@ function Workspace() {
   const [showTestDrive, setShowTestDrive] = useState<boolean>(false)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
-  const [collapsed, setCollapsed] = useStored<Record<string, boolean>>('cadesk.nav.collapsed', {})
+  const [collapsed, setCollapsed] = useStored<Record<string, boolean>>('cadesk.nav.collapsed', { audit: true, corporate: true, admin: true })
   const [pinned, setPinned] = useStored<Page[]>('cadesk.nav.pinned', [])
   const [recents, setRecents] = useStored<Page[]>('cadesk.nav.recent', [])
   const [theme, cycleTheme] = useTheme()
@@ -200,7 +201,7 @@ function Workspace() {
     const disabledByDefault = [
       'banking', 'connected-banking', 'einvoicing', 'tax-copilot',
       'uae-tax', 'practice-health', 'ledger-sync', 'tax-litigation',
-      'esg-csr', 'ibc-cirp'
+      'esg-csr', 'ibc-cirp', 'sa505-public', 'whatsapp-webhook', 'portal-otp'
     ]
     if (disabledByDefault.includes(key.toLowerCase())) return false
     return true
@@ -280,23 +281,50 @@ function Workspace() {
           />
         )}
         {publicView === 'auth' && (
-          <main className="page" style={{ maxWidth: '480px', margin: '40px auto' }}>
-            <button
-              className="ghost small"
-              onClick={() => navigatePublic('landing')}
-              style={{ marginBottom: '16px', cursor: 'pointer' }}
-            >
-              ← Back to the CaDesk home page
-            </button>
-            <div style={{ textAlign: 'center', margin: '20px 0 24px' }}>
-              <div className="brand-icon" style={{ margin: '0 auto 16px', width: '56px', height: '56px', fontSize: '24px' }}>CA</div>
-              <h1 style={{ fontSize: '2rem', letterSpacing: '-0.02em', marginBottom: '8px' }}>CaDesk</h1>
-              <p className="muted" style={{ fontSize: '1rem', maxWidth: '460px', margin: '0 auto' }}>
-                Practice management and compliance for CA firms
-              </p>
+          <main className="auth-shell">
+            <div className="auth-split">
+              <div className="auth-brand-panel">
+                <div className="stack" style={{ gap: '18px' }}>
+                  <div className="row" style={{ gap: '12px' }}>
+                    <div className="brand-icon">CA</div>
+                    <div>
+                      <div style={{ fontSize: '1.15rem', fontWeight: 700, letterSpacing: '-0.02em' }}>CaDesk</div>
+                      <div style={{ fontSize: '0.76rem', color: '#93c5fd', fontWeight: 500 }}>Practice Software for Indian CAs</div>
+                    </div>
+                  </div>
+                  <div>
+                    <h1 style={{ fontSize: '1.65rem', lineHeight: 1.25, margin: '8px 0 12px' }}>
+                      One disciplined ledger for your entire practice
+                    </h1>
+                    <p style={{ fontSize: '0.88rem', color: '#cbd5e1', lineHeight: 1.6, margin: 0 }}>
+                      Manage client registrations, GSTR-1 &amp; 3B exports, CBDT ITR &amp; Form 3CD filings, TDS RPU returns, statutory audit dossiers, and online fee collection in one workspace.
+                    </p>
+                  </div>
+                </div>
+                <div className="auth-trust-box">
+                  <div style={{ fontWeight: 700, color: '#7dd3fc', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.06em', marginBottom: '8px' }}>
+                    Security &amp; Data Residency
+                  </div>
+                  <div style={{ color: '#e2e8f0' }}>
+                    Hosted in India &middot; Two-Lock PostgreSQL Row-Level Isolation &middot; Authenticator 2FA &middot; DPDP Act 2023 Aligned
+                  </div>
+                </div>
+              </div>
+              <div className="auth-form-panel">
+                <div className="row spread" style={{ marginBottom: '18px' }}>
+                  <button
+                    className="ghost small"
+                    onClick={() => navigatePublic('landing')}
+                    style={{ cursor: 'pointer' }}
+                  >
+                    ← Back to the CaDesk home page
+                  </button>
+                  <span style={{ fontSize: '0.78rem', color: 'var(--muted)', fontWeight: 500 }}>India GST / ITR / TDS</span>
+                </div>
+                {notice && <p className="notice small" style={{ marginBottom: '16px' }}>{notice}</p>}
+                <AuthScreens onSignedIn={signedIn} onCreateFirm={() => navigatePublic('wizard')} />
+              </div>
             </div>
-            {notice && <p className="notice small" style={{ maxWidth: '440px', margin: '0 auto 16px' }}>{notice}</p>}
-            <AuthScreens onSignedIn={signedIn} onCreateFirm={() => navigatePublic('wizard')} />
           </main>
         )}
         <ProductTourModal
@@ -399,11 +427,14 @@ function Workspace() {
       <aside className={`app-sidebar ${sidebarOpen ? 'open' : ''}`} aria-label="Desks">
         <div className="app-sidebar-header">
           <div className="sidebar-brand">
-            <div className="sidebar-brand-icon" aria-hidden="true">CA</div>
-            <div className="sidebar-brand-text">
-              <span className="sidebar-brand-title">CaDesk</span>
-              <span className="sidebar-brand-subtitle">Practice software for CA firms</span>
+            <div className="sidebar-brand-left">
+              <div className="sidebar-brand-icon" aria-hidden="true">CA</div>
+              <div className="sidebar-brand-text">
+                <span className="sidebar-brand-title">CaDesk</span>
+                <span className="sidebar-brand-subtitle">Practice OS</span>
+              </div>
             </div>
+            <span className="sidebar-pro-pill">{plan?.planTier ?? 'PRO'}</span>
           </div>
           <div className="sidebar-firm-card" title={user.firmName}>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -507,7 +538,14 @@ function Workspace() {
           <div className="app-header-right">
             <span className="fy-badge" title={`Assessment year ${ay}`}>FY <b>{fy}</b></span>
             <button type="button" className="header-find-btn" onClick={() => setPaletteOpen(true)}>
-              Find a desk <span className="kbd">Ctrl K</span>
+              <span className="row" style={{ gap: 8 }}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <span>Find a desk</span>
+              </span>
+              <span className="kbd">Ctrl K</span>
             </button>
           </div>
         </header>
@@ -534,7 +572,7 @@ function Workspace() {
             {page === 'billing' && <BillingPage can={can} meId={user.id} />}
             {page === 'trial-balance' && can('trialbalance.read') && <TrialBalancePage can={can} />}
             {page === 'tax' && can('computations.run') && <TaxPage />}
-            {page === 'audit-workspace' && can('audit.read') && <AuditWorkspacePage me={user} />}
+            {page === 'audit-workspace' && can('audit.read') && <AuditWorkspacePage me={user} isFeatureEnabled={isFeatureEnabled} />}
             {page === 'aqmm' && can('audit.read') && <AqmmDeskPage />}
             {page === 'gst-reconcile' && can('gst.read') && <GstReconciliationPage />}
             {page === 'tds' && can('tds.read') && <TdsPage />}
@@ -572,9 +610,9 @@ function Workspace() {
             {page === 'portal' && can('portal.read') && <PortalPage can={can} meId={user.id} />}
             {page === 'users' && can('users.read') && <UsersPage can={can} me={user} />}
             {page === 'subscriptions' && can('settings.manage') && <SubscriptionsPage />}
-            {page === 'communications' && can('settings.manage') && <CommunicationsGatewayPage />}
+            {page === 'communications' && can('settings.manage') && <CommunicationsGatewayPage isFeatureEnabled={isFeatureEnabled} />}
             {page === 'security-compliance' && can('settings.manage') && <SecurityComplianceVaultPage />}
-            {page === 'partner-desk' && <PartnerMobileDeskPage />}
+            {page === 'partner-desk' && <PartnerMobileDeskPage isFeatureEnabled={isFeatureEnabled} />}
             {page === 'settings' && can('settings.manage') && <SettingsPage />}
             {page === 'audit' && can('audit.read') && <AuditPage />}
             {page === 'security' && <SecurityPage me={user} onChanged={afterSecurityChange} />}

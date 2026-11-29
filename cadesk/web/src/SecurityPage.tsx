@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
 import { api, ApiError, setAccessToken, type AuthResult, type UserProfile } from './api'
-import { ValueEditor } from './SettingsPage'
+import { ValueEditor } from './ValueEditor'
 import type { Json, Schema } from './format'
 
 type Props = { me: UserProfile; onChanged: () => void }
@@ -120,7 +120,7 @@ function Preferences() {
   const [prefs, setPrefs] = useState<Pref[]>([])
   const [msg, setMsg] = useState<string | null>(null)
   const load = async () => setPrefs(await api<Pref[]>('/api/me/settings'))
-  useEffect(() => { load().catch(() => {}) }, [])
+  useEffect(() => { load().catch(() => { }) }, [])
 
   const save = async (p: Pref, value: Json) => {
     setMsg(null)

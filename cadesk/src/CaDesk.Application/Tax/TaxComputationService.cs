@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CaDesk.Application.Tax;
 
-public class TaxComputationService(IAppDbContext db, ITenantContext tenant)
+public partial class TaxComputationService(IAppDbContext db, ITenantContext tenant)
 {
     private static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web);
 
@@ -212,8 +212,29 @@ public class TaxComputationService(IAppDbContext db, ITenantContext tenant)
         return Itr1JsonBuilder.Build(comp, client, req);
     }
 
-    private static TaxComputationDto ToDto(TaxComputation x, RegimeComparisonDto comp) =>
-        new(
+    private static TaxComputationDto ToDto(TaxComputation x, RegimeComparisonDto comp)
+    {
+        BusinessTaxComputationResultDto? business = null;
+        PersonalExtendedTaxResultDto? extendedPersonal = null;
+        TrustTaxResultDto? trust = null;
+        if (!string.IsNullOrWhiteSpace(x.ComputationBreakdown))
+        {
+            if ((x.TaxpayerCategory == TaxpayerCategory.Firm || x.TaxpayerCategory == TaxpayerCategory.Company)
+                && x.ComputationBreakdown.Contains("\"selectedRegimeCode\"", StringComparison.OrdinalIgnoreCase))
+            {
+                business = JsonSerializer.Deserialize<BusinessTaxComputationResultDto>(x.ComputationBreakdown, JsonOpts);
+            }
+            else if (x.ComputationBreakdown.Contains("\"returnFormType\"", StringComparison.OrdinalIgnoreCase))
+            {
+                extendedPersonal = JsonSerializer.Deserialize<PersonalExtendedTaxResultDto>(x.ComputationBreakdown, JsonOpts);
+            }
+            else if (x.ComputationBreakdown.Contains("\"grossVoluntaryNonCorpus\"", StringComparison.OrdinalIgnoreCase))
+            {
+                trust = JsonSerializer.Deserialize<TrustTaxResultDto>(x.ComputationBreakdown, JsonOpts);
+            }
+        }
+
+        return new(
             x.Id,
             x.ClientId,
             x.Client?.Name,
@@ -245,6 +266,10 @@ public class TaxComputationService(IAppDbContext db, ITenantContext tenant)
             comp,
             x.Notes,
             x.CreatedAt,
-            x.UpdatedAt
+            x.UpdatedAt,
+            business,
+            extendedPersonal,
+            trust
         );
+    }
 }

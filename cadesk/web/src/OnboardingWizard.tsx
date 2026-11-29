@@ -27,7 +27,9 @@ function inputStyle(hasError: boolean, mono = false) {
     width: '100%',
     padding: '8px 12px',
     borderRadius: '6px',
-    border: hasError ? '1px solid #dc2626' : '1px solid var(--border-subtle)',
+    border: hasError ? '1px solid #dc2626' : '1px solid var(--border)',
+    background: 'var(--card)',
+    color: 'var(--text)',
     fontSize: '13px',
     fontFamily: mono ? 'monospace' : 'inherit',
   } as const
@@ -165,11 +167,11 @@ export function OnboardingWizard({ onSignedIn, onCancel, onSignIn }: OnboardingW
   }
 
   return (
-    <div style={{ maxWidth: '640px', margin: '40px auto', background: 'var(--card)', border: '1px solid var(--border)', borderRadius: '12px', boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.08)', overflow: 'hidden' }}>
+    <div style={{ maxWidth: '640px', margin: '40px auto', background: 'var(--card)', border: '1px solid var(--border)', borderRadius: '14px', boxShadow: '0 20px 30px -10px rgba(9, 21, 46, 0.14)', overflow: 'hidden' }}>
       {/* Wizard Header */}
-      <div style={{ padding: '24px', background: '#16191d', color: '#ffffff' }}>
+      <div style={{ padding: '24px', background: 'linear-gradient(135deg, #09152e 0%, #102a5c 60%, #1d4ed8 100%)', color: '#ffffff' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', gap: '12px' }}>
-          <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '1px', textTransform: 'uppercase', color: '#5eead4' }}>
+          <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#7dd3fc' }}>
             CaDesk • Firm Onboarding Wizard
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -177,12 +179,12 @@ export function OnboardingWizard({ onSignedIn, onCancel, onSignIn }: OnboardingW
               <button
                 type="button"
                 onClick={onSignIn}
-                style={{ background: 'none', border: '1px solid #334155', borderRadius: '6px', color: '#e2e8f0', fontSize: '12px', fontWeight: 600, padding: '4px 10px', cursor: 'pointer' }}
+                style={{ background: 'none', border: '1px solid rgba(255, 255, 255, 0.28)', borderRadius: '6px', color: '#e2e8f0', fontSize: '12px', fontWeight: 600, padding: '4px 10px', cursor: 'pointer' }}
               >
                 Already registered? Sign in
               </button>
             )}
-            <button type="button" onClick={onCancel} aria-label="Close signup wizard" style={{ background: 'none', border: 'none', color: '#a0a6ae', fontSize: '18px', cursor: 'pointer' }}>✕</button>
+            <button type="button" onClick={onCancel} aria-label="Close signup wizard" style={{ background: 'none', border: 'none', color: 'rgba(255, 255, 255, 0.72)', fontSize: '18px', cursor: 'pointer' }}>✕</button>
           </div>
         </div>
         <h2 style={{ fontSize: '20px', fontWeight: 700, margin: '0 0 6px 0', color: '#ffffff' }}>
@@ -190,7 +192,7 @@ export function OnboardingWizard({ onSignedIn, onCancel, onSignIn }: OnboardingW
           {step === 2 && 'Step 2 of 3: Managing Partner & Signing Authority'}
           {step === 3 && 'Step 3 of 3: Practice Customization & Instant Demo Workspace'}
         </h2>
-        <p style={{ fontSize: '13px', color: '#a0a6ae', margin: 0 }}>
+        <p style={{ fontSize: '13px', color: 'rgba(255, 255, 255, 0.78)', margin: 0 }}>
           {step === 1 && 'Register your CA firm with ICAI Firm Registration details to establish two-lock isolated tenancy.'}
           {step === 2 && 'Set up your primary partner account for signing audit workpapers, UDIN reports, and tax filings.'}
           {step === 3 && 'Tailor your workspace modules and pre-load sample audit clients for an instant test drive.'}
@@ -198,17 +200,17 @@ export function OnboardingWizard({ onSignedIn, onCancel, onSignIn }: OnboardingW
 
         {/* Step Indicator Bar */}
         <div style={{ display: 'flex', gap: '8px', marginTop: '16px' }}>
-          <div style={{ flex: 1, height: '4px', borderRadius: '2px', background: step >= 1 ? 'var(--accent)' : '#2b3038' }} />
-          <div style={{ flex: 1, height: '4px', borderRadius: '2px', background: step >= 2 ? 'var(--accent)' : '#2b3038' }} />
-          <div style={{ flex: 1, height: '4px', borderRadius: '2px', background: step >= 3 ? 'var(--accent)' : '#2b3038' }} />
+          <div style={{ flex: 1, height: '4px', borderRadius: '2px', background: step >= 1 ? '#38bdf8' : 'rgba(255, 255, 255, 0.2)' }} />
+          <div style={{ flex: 1, height: '4px', borderRadius: '2px', background: step >= 2 ? '#38bdf8' : 'rgba(255, 255, 255, 0.2)' }} />
+          <div style={{ flex: 1, height: '4px', borderRadius: '2px', background: step >= 3 ? '#38bdf8' : 'rgba(255, 255, 255, 0.2)' }} />
         </div>
       </div>
 
       {/* Wizard Body */}
-      <div style={{ padding: '28px' }}>
+      <div style={{ padding: '28px', color: 'var(--text)' }}>
         {error && (
-          <div role="alert" style={{ padding: '12px 16px', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '6px', color: '#991b1b', fontSize: '13px', marginBottom: '20px' }}>
-            ⚠️ {error}
+          <div role="alert" style={{ padding: '12px 16px', background: 'rgba(220, 38, 38, 0.08)', border: '1px solid rgba(220, 38, 38, 0.35)', borderRadius: '6px', color: 'var(--error)', fontSize: '13px', marginBottom: '20px' }}>
+            {error}
           </div>
         )}
 
@@ -426,7 +428,7 @@ export function OnboardingWizard({ onSignedIn, onCancel, onSignIn }: OnboardingW
               <button
                 type="button"
                 onClick={() => { setError(null); setFieldErrors({}); setStep(1) }}
-                style={{ padding: '8px 18px', background: 'none', border: '1px solid var(--border-subtle)', borderRadius: '6px', fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', cursor: 'pointer' }}
+                style={{ padding: '8px 18px', background: 'none', border: '1px solid var(--border)', borderRadius: '6px', fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', cursor: 'pointer' }}
               >
                 ← Back
               </button>
@@ -483,7 +485,7 @@ export function OnboardingWizard({ onSignedIn, onCancel, onSignIn }: OnboardingW
             </div>
 
             {/* Instant Demo Firm Pre-loader Toggle */}
-            <div style={{ background: '#f0fdf4', border: '1px solid #86efac', borderRadius: '8px', padding: '16px', marginBottom: '24px' }}>
+            <div style={{ background: 'rgba(22, 163, 74, 0.08)', border: '1px solid rgba(22, 163, 74, 0.35)', borderRadius: '8px', padding: '16px', marginBottom: '24px' }}>
               <label style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', cursor: 'pointer' }}>
                 <input
                   type="checkbox"
@@ -492,10 +494,10 @@ export function OnboardingWizard({ onSignedIn, onCancel, onSignIn }: OnboardingW
                   style={{ marginTop: '3px' }}
                 />
                 <div>
-                  <span style={{ fontWeight: 700, color: '#166534', fontSize: '13px' }}>
-                    ⚡ Pre-load Sample CA Firm Workspace (Recommended for New Signups)
+                  <span style={{ fontWeight: 700, color: 'var(--success)', fontSize: '13px' }}>
+                    Pre-load Sample CA Firm Workspace (Recommended for New Signups)
                   </span>
-                  <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: '#15803d', lineHeight: 1.5 }}>
+                  <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
                     Instantly populates your workspace with 3 realistic client entities (Apex Global Technologies ₹46.5 Cr turnover, Bharat Steel ₹18.2 Cr with bank forensics, Vanguard Healthcare) with active statutory audits, lead schedules, and bank statement anomaly logs so you can explore immediately. You can clear them in 1-click at any time.
                   </p>
                 </div>
