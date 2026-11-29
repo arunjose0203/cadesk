@@ -13,6 +13,9 @@ public static class SystemEndpoints
 {
     private static readonly DateTime StartTimeUtc = DateTime.UtcNow;
 
+    internal static object UnhealthyCheck(string publicMessage) =>
+        new { status = "Unhealthy", message = publicMessage };
+
     public static IEndpointRouteBuilder MapSystemEndpoints(this IEndpointRouteBuilder app)
     {
         // 1. Backward-compatible basic health endpoint
@@ -88,7 +91,9 @@ public static class SystemEndpoints
             catch (Exception ex)
             {
                 isReady = false;
-                checks["database"] = new { status = "Unhealthy", error = ex.Message };
+                sp.GetService<ILoggerFactory>()?.CreateLogger("CaDesk.Readiness")
+                    .LogError(ex, "Database readiness check failed.");
+                checks["database"] = UnhealthyCheck("Database connectivity check failed.");
             }
 
             // Check B: Storage / Document Vault accessibility
@@ -103,7 +108,9 @@ public static class SystemEndpoints
             catch (Exception ex)
             {
                 isReady = false;
-                checks["documentStorage"] = new { status = "Unhealthy", error = ex.Message };
+                sp.GetService<ILoggerFactory>()?.CreateLogger("CaDesk.Readiness")
+                    .LogError(ex, "Document storage readiness check failed.");
+                checks["documentStorage"] = UnhealthyCheck("Document storage check failed.");
             }
 
             var overallStatus = isReady ? "Healthy" : "Unhealthy";

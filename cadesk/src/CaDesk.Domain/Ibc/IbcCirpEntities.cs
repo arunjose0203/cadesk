@@ -358,10 +358,10 @@ public static class IbcCirpEngine
 
         // Corporate Debtor Profile
         sb.AppendLine("<div class=\"banner\">");
-        sb.AppendLine($"<p><b>Name of Corporate Debtor:</b> {cirp.CorporateDebtorName} (CIN: {cirp.Cin})</p>");
-        sb.AppendLine($"<p><b>Adjudicating Authority:</b> {cirp.NcltBench} | <b>Order No.:</b> {cirp.CourtOrderNumber}</p>");
+        sb.AppendLine($"<p><b>Name of Corporate Debtor:</b> {Html.E(cirp.CorporateDebtorName)} (CIN: {Html.E(cirp.Cin)})</p>");
+        sb.AppendLine($"<p><b>Adjudicating Authority:</b> {Html.E(cirp.NcltBench)} | <b>Order No.:</b> {Html.E(cirp.CourtOrderNumber)}</p>");
         sb.AppendLine($"<p><b>Insolvency Commencement Date (ICD):</b> {cirp.AdmissionDate:dd/MM/yyyy}</p>");
-        sb.AppendLine($"<p><b>Resolution Professional:</b> {cirp.RpName} (IBBI Reg: {cirp.RpIpRegNumber})</p>");
+        sb.AppendLine($"<p><b>Resolution Professional:</b> {Html.E(cirp.RpName)} (IBBI Reg: {Html.E(cirp.RpIpRegNumber)})</p>");
         sb.AppendLine("</div>");
 
         // Section 1: Claims & Creditor Profile
@@ -372,7 +372,7 @@ public static class IbcCirpEngine
         int cIndex = 1;
         foreach (var c in coc)
         {
-            sb.AppendLine($"<tr><td>{cIndex++}</td><td><b>{c.CreditorName}</b> {(c.IsRelatedParty ? "[Related Party - Disqualified]" : "")}</td><td>{c.Category}</td><td>₹{c.AdmittedClaimAmount:N2}</td><td><b>{c.VotingSharePct:F2}%</b></td><td>{c.SecurityInterestDescription}</td></tr>");
+            sb.AppendLine($"<tr><td>{cIndex++}</td><td><b>{Html.E(c.CreditorName)}</b> {(c.IsRelatedParty ? "[Related Party - Disqualified]" : "")}</td><td>{Html.E(c.Category)}</td><td>₹{c.AdmittedClaimAmount:N2}</td><td><b>{c.VotingSharePct:F2}%</b></td><td>{Html.E(c.SecurityInterestDescription)}</td></tr>");
         }
         sb.AppendLine("</tbody></table>");
 
@@ -385,7 +385,7 @@ public static class IbcCirpEngine
         sb.AppendLine("<thead><tr><th>Asset Class</th><th>Description</th><th>Valuer 1 (Fair / Liq)</th><th>Valuer 2 (Fair / Liq)</th><th>Average Fair Value</th><th>Average Liquidation Value</th></tr></thead><tbody>");
         foreach (var v in valuations)
         {
-            sb.AppendLine($"<tr><td><b>{v.AssetClass}</b></td><td>{v.AssetDescription}</td><td>₹{v.Valuer1FairValue:N2} / ₹{v.Valuer1LiquidationValue:N2}</td><td>₹{v.Valuer2FairValue:N2} / ₹{v.Valuer2LiquidationValue:N2}</td><td><b>₹{v.AverageFairValue:N2} Cr</b></td><td><b>₹{v.AverageLiquidationValue:N2} Cr</b></td></tr>");
+            sb.AppendLine($"<tr><td><b>{Html.E(v.AssetClass)}</b></td><td>{Html.E(v.AssetDescription)}</td><td>₹{v.Valuer1FairValue:N2} / ₹{v.Valuer1LiquidationValue:N2}</td><td>₹{v.Valuer2FairValue:N2} / ₹{v.Valuer2LiquidationValue:N2}</td><td><b>₹{v.AverageFairValue:N2} Cr</b></td><td><b>₹{v.AverageLiquidationValue:N2} Cr</b></td></tr>");
         }
         sb.AppendLine("</tbody></table>");
 
@@ -397,7 +397,7 @@ public static class IbcCirpEngine
             sb.AppendLine("<thead><tr><th>Section</th><th>Transaction Date</th><th>Counterparty</th><th>Transaction Amount</th><th>Estimated Avoidance</th><th>NCLT Application</th></tr></thead><tbody>");
             foreach (var p in pufe)
             {
-                sb.AppendLine($"<tr><td><b>{p.PufeType}</b></td><td>{p.TransactionDate:dd/MM/yyyy}</td><td>{p.CounterpartyName} {(p.IsRelatedParty ? "[RP]" : "")}</td><td>₹{p.TransactionAmount:N2} Cr</td><td><b>₹{p.EstimatedAvoidanceRecoverableAmount:N2} Cr</b></td><td>{(p.NcltApplicationFiled ? "FILED U/S 35A" : "Under Examination")}</td></tr>");
+                sb.AppendLine($"<tr><td><b>{Html.E(p.PufeType)}</b></td><td>{p.TransactionDate:dd/MM/yyyy}</td><td>{Html.E(p.CounterpartyName)} {(p.IsRelatedParty ? "[RP]" : "")}</td><td>₹{p.TransactionAmount:N2} Cr</td><td><b>₹{p.EstimatedAvoidanceRecoverableAmount:N2} Cr</b></td><td>{(p.NcltApplicationFiled ? "FILED U/S 35A" : "Under Examination")}</td></tr>");
             }
             sb.AppendLine("</tbody></table>");
         }
@@ -409,9 +409,9 @@ public static class IbcCirpEngine
         // Section 4: Resolution Professional Certification
         sb.AppendLine("<br/>");
         sb.AppendLine("<div class=\"signature\">");
-        sb.AppendLine($"<b>{cirp.RpName}</b><br/>");
-        sb.AppendLine($"Resolution Professional in the matter of {cirp.CorporateDebtorName}<br/>");
-        sb.AppendLine($"IBBI Registration No.: {cirp.RpIpRegNumber}<br/>");
+        sb.AppendLine($"<b>{Html.E(cirp.RpName)}</b><br/>");
+        sb.AppendLine($"Resolution Professional in the matter of {Html.E(cirp.CorporateDebtorName)}<br/>");
+        sb.AppendLine($"IBBI Registration No.: {Html.E(cirp.RpIpRegNumber)}<br/>");
         sb.AppendLine($"Date: {DateTime.UtcNow:dd/MM/yyyy}");
         sb.AppendLine("</div>");
 

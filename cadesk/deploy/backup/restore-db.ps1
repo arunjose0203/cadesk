@@ -10,12 +10,28 @@ param(
     [string]$DbHost = $env:DB_HOST,
     [int]$DbPort = 5432,
     [string]$DbUser = $env:DB_USER,
-    [string]$EncryptionKey = $env:BACKUP_ENCRYPTION_KEY
+    [string]$EncryptionKey = $env:BACKUP_ENCRYPTION_KEY,
+    [switch]$KeysOnly,
+    [string]$TargetKeysDir = ".\keys_restored",
+    [string]$KeysEncryptionKey = $env:BACKUP_KEYS_ENCRYPTION_KEY
 )
 
 if (-not $DbHost) { $DbHost = "localhost" }
 if (-not $DbUser) { $DbUser = "cadesk_owner" }
-if (-not $EncryptionKey) { $EncryptionKey = "default_secure_backup_key_change_in_production_123456" }
+
+if ($KeysOnly) {
+    if (-not $KeysEncryptionKey) { throw "BACKUP_KEYS_ENCRYPTION_KEY must be set to restore DataProtection keys." }
+    $decZip = Join-Path $env:TEMP "dpkeys_restore_temp.zip"
+    & openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -in $EncryptedFile -out $decZip -pass "pass:$KeysEncryptionKey"
+    if ($LASTEXITCODE -ne 0) { throw "Keys archive decryption failed!" }
+    New-Item -ItemType Directory -Force -Path $TargetKeysDir | Out-Null
+    Expand-Archive -Path $decZip -DestinationPath $TargetKeysDir -Force
+    Remove-Item -Force $decZip
+    Write-Host "DataProtection keys restored to $TargetKeysDir" -ForegroundColor Green
+    exit 0
+}
+
+if (-not $EncryptionKey) { throw "BACKUP_ENCRYPTION_KEY must be set." }
 
 Write-Host "==========================================================" -ForegroundColor Cyan
 Write-Host " Restoring CaDesk PostgreSQL Backup: $EncryptedFile" -ForegroundColor Cyan

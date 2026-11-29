@@ -1,0 +1,7 @@
+# Root-level ignore rules for workspace verification artifacts (Sprint 73.9)
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+*.trx
+*.log

@@ -2,6 +2,7 @@ using System.Text;
 using CaDesk.Application.Abstractions;
 using CaDesk.Domain.Aqmm;
 using CaDesk.Domain.Audit;
+using CaDesk.Domain.Common;
 using Microsoft.EntityFrameworkCore;
 
 namespace CaDesk.Application.Aqmm;
@@ -246,7 +247,7 @@ public class AqmmService(IAppDbContext db, ITenantContext tenant)
         sb.AppendLine("<html lang=\"en\">");
         sb.AppendLine("<head>");
         sb.AppendLine("<meta charset=\"utf-8\">");
-        sb.AppendLine($"<title>ICAI AQMM v1.0 Evaluation Dossier - {firmName} (FY {financialYear})</title>");
+        sb.AppendLine($"<title>ICAI AQMM v1.0 Evaluation Dossier - {Html.E(firmName)} (FY {Html.E(financialYear)})</title>");
         sb.AppendLine("<style>");
         sb.AppendLine("body { font-family: 'Segoe UI', Arial, sans-serif; margin: 40px; color: #1e293b; background: #fff; line-height: 1.5; }");
         sb.AppendLine(".header-box { border: 2px solid #0f172a; padding: 24px; border-radius: 8px; margin-bottom: 28px; background: #f8fafc; }");
@@ -276,8 +277,8 @@ public class AqmmService(IAppDbContext db, ITenantContext tenant)
         sb.AppendLine("<div class=\"header-box\">");
         sb.AppendLine($"<div class=\"title\">ICAI Audit Quality Maturity Model (AQMM v1.0) Self-Assessment Dossier</div>");
         sb.AppendLine($"<div class=\"subtitle\">Centre for Audit Quality (CAQ) Directorate — The Institute of Chartered Accountants of India</div>");
-        sb.AppendLine($"<p style=\"margin: 0;\"><strong>Audit Firm:</strong> {firmName} &nbsp;|&nbsp; <strong>Financial Year:</strong> {financialYear} &nbsp;|&nbsp; <strong>Evaluation Date:</strong> {DateTime.UtcNow:dd MMMM yyyy}</p>");
-        sb.AppendLine($"<div style=\"margin-top: 14px;\"><span class=\"badge {levelClass}\">ICAI AQMM Classification: {assessment.MaturityLevel} ({assessment.TotalScore} / 600 Points — {assessment.OverallPercentage}%)</span></div>");
+        sb.AppendLine($"<p style=\"margin: 0;\"><strong>Audit Firm:</strong> {Html.E(firmName)} &nbsp;|&nbsp; <strong>Financial Year:</strong> {Html.E(financialYear)} &nbsp;|&nbsp; <strong>Evaluation Date:</strong> {DateTime.UtcNow:dd MMMM yyyy}</p>");
+        sb.AppendLine($"<div style=\"margin-top: 14px;\"><span class=\"badge {levelClass}\">ICAI AQMM Classification: {Html.E(assessment.MaturityLevel)} ({assessment.TotalScore} / 600 Points — {assessment.OverallPercentage}%)</span></div>");
         sb.AppendLine("</div>");
 
         // Summary Scorecards Grid
@@ -285,7 +286,7 @@ public class AqmmService(IAppDbContext db, ITenantContext tenant)
         sb.AppendLine($"<div class=\"metric-card\"><div class=\"metric-lbl\">Section A: Operations</div><div class=\"metric-val\">{assessment.SectionAScore} <span style=\"font-size:14px;color:#64748b;\">/ 190</span></div><div style=\"font-size:12px;color:#047857;\">{(assessment.SectionAScore * 100.0 / 190):F1}%</div></div>");
         sb.AppendLine($"<div class=\"metric-card\"><div class=\"metric-lbl\">Section B: Human Resources</div><div class=\"metric-val\">{assessment.SectionBScore} <span style=\"font-size:14px;color:#64748b;\">/ 110</span></div><div style=\"font-size:12px;color:#047857;\">{(assessment.SectionBScore * 100.0 / 110):F1}%</div></div>");
         sb.AppendLine($"<div class=\"metric-card\"><div class=\"metric-lbl\">Section C: Audit Execution</div><div class=\"metric-val\">{assessment.SectionCScore} <span style=\"font-size:14px;color:#64748b;\">/ 300</span></div><div style=\"font-size:12px;color:#047857;\">{(assessment.SectionCScore * 100.0 / 300):F1}%</div></div>");
-        sb.AppendLine($"<div class=\"metric-card\"><div class=\"metric-lbl\">Overall Maturity</div><div class=\"metric-val\">{assessment.TotalScore} <span style=\"font-size:14px;color:#64748b;\">/ 600</span></div><div style=\"font-size:12px;font-weight:700;\">{assessment.MaturityLevel}</div></div>");
+        sb.AppendLine($"<div class=\"metric-card\"><div class=\"metric-lbl\">Overall Maturity</div><div class=\"metric-val\">{assessment.TotalScore} <span style=\"font-size:14px;color:#64748b;\">/ 600</span></div><div style=\"font-size:12px;font-weight:700;\">{Html.E(assessment.MaturityLevel)}</div></div>");
         sb.AppendLine("</div>");
 
         // Questionnaire Breakdown Table
@@ -302,16 +303,16 @@ public class AqmmService(IAppDbContext db, ITenantContext tenant)
                 currentSection = q.Section;
                 var secTitle = currentSection == AqmmSection.PracticeManagement ? "SECTION A: Practice Management - Operations (Max 190 Pts)" :
                                (currentSection == AqmmSection.HumanResources ? "SECTION B: Human Resource Management (Max 110 Pts)" : "SECTION C: Audit Execution & Review (Max 300 Pts)");
-                sb.AppendLine($"<tr class=\"sec-header\"><td colspan=\"6\">{secTitle}</td></tr>");
+                sb.AppendLine($"<tr class=\"sec-header\"><td colspan=\"6\">{Html.E(secTitle)}</td></tr>");
             }
 
             sb.AppendLine("<tr>");
-            sb.AppendLine($"<td><strong>{q.QuestionCode}</strong></td>");
-            sb.AppendLine($"<td><strong>{q.Title}</strong><br/><span style=\"color:#64748b;font-size:11px;\">{q.Description}</span></td>");
+            sb.AppendLine($"<td><strong>{Html.E(q.QuestionCode)}</strong></td>");
+            sb.AppendLine($"<td><strong>{Html.E(q.Title)}</strong><br/><span style=\"color:#64748b;font-size:11px;\">{Html.E(q.Description)}</span></td>");
             sb.AppendLine($"<td style=\"text-align:center;\">{q.MaxPoints}</td>");
             sb.AppendLine($"<td style=\"text-align:center;font-weight:700;color:{(q.AwardedPoints == q.MaxPoints ? "#166534" : "#b45309")};\">{q.AwardedPoints}</td>");
-            sb.AppendLine($"<td>{q.PartnerRemarks ?? "Evaluated in accordance with firm SOP."}</td>");
-            sb.AppendLine($"<td><span style=\"font-size:11px;color:#475569;\">{q.EvidenceReference ?? "CA Desk System Telemetry"}</span></td>");
+            sb.AppendLine($"<td>{Html.E(q.PartnerRemarks ?? "Evaluated in accordance with firm SOP.")}</td>");
+            sb.AppendLine($"<td><span style=\"font-size:11px;color:#475569;\">{Html.E(q.EvidenceReference ?? "CA Desk System Telemetry")}</span></td>");
             sb.AppendLine("</tr>");
         }
         sb.AppendLine("</tbody></table>");
@@ -327,13 +328,13 @@ public class AqmmService(IAppDbContext db, ITenantContext tenant)
             foreach (var r in gap.TopRecommendations.Take(5))
             {
                 sb.AppendLine("<tr>");
-                sb.AppendLine($"<td><strong>{r.QuestionCode}</strong></td>");
-                sb.AppendLine($"<td>{r.Title}</td>");
+                sb.AppendLine($"<td><strong>{Html.E(r.QuestionCode)}</strong></td>");
+                sb.AppendLine($"<td>{Html.E(r.Title)}</td>");
                 sb.AppendLine($"<td style=\"text-align:center;\">{r.CurrentPoints}</td>");
                 sb.AppendLine($"<td style=\"text-align:center;\">{r.MaxPoints}</td>");
                 sb.AppendLine($"<td style=\"text-align:center;font-weight:700;color:#15803d;\">+{r.PotentialGain}</td>");
-                sb.AppendLine($"<td style=\"text-align:center;\"><strong>{r.Priority}</strong></td>");
-                sb.AppendLine($"<td>{r.RemedialAction}</td>");
+                sb.AppendLine($"<td style=\"text-align:center;\"><strong>{Html.E(r.Priority)}</strong></td>");
+                sb.AppendLine($"<td>{Html.E(r.RemedialAction)}</td>");
                 sb.AppendLine("</tr>");
             }
             sb.AppendLine("</tbody></table>");
@@ -342,12 +343,12 @@ public class AqmmService(IAppDbContext db, ITenantContext tenant)
         // Partner Certification & UDIN Seal
         sb.AppendLine("<div class=\"sign-box\">");
         sb.AppendLine("<div>");
-        sb.AppendLine($"<p><strong>Firm Registration No (FRN):</strong> {assessment.FirmRegistrationNo ?? "Registered with ICAI"}</p>");
-        sb.AppendLine($"<p><strong>Lead Partner:</strong> {assessment.LeadPartnerName ?? "Managing Partner"}</p>");
-        sb.AppendLine($"<p><strong>ICAI Membership No:</strong> {assessment.PartnerMembershipNo ?? "FCA / ACA"}</p>");
+        sb.AppendLine($"<p><strong>Firm Registration No (FRN):</strong> {Html.E(assessment.FirmRegistrationNo ?? "Registered with ICAI")}</p>");
+        sb.AppendLine($"<p><strong>Lead Partner:</strong> {Html.E(assessment.LeadPartnerName ?? "Managing Partner")}</p>");
+        sb.AppendLine($"<p><strong>ICAI Membership No:</strong> {Html.E(assessment.PartnerMembershipNo ?? "FCA / ACA")}</p>");
         sb.AppendLine("</div>");
         sb.AppendLine("<div style=\"text-align: right;\">");
-        sb.AppendLine($"<p><strong>UDIN:</strong> <span style=\"font-family: monospace; font-weight:700; font-size:14px; background:#f1f5f9; padding:4px 8px; border:1px solid #cbd5e1;\">{assessment.Udin ?? "PENDING CERTIFICATION"}</span></p>");
+        sb.AppendLine($"<p><strong>UDIN:</strong> <span style=\"font-family: monospace; font-weight:700; font-size:14px; background:#f1f5f9; padding:4px 8px; border:1px solid #cbd5e1;\">{Html.E(assessment.Udin ?? "PENDING CERTIFICATION")}</span></p>");
         sb.AppendLine($"<p><strong>Certified On:</strong> {assessment.CertifiedAt?.ToString("dd-MMM-yyyy HH:mm:ss 'UTC'") ?? "Draft"}</p>");
         sb.AppendLine("<p style=\"color: #64748b; font-size: 11px;\">Verified and cryptographically logged in CaDesk Peer Review Dossier Vault.</p>");
         sb.AppendLine("</div>");

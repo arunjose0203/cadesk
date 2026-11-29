@@ -1,4 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, type FormEvent } from 'react'
+import { HtmlPreview } from './components/HtmlPreview'
+import { downloadAsPdfFromHtml } from './components/htmlPdf'
 import {
   ibcCirpApi,
   api,
@@ -2135,18 +2137,10 @@ export function IbcCirpDeskPage({ can }: { can?: (p: string) => boolean }) {
               </div>
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => {
-                    const printWin = window.open('', '_blank')
-                    if (printWin) {
-                      printWin.document.write(dossierHtml)
-                      printWin.document.close()
-                      printWin.focus()
-                      printWin.print()
-                    }
-                  }}
+                  onClick={() => downloadAsPdfFromHtml(dossierHtml, 'IBC Regulation 36 Information Memorandum')}
                   className="bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1.5 rounded text-xs font-semibold flex items-center gap-1"
                 >
-                  <span>🖨️</span> Print / Export PDF
+                  <span>Export PDF</span>
                 </button>
                 <button
                   onClick={() => setShowDossierModal(false)}
@@ -2157,9 +2151,9 @@ export function IbcCirpDeskPage({ can }: { can?: (p: string) => boolean }) {
               </div>
             </div>
             <div className="flex-1 overflow-auto bg-slate-100 p-4">
-              <iframe
+              <HtmlPreview
                 title="IM Dossier Viewer"
-                srcDoc={dossierHtml}
+                html={dossierHtml}
                 className="w-full h-full bg-white rounded-lg shadow border border-slate-200"
               />
             </div>

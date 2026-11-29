@@ -30,29 +30,11 @@
 	}
 
 	handle /metrics {
-		@private_metrics remote_ip private_ranges
-		handle @private_metrics {
-			reverse_proxy api:8080 {
-				header_up Host {host}
-				header_up X-Real-IP {remote_host}
-				header_up X-Forwarded-For {remote_host}
-				header_up X-Forwarded-Proto {scheme}
-			}
-		}
-		respond 403
+		respond 404
 	}
 
 	handle /api/metrics {
-		@private_api_metrics remote_ip private_ranges
-		handle @private_api_metrics {
-			reverse_proxy api:8080 {
-				header_up Host {host}
-				header_up X-Real-IP {remote_host}
-				header_up X-Forwarded-For {remote_host}
-				header_up X-Forwarded-Proto {scheme}
-			}
-		}
-		respond 403
+		respond 404
 	}
 
 	# --------------------------------------------------------------------------
@@ -109,7 +91,7 @@
 		# Hardware permissions lockdown
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
 		# Content Security Policy for React SPA + APIs
-		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https:;"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https:;"
 		# Remove server identification header
 		-Server
 	}

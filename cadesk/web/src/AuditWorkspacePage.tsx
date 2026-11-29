@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { PdfActions } from './pdf/PdfActions'
+import { HtmlPreviewModal } from './components/HtmlPreview'
 import {
   type AuditEngagementDto,
   type AuditWorkingPaperDto,
@@ -26,13 +27,15 @@ import {
 const fmtInr = (n: number) =>
   new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(n || 0)
 
-export function AuditWorkspacePage({ me }: { me: UserProfile | null }) {
+export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile | null; isFeatureEnabled?: (key: string) => boolean }) {
+  const sa505PublicEnabled = isFeatureEnabled?.('sa505-public') ?? false
   const [engagements, setEngagements] = useState<AuditEngagementDto[]>([])
   const [summary, setSummary] = useState<AuditSummaryDto | null>(null)
   const [clients, setClients] = useState<Client[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [selectedEng, setSelectedEng] = useState<AuditEngagementDto | null>(null)
+  const [htmlPreview, setHtmlPreview] = useState<{ title: string; html: string } | null>(null)
 
   // Selected engagement sub-view: workpapers, lead_schedules, dossier_vault, confirmations, auditor_report, eqr, review_notes
   const [activeTab, setActiveTab] = useState<'workpapers' | 'lead_schedules' | 'dossier_vault' | 'confirmations' | 'auditor_report' | 'eqr' | 'review_notes'>('workpapers')
@@ -362,11 +365,7 @@ export function AuditWorkspacePage({ me }: { me: UserProfile | null }) {
     if (!selectedCampaignId) return
     try {
       const res = await auditApi.exportConfirmationSummaryHtml(selectedCampaignId)
-      const w = window.open('', '_blank')
-      if (w) {
-        w.document.write(res.htmlContent)
-        w.document.close()
-      }
+      setHtmlPreview({ title: 'SA 505 Confirmation Campaign Summary', html: res.htmlContent })
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to export SA 505 Summary.')
     }
@@ -375,11 +374,7 @@ export function AuditWorkspacePage({ me }: { me: UserProfile | null }) {
   async function handleExportConfirmationLetterHtml(requestId: string) {
     try {
       const html = await auditApi.getConfirmationLetterHtml(requestId)
-      const w = window.open('', '_blank')
-      if (w) {
-        w.document.write(html)
-        w.document.close()
-      }
+      setHtmlPreview({ title: 'SA 505 External Confirmation Letter', html })
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to export letter.')
     }
@@ -438,11 +433,7 @@ export function AuditWorkspacePage({ me }: { me: UserProfile | null }) {
     if (!selectedEng) return
     try {
       const res = await auditApi.exportAuditorReportHtml(selectedEng.id)
-      const w = window.open('', '_blank')
-      if (w) {
-        w.document.write(res.htmlContent)
-        w.document.close()
-      }
+      setHtmlPreview({ title: `Independent Auditor Report - ${selectedEng.title}`, html: res.htmlContent })
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to export auditor report HTML.')
     }
@@ -452,11 +443,7 @@ export function AuditWorkspacePage({ me }: { me: UserProfile | null }) {
     if (!selectedEng) return
     try {
       const res = await auditApi.exportNotesToAccountsHtml(selectedEng.id)
-      const w = window.open('', '_blank')
-      if (w) {
-        w.document.write(res.htmlContent)
-        w.document.close()
-      }
+      setHtmlPreview({ title: `Notes to Accounts - ${selectedEng.title}`, html: res.htmlContent })
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to export notes HTML.')
     }
@@ -528,11 +515,7 @@ export function AuditWorkspacePage({ me }: { me: UserProfile | null }) {
     if (!selectedEng) return
     try {
       const res = await auditApi.exportDossierHtml(selectedEng.id)
-      const w = window.open('', '_blank')
-      if (w) {
-        w.document.write(res.htmlContent)
-        w.document.close()
-      }
+      setHtmlPreview({ title: `Audit Dossier - ${selectedEng.title}`, html: res.htmlContent })
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to export dossier HTML.')
     }
@@ -1590,13 +1573,15 @@ export function AuditWorkspacePage({ me }: { me: UserProfile | null }) {
                     >
                       + Add Party
                     </button>
-                    <button
-                      onClick={handleSendConfirmationRequests}
-                      disabled={!selectedCampaignId || confirmationRequests.filter(r => r.status === 'Draft').length === 0}
-                      style={{ padding: '8px 14px', borderRadius: '6px', border: 'none', background: 'var(--success)', color: '#fff', cursor: 'pointer', fontWeight: 600, fontSize: '13px' }}
-                    >
-                      📤 Send Draft Confirmations ({confirmationRequests.filter(r => r.status === 'Draft').length})
-                    </button>
+                    {sa505PublicEnabled && (
+                      <button
+                        onClick={handleSendConfirmationRequests}
+                        disabled={!selectedCampaignId || confirmationRequests.filter(r => r.status === 'Draft').length === 0}
+                        style={{ padding: '8px 14px', borderRadius: '6px', border: 'none', background: 'var(--success)', color: '#fff', cursor: 'pointer', fontWeight: 600, fontSize: '13px' }}
+                      >
+                        📤 Send Draft Confirmations ({confirmationRequests.filter(r => r.status === 'Draft').length})
+                      </button>
+                    )}
                     <button
                       onClick={handleExportConfirmationSummaryHtml}
                       disabled={!selectedCampaignId}
@@ -1818,17 +1803,19 @@ export function AuditWorkspacePage({ me }: { me: UserProfile | null }) {
                             </td>
                             <td style={{ padding: '10px 8px', textAlign: 'right' }}>
                               <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-                                <button
-                                  onClick={() => {
-                                    const link = `${window.location.origin}/confirm/${r.secureAccessToken}`
-                                    navigator.clipboard.writeText(link)
-                                    alert(`Digital verification link copied to clipboard!\n\n${link}`)
-                                  }}
-                                  style={{ padding: '4px 8px', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--card)', fontSize: '11px', cursor: 'pointer' }}
-                                  title="Copy Direct Digital Confirmation Link"
-                                >
-                                  🔗 Copy Link
-                                </button>
+                                {sa505PublicEnabled && (
+                                  <button
+                                    onClick={() => {
+                                      const link = `${window.location.origin}/confirm/${r.secureAccessToken}`
+                                      navigator.clipboard.writeText(link)
+                                      alert(`Digital verification link copied to clipboard!\n\n${link}`)
+                                    }}
+                                    style={{ padding: '4px 8px', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--card)', fontSize: '11px', cursor: 'pointer' }}
+                                    title="Copy Direct Digital Confirmation Link"
+                                  >
+                                    🔗 Copy Link
+                                  </button>
+                                )}
                                 <button
                                   onClick={() => handleExportConfirmationLetterHtml(r.id)}
                                   style={{ padding: '4px 8px', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--card)', fontSize: '11px', cursor: 'pointer' }}
@@ -3398,6 +3385,12 @@ export function AuditWorkspacePage({ me }: { me: UserProfile | null }) {
           </div>
         </div>
       )}
+      <HtmlPreviewModal
+        isOpen={Boolean(htmlPreview)}
+        title={htmlPreview?.title ?? 'Document Preview'}
+        html={htmlPreview?.html ?? null}
+        onClose={() => setHtmlPreview(null)}
+      />
     </div>
   )
 }

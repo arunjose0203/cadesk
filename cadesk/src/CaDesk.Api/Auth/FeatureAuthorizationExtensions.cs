@@ -4,7 +4,8 @@ namespace CaDesk.Api.Auth;
 
 public static class FeatureAuthorizationExtensions
 {
-    public static RouteGroupBuilder RequireFeature(this RouteGroupBuilder builder, string featureKey)
+    public static TBuilder RequireFeature<TBuilder>(this TBuilder builder, string featureKey)
+        where TBuilder : IEndpointConventionBuilder
     {
         builder.AddEndpointFilter(async (context, next) =>
         {

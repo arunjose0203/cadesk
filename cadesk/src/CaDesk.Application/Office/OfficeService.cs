@@ -1,6 +1,7 @@
 using System.Text;
 using CaDesk.Application.Abstractions;
 using CaDesk.Domain.Audit;
+using CaDesk.Domain.Common;
 using CaDesk.Domain.Office;
 using CaDesk.Domain.Users;
 using Microsoft.EntityFrameworkCore;
@@ -761,7 +762,7 @@ public sealed class OfficeService(
         sb.AppendLine("<html lang=\"en\">");
         sb.AppendLine("<head>");
         sb.AppendLine("  <meta charset=\"utf-8\">");
-        sb.AppendLine($"  <title>{title} - {firmName}</title>");
+        sb.AppendLine($"  <title>{Html.E(title)} - {Html.E(firmName)}</title>");
         sb.AppendLine("  <style>");
         sb.AppendLine("    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1e293b; padding: 24px; margin: 0; }");
         sb.AppendLine("    .header { text-align: center; border-bottom: 2px solid #0f172a; padding-bottom: 16px; margin-bottom: 24px; }");
@@ -781,10 +782,10 @@ public sealed class OfficeService(
         sb.AppendLine("</head>");
         sb.AppendLine("<body>");
         sb.AppendLine("  <div class=\"header\">");
-        sb.AppendLine($"    <div class=\"firm-name\">{firmName}</div>");
-        sb.AppendLine($"    <div class=\"doc-title\">{title}</div>");
+        sb.AppendLine($"    <div class=\"firm-name\">{Html.E(firmName)}</div>");
+        sb.AppendLine($"    <div class=\"doc-title\">{Html.E(title)}</div>");
         var periodText = (from.HasValue && to.HasValue) ? $"For the period {from:dd-MMM-yyyy} to {to:dd-MMM-yyyy}" : $"Generated on {Today:dd-MMM-yyyy}";
-        sb.AppendLine($"    <div class=\"period\">{periodText}</div>");
+        sb.AppendLine($"    <div class=\"period\">{Html.E(periodText)}</div>");
         sb.AppendLine("  </div>");
 
         sb.AppendLine("  <table>");
@@ -815,14 +816,14 @@ public sealed class OfficeService(
                 var courierInfo = string.IsNullOrWhiteSpace(item.CourierName) ? (item.TrackingNumber ?? "-") : $"{item.CourierName} ({item.TrackingNumber ?? "-"})";
                 sb.AppendLine("      <tr>");
                 sb.AppendLine($"        <td>{item.Date:dd-MM-yyyy}</td>");
-                sb.AppendLine($"        <td><strong>{item.EntryNumber}</strong></td>");
-                sb.AppendLine($"        <td><span class=\"badge {badgeClass}\">{item.EntryType}</span></td>");
-                sb.AppendLine($"        <td>{item.ClientName}</td>");
-                sb.AppendLine($"        <td>{item.Description}</td>");
-                sb.AppendLine($"        <td>{item.DeliveryMode}</td>");
-                sb.AppendLine($"        <td>{courierInfo}</td>");
-                sb.AppendLine($"        <td>{item.DscTokenRef ?? "-"}</td>");
-                sb.AppendLine($"        <td>{item.HandledByUserName}</td>");
+                sb.AppendLine($"        <td><strong>{Html.E(item.EntryNumber)}</strong></td>");
+                sb.AppendLine($"        <td><span class=\"badge {badgeClass}\">{Html.E(item.EntryType)}</span></td>");
+                sb.AppendLine($"        <td>{Html.E(item.ClientName)}</td>");
+                sb.AppendLine($"        <td>{Html.E(item.Description)}</td>");
+                sb.AppendLine($"        <td>{Html.E(item.DeliveryMode)}</td>");
+                sb.AppendLine($"        <td>{Html.E(courierInfo)}</td>");
+                sb.AppendLine($"        <td>{Html.E(item.DscTokenRef ?? "-")}</td>");
+                sb.AppendLine($"        <td>{Html.E(item.HandledByUserName)}</td>");
                 sb.AppendLine("      </tr>");
             }
         }

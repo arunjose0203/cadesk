@@ -299,7 +299,8 @@ public static class StatutoryAuditEndpoints
         {
             var count = await svc.SendConfirmationRequestsAsync(campaignId, requestIds, ct);
             return Results.Ok(new { sentCount = count });
-        }).RequirePermission(Perms.AuditManage);
+        }).RequirePermission(Perms.AuditManage)
+            .RequireFeature(CaDesk.Domain.Features.FeatureKeys.Sa505Public);
 
         g.MapPut("/confirmations/{requestId:guid}/evaluate", async (
             Guid requestId,
@@ -330,7 +331,8 @@ public static class StatutoryAuditEndpoints
         {
             var details = await svc.GetPublicConfirmationByTokenAsync(token, ct);
             return Results.Ok(details);
-        }).AllowAnonymous();
+        }).AllowAnonymous()
+            .RequireFeature(CaDesk.Domain.Features.FeatureKeys.Sa505Public);
 
         app.MapPost("/api/audit/confirmations/public/{token}/respond", async (
             string token,
@@ -340,7 +342,8 @@ public static class StatutoryAuditEndpoints
         {
             var res = await svc.SubmitPublicConfirmationResponseAsync(token, req, ct);
             return Results.Ok(res);
-        }).AllowAnonymous();
+        }).AllowAnonymous()
+            .RequireFeature(CaDesk.Domain.Features.FeatureKeys.Sa505Public);
 
         // =========================================================================
         // Sprint 46: 1-Click ICAI Independent Auditor's Report & Notes Endpoints

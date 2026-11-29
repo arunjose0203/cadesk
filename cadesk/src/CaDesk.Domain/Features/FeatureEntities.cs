@@ -23,6 +23,9 @@ public static class FeatureKeys
     public const string TaxLitigation = "tax-litigation";
     public const string EsgCsr = "esg-csr";
     public const string IbcCirp = "ibc-cirp";
+    public const string Sa505Public = "sa505-public";
+    public const string WhatsAppWebhook = "whatsapp-webhook";
+    public const string PortalOtp = "portal-otp";
 
     public static readonly string[] DisabledByDefault =
     [
@@ -35,7 +38,22 @@ public static class FeatureKeys
         LedgerSync,
         TaxLitigation,
         EsgCsr,
-        IbcCirp
+        IbcCirp,
+        Sa505Public,
+        WhatsAppWebhook,
+        PortalOtp
+    ];
+
+    /// <summary>H1/H3 pilot gate: switched off by default for every firm (including DEMO/DEV/INTERNAL).</summary>
+    public static readonly string[] PilotDisabled =
+    [
+        Sa505Public,
+        LedgerSync,
+        ConnectedBanking,
+        Banking,
+        EInvoicing,
+        WhatsAppWebhook,
+        PortalOtp
     ];
 
     public static readonly string[] AllConfigurable =
@@ -48,6 +66,9 @@ public static class FeatureKeys
         LedgerSync,
         TaxLitigation,
         EsgCsr,
-        IbcCirp
+        IbcCirp,
+        Sa505Public,
+        WhatsAppWebhook,
+        PortalOtp
     ];
 }

@@ -219,7 +219,7 @@ public static class ConfirmationDeskEngine
 <html>
 <head>
 <meta charset='utf-8'/>
-<title>External Balance Confirmation - {req.PartyName}</title>
+<title>External Balance Confirmation - {Html.E(req.PartyName)}</title>
 <style>
   body {{ font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 40px; color: #222; line-height: 1.6; }}
   .header {{ border-bottom: 2px solid #1e3a8a; padding-bottom: 15px; margin-bottom: 25px; }}
@@ -234,25 +234,25 @@ public static class ConfirmationDeskEngine
 <body>
   <div class='header'>
     <div class='title'>STANDARD ON AUDITING (SA) 505 EXTERNAL CONFIRMATION REQUEST</div>
-    <div class='subtitle'>Auditor Direct Circularization: {auditorFirmName} on behalf of {clientName}</div>
+    <div class='subtitle'>Auditor Direct Circularization: {Html.E(auditorFirmName)} on behalf of {Html.E(clientName)}</div>
   </div>
 
   <p>To,<br/>
-  <strong>{req.PartyName}</strong><br/>
-  {(!string.IsNullOrEmpty(req.PartyContactEmail) ? $"Email: {req.PartyContactEmail}<br/>" : "")}
-  {(!string.IsNullOrEmpty(req.PartyPanGstin) ? $"GSTIN / PAN: {req.PartyPanGstin}<br/>" : "")}
+  <strong>{Html.E(req.PartyName)}</strong><br/>
+  {(!string.IsNullOrEmpty(req.PartyContactEmail) ? $"Email: {Html.E(req.PartyContactEmail)}<br/>" : "")}
+  {(!string.IsNullOrEmpty(req.PartyPanGstin) ? $"GSTIN / PAN: {Html.E(req.PartyPanGstin)}<br/>" : "")}
   </p>
 
   <p>Dear Sir / Madam,</p>
 
-  <p>In connection with the statutory audit of the financial statements of <strong>{clientName}</strong> for the period ended <strong>{asOf}</strong>, please confirm directly to our independent statutory auditors, <strong>{auditorFirmName}</strong>, the correctness of the balance outstanding with your organization as of {asOf}.</p>
+  <p>In connection with the statutory audit of the financial statements of <strong>{Html.E(clientName)}</strong> for the period ended <strong>{asOf}</strong>, please confirm directly to our independent statutory auditors, <strong>{Html.E(auditorFirmName)}</strong>, the correctness of the balance outstanding with your organization as of {asOf}.</p>
 
   <div class='box'>
     <div class='meta-grid'>
-      <div><strong>Client Entity:</strong> {clientName}</div>
+      <div><strong>Client Entity:</strong> {Html.E(clientName)}</div>
       <div><strong>Confirmation As Of Date:</strong> {asOf}</div>
-      <div><strong>Category:</strong> {req.PartyType}</div>
-      <div><strong>Balance as per Client's Records:</strong> <span style='font-size: 16px; color: #1e3a8a; font-weight: bold;'>{balanceDisplay}</span></div>
+      <div><strong>Category:</strong> {Html.E(req.PartyType)}</div>
+      <div><strong>Balance as per Client's Records:</strong> <span style='font-size: 16px; color: #1e3a8a; font-weight: bold;'>{Html.E(balanceDisplay)}</span></div>
     </div>
   </div>
 
@@ -260,11 +260,11 @@ public static class ConfirmationDeskEngine
 
   <p>You may submit your response online using our secure confirmation link below:</p>
 
-  <a class='btn' href='/confirm/{req.SecureAccessToken}'>Verify &amp; Submit Balance Confirmation</a>
+  <a class='btn' href='/confirm/{Uri.EscapeDataString(req.SecureAccessToken)}'>Verify &amp; Submit Balance Confirmation</a>
 
   <div class='footer'>
-    <p>Issued by {auditorFirmName} | Confidential &amp; Privileged Statutory Audit Communication under ICAI SA 505.<br/>
-    Access Token: <code>{req.SecureAccessToken}</code> (Expires on {req.TokenExpiresAt:dd-MMM-yyyy})</p>
+    <p>Issued by {Html.E(auditorFirmName)} | Confidential &amp; Privileged Statutory Audit Communication under ICAI SA 505.<br/>
+    Access Token: <code>{Html.E(req.SecureAccessToken)}</code> (Expires on {req.TokenExpiresAt:dd-MMM-yyyy})</p>
   </div>
 </body>
 </html>";
@@ -293,15 +293,15 @@ public static class ConfirmationDeskEngine
 
             return $@"<tr>
   <td style='padding: 8px 10px; border: 1px solid #cbd5e1; text-align: center;'>{idx + 1}</td>
-  <td style='padding: 8px 10px; border: 1px solid #cbd5e1;'><strong>{r.PartyName}</strong><br/><span style='font-size: 11px; color: #64748b;'>{r.PartyType} ({r.LeadScheduleRef})</span></td>
+  <td style='padding: 8px 10px; border: 1px solid #cbd5e1;'><strong>{Html.E(r.PartyName)}</strong><br/><span style='font-size: 11px; color: #64748b;'>{Html.E(r.PartyType)} ({Html.E(r.LeadScheduleRef)})</span></td>
   <td style='padding: 8px 10px; border: 1px solid #cbd5e1; text-align: right; font-weight: bold;'>₹{r.BookBalanceAmount:N2}</td>
   <td style='padding: 8px 10px; border: 1px solid #cbd5e1; text-align: right;'>{(r.ConfirmedBalanceAmount.HasValue ? $"₹{r.ConfirmedBalanceAmount.Value:N2}" : "—")}</td>
   <td style='padding: 8px 10px; border: 1px solid #cbd5e1; text-align: right; color: {(r.VarianceAmount.GetValueOrDefault() != 0 ? "#b91c1c" : "#15803d")};'>{varianceDisplay}</td>
-  <td style='padding: 8px 10px; border: 1px solid #cbd5e1; color: {statusColor}; font-weight: bold;'>{r.Status}</td>
+  <td style='padding: 8px 10px; border: 1px solid #cbd5e1; color: {statusColor}; font-weight: bold;'>{Html.E(r.Status)}</td>
   <td style='padding: 8px 10px; border: 1px solid #cbd5e1; font-size: 12px;'>
-    <div>{r.DisputeReason}</div>
-    {(!string.IsNullOrEmpty(r.AlternativeProceduresPerformed) ? $"<div style='font-size: 11px; color: #b45309; margin-top: 2px;'><strong>Alt Proc:</strong> {r.AlternativeProceduresPerformed}</div>" : "")}
-    {(!string.IsNullOrEmpty(r.AuditorConclusion) && r.AuditorConclusion != ConfirmationAuditorConclusion.PendingVerification ? $"<div style='font-size: 11px; color: #1e3a8a; margin-top: 2px;'><strong>Conclusion:</strong> {r.AuditorConclusion}</div>" : "")}
+    <div>{Html.E(r.DisputeReason)}</div>
+    {(!string.IsNullOrEmpty(r.AlternativeProceduresPerformed) ? $"<div style='font-size: 11px; color: #b45309; margin-top: 2px;'><strong>Alt Proc:</strong> {Html.E(r.AlternativeProceduresPerformed)}</div>" : "")}
+    {(!string.IsNullOrEmpty(r.AuditorConclusion) && r.AuditorConclusion != ConfirmationAuditorConclusion.PendingVerification ? $"<div style='font-size: 11px; color: #1e3a8a; margin-top: 2px;'><strong>Conclusion:</strong> {Html.E(r.AuditorConclusion)}</div>" : "")}
   </td>
 </tr>";
         }));
@@ -310,7 +310,7 @@ public static class ConfirmationDeskEngine
 <html>
 <head>
 <meta charset='utf-8'/>
-<title>SA 505 External Confirmation Summary - {campaign.Title}</title>
+<title>SA 505 External Confirmation Summary - {Html.E(campaign.Title)}</title>
 <style>
   body {{ font-family: 'Segoe UI', Arial, sans-serif; margin: 30px; color: #1e293b; line-height: 1.5; }}
   .header {{ border-bottom: 3px solid #1e3a8a; padding-bottom: 12px; margin-bottom: 20px; }}
@@ -327,7 +327,7 @@ public static class ConfirmationDeskEngine
   <div class='header'>
     <div class='title'>ICAI SA 505 EXTERNAL CONFIRMATIONS AUDIT SUMMARY WORKPAPER</div>
     <div style='color: #64748b; font-size: 13px; margin-top: 4px;'>
-      Client: <strong>{clientName}</strong> | Auditor: <strong>{auditorFirmName}</strong> | As of: <strong>{campaign.AsOfDate:dd-MMM-yyyy}</strong> | Campaign: <strong>{campaign.Title}</strong>
+      Client: <strong>{Html.E(clientName)}</strong> | Auditor: <strong>{Html.E(auditorFirmName)}</strong> | As of: <strong>{campaign.AsOfDate:dd-MMM-yyyy}</strong> | Campaign: <strong>{Html.E(campaign.Title)}</strong>
     </div>
   </div>
 

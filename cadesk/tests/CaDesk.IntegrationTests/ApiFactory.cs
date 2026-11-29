@@ -35,6 +35,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         // Environment variables are read by WebApplication.CreateBuilder, before Program reads config.
         Environment.SetEnvironmentVariable("ConnectionStrings__App", AppCs);
         Environment.SetEnvironmentVariable("ConnectionStrings__Owner", OwnerCs);
+        Environment.SetEnvironmentVariable("Jwt__SigningKey", "test-only-signing-key-32-chars-minimum-0123456789");
         Environment.SetEnvironmentVariable("RateLimits__AuthPerMinute", "100000");
     }
 
@@ -43,6 +44,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:App", AppCs);
         builder.UseSetting("ConnectionStrings:Owner", OwnerCs);
+        builder.UseSetting("Jwt:SigningKey", "test-only-signing-key-32-chars-minimum-0123456789");
         builder.ConfigureTestServices(s =>
         {
             s.AddSingleton<TimeProvider>(Clock);

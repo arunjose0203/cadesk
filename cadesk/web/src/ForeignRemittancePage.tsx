@@ -1,4 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, type FormEvent } from 'react'
+import { HtmlPreview } from './components/HtmlPreview'
+import { downloadAsPdfFromHtml } from './components/htmlPdf'
 import {
   foreignRemittanceApi,
   api,
@@ -2455,23 +2457,15 @@ export function ForeignRemittancePage() {
               <h3 className="font-bold text-sm">FEMA FIRMS Statutory Compliance Certificate</h3>
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => {
-                    const win = window.open('', '_blank')
-                    if (win) {
-                      win.document.write(firmsCertHtml)
-                      win.document.close()
-                      win.focus()
-                      win.print()
-                    }
-                  }}
+                  onClick={() => downloadAsPdfFromHtml(firmsCertHtml, 'FEMA FIRMS Certificate')}
                   className="bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1 rounded text-xs font-semibold"
                 >
-                  Print PDF
+                  Download PDF
                 </button>
                 <button onClick={() => setShowFirmsCertViewer(false)} className="text-slate-400 hover:text-white font-bold text-xl px-2">×</button>
               </div>
             </div>
-            <iframe title="FIRMS Cert Viewer" srcDoc={firmsCertHtml} className="w-full h-full bg-white" />
+            <HtmlPreview title="FIRMS Cert Viewer" html={firmsCertHtml} className="w-full h-full bg-white" />
           </div>
         </div>
       )}
@@ -2484,23 +2478,15 @@ export function ForeignRemittancePage() {
               <h3 className="font-bold text-sm">RBI Annual FLA Return Dossier (FLAIR)</h3>
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => {
-                    const win = window.open('', '_blank')
-                    if (win) {
-                      win.document.write(flaReportHtml)
-                      win.document.close()
-                      win.focus()
-                      win.print()
-                    }
-                  }}
+                  onClick={() => downloadAsPdfFromHtml(flaReportHtml, 'RBI Annual FLA Return')}
                   className="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1 rounded text-xs font-semibold"
                 >
-                  Print PDF
+                  Download PDF
                 </button>
                 <button onClick={() => setShowFlaReportViewer(false)} className="text-slate-400 hover:text-white font-bold text-xl px-2">×</button>
               </div>
             </div>
-            <iframe title="FLA Report Viewer" srcDoc={flaReportHtml} className="w-full h-full bg-white" />
+            <HtmlPreview title="FLA Report Viewer" html={flaReportHtml} className="w-full h-full bg-white" />
           </div>
         </div>
       )}

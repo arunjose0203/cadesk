@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react'
+import { HtmlPreviewModal } from './components/HtmlPreview'
 import { toError,
   api,
   bankFeedApi,
@@ -41,6 +42,7 @@ export const BankFeedsPage: React.FC<BankFeedsPageProps> = ({ isFeatureEnabled }
   const [forensicFilterType, setForensicFilterType] = useState<string>('All')
   const [forensicFilterRisk, setForensicFilterRisk] = useState<string>('All')
   const [scanningForensic, setScanningForensic] = useState<boolean>(false)
+  const [forensicPreviewHtml, setForensicPreviewHtml] = useState<string | null>(null)
 
   // Filters
   const [selectedStatus, setSelectedStatus] = useState<string>('')
@@ -235,11 +237,7 @@ export const BankFeedsPage: React.FC<BankFeedsPageProps> = ({ isFeatureEnabled }
     if (!selectedAccountId) return
     try {
       const res = await bankFeedApi.exportForensicReportHtml(selectedAccountId)
-      const w = window.open('', '_blank')
-      if (w) {
-        w.document.write(res.htmlContent)
-        w.document.close()
-      }
+      setForensicPreviewHtml(res.htmlContent)
     } catch (caught) {
       setError(toError(caught).message)
     }
@@ -1478,6 +1476,12 @@ export const BankFeedsPage: React.FC<BankFeedsPageProps> = ({ isFeatureEnabled }
           </div>
         </div>
       )}
+      <HtmlPreviewModal
+        isOpen={Boolean(forensicPreviewHtml)}
+        title="Bank Statement Forensic Audit Report"
+        html={forensicPreviewHtml}
+        onClose={() => setForensicPreviewHtml(null)}
+      />
     </div>
   )
 }

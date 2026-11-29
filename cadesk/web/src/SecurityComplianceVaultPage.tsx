@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { HtmlPreviewModal } from './components/HtmlPreview'
 import {
   securityComplianceApi,
   type SecurityAssessmentSummaryDto,
@@ -23,6 +24,7 @@ export default function SecurityComplianceVaultPage() {
   const [showCertifyModal, setShowCertifyModal] = useState<boolean>(false)
   const [partnerName, setPartnerName] = useState<string>('CA Rajesh Sharma')
   const [membershipNo, setMembershipNo] = useState<string>('054321')
+  const [whitepaperHtml, setWhitepaperHtml] = useState<string | null>(null)
 
   const loadData = useCallback(async () => {
     try {
@@ -99,18 +101,7 @@ export default function SecurityComplianceVaultPage() {
     try {
       setBusy(true)
       const html = await securityComplianceApi.getWhitepaperHtml('2024-25')
-      const win = window.open('', '_blank')
-      if (win) {
-        win.document.write(html)
-        win.document.close()
-      } else {
-        const blob = new Blob([html], { type: 'text/html' })
-        const url = URL.createObjectURL(blob)
-        const a = document.createElement('a')
-        a.href = url
-        a.download = `CA_Desk_Security_Whitepaper_${summary?.assessmentPeriod || '2024-25'}.html`
-        a.click()
-      }
+      setWhitepaperHtml(html)
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to generate security whitepaper.')
     } finally {
@@ -482,6 +473,12 @@ export default function SecurityComplianceVaultPage() {
           </div>
         </div>
       )}
+      <HtmlPreviewModal
+        isOpen={Boolean(whitepaperHtml)}
+        title={`Security Compliance Whitepaper (${summary?.assessmentPeriod || '2024-25'})`}
+        html={whitepaperHtml}
+        onClose={() => setWhitepaperHtml(null)}
+      />
     </div>
   )
 }

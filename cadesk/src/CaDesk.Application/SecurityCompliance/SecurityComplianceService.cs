@@ -350,7 +350,7 @@ public sealed class SecurityComplianceService(
 
         var sb = new StringBuilder();
         sb.AppendLine("<!DOCTYPE html><html><head><meta charset='utf-8'/>");
-        sb.AppendLine($"<title>Security &amp; Data Protection Controls Dossier - {firmName}</title>");
+        sb.AppendLine($"<title>Security &amp; Data Protection Controls Dossier - {Html.E(firmName)}</title>");
         sb.AppendLine("<style>");
         sb.AppendLine("@page { size: A4; margin: 18mm; }");
         sb.AppendLine("body { font-family: 'Segoe UI', Arial, sans-serif; color: #0f172a; line-height: 1.5; margin: 0; padding: 24px; }");
@@ -376,14 +376,14 @@ public sealed class SecurityComplianceService(
         // Header Cover
         sb.AppendLine("<div class='cover'>");
         sb.AppendLine("<div>");
-        sb.AppendLine($"<div class='firm-title'>{firmName}</div>");
+        sb.AppendLine($"<div class='firm-title'>{Html.E(firmName)}</div>");
         sb.AppendLine("<div class='doc-subtitle'>Enterprise Security Controls &amp; Data Protection Dossier</div>");
         sb.AppendLine("<div style='font-size: 12px; color: #64748b; margin-top: 6px;'>Standards: Designed with controls aligned to ISO/IEC 27001:2022 · SOC 2 Criteria · DPDP Act 2023</div>");
         sb.AppendLine("</div>");
         sb.AppendLine("<div style='text-align: right;'>");
         sb.AppendLine("<span class='badge badge-green'>INTERNAL CONTROL REVIEW</span>");
         sb.AppendLine($"<div style='font-size: 12px; color: #64748b; margin-top: 6px;'>Evaluated: {assessment.LastEvaluatedAt:d MMM yyyy}</div>");
-        sb.AppendLine($"<div style='font-size: 12px; color: #64748b;'>Period: {assessment.AssessmentPeriod}</div>");
+        sb.AppendLine($"<div style='font-size: 12px; color: #64748b;'>Period: {Html.E(assessment.AssessmentPeriod)}</div>");
         sb.AppendLine("</div>");
         sb.AppendLine("</div>");
 
@@ -415,11 +415,11 @@ public sealed class SecurityComplianceService(
         {
             string statusClass = c.Status == SecurityControlStatus.Compliant ? "status-compliant" : "status-partial";
             sb.AppendLine($"<tr>");
-            sb.AppendLine($"<td><b>{c.ControlCode}</b></td>");
-            sb.AppendLine($"<td><b>{c.Title}</b><div style='color:#64748b; font-size:10px;'>{c.Category}</div></td>");
-            sb.AppendLine($"<td>{c.FrameworkMapping}</td>");
-            sb.AppendLine($"<td>{c.TelemetrySignal ?? c.Description}</td>");
-            sb.AppendLine($"<td><span class='status-pill {statusClass}'>{c.Status.ToUpper()}</span></td>");
+            sb.AppendLine($"<td><b>{Html.E(c.ControlCode)}</b></td>");
+            sb.AppendLine($"<td><b>{Html.E(c.Title)}</b><div style='color:#64748b; font-size:10px;'>{Html.E(c.Category)}</div></td>");
+            sb.AppendLine($"<td>{Html.E(c.FrameworkMapping)}</td>");
+            sb.AppendLine($"<td>{Html.E(c.TelemetrySignal ?? c.Description)}</td>");
+            sb.AppendLine($"<td><span class='status-pill {statusClass}'>{Html.E(c.Status.ToUpper())}</span></td>");
             sb.AppendLine($"</tr>");
         }
 
@@ -428,13 +428,13 @@ public sealed class SecurityComplianceService(
         // Data Sovereignty & Sub-processors
         sb.AppendLine("<div class='section-title'>4. Data Sovereignty &amp; Sub-Processor Disclosure (DPDP Act 2023)</div>");
         sb.AppendLine("<p style='font-size: 12px; color: #334155; line-height: 1.6;'>");
-        sb.AppendLine($"All production databases, document vaults, and customer financial records reside exclusively in cloud facilities within the Republic of India ({region}). Under the Digital Personal Data Protection Act 2023, client accounting ledgers and personal data are strictly processed under purposeful engagement mandates (ICAI SA 210) and are <b>never transmitted to third-party AI models or public LLM training datasets</b>.");
+        sb.AppendLine($"All production databases, document vaults, and customer financial records reside exclusively in cloud facilities within the Republic of India ({Html.E(region)}). Under the Digital Personal Data Protection Act 2023, client accounting ledgers and personal data are strictly processed under purposeful engagement mandates (ICAI SA 210) and are <b>never transmitted to third-party AI models or public LLM training datasets</b>.");
         sb.AppendLine("</p>");
 
         // Partner Certification Seal
         sb.AppendLine("<div class='cert-seal'>");
         sb.AppendLine("<div style='font-weight: 800; font-size: 14px; margin-bottom: 6px; color: #0f172a;'>STATUTORY ATTESTATION &amp; PARTNER SIGN-OFF</div>");
-        sb.AppendLine($"<div style='font-size: 12px; color: #334155;'>Certified By Managing Partner: <b>{assessment.CertifiedByPartner ?? "Managing Partner"}</b> (ICAI Membership No: <b>{assessment.PartnerMembershipNo ?? "FCA Verified"}</b>)</div>");
+        sb.AppendLine($"<div style='font-size: 12px; color: #334155;'>Certified By Managing Partner: <b>{Html.E(assessment.CertifiedByPartner ?? "Managing Partner")}</b> (ICAI Membership No: <b>{Html.E(assessment.PartnerMembershipNo ?? "FCA Verified")}</b>)</div>");
         sb.AppendLine($"<div style='font-size: 11px; color: #64748b; margin-top: 4px;'>Dossier Timestamp: {NowUtc:yyyy-MM-dd HH:mm:ss} UTC · Cryptographic Digest: SHA-256 Validated · CA Desk Enterprise Trust Center</div>");
         sb.AppendLine("</div>");
 

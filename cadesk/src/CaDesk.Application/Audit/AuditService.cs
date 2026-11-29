@@ -1,6 +1,7 @@
 using System.Text.Json;
 using CaDesk.Application.Abstractions;
 using CaDesk.Domain.Audit;
+using CaDesk.Domain.Common;
 using CaDesk.Domain.TrialBalance;
 using Microsoft.EntityFrameworkCore;
 
@@ -1345,7 +1346,7 @@ public class AuditService(IAppDbContext db, ITenantContext tenant)
         var sb = new System.Text.StringBuilder();
         sb.AppendLine("<!DOCTYPE html>");
         sb.AppendLine("<html lang=\"en\"><head><meta charset=\"UTF-8\">");
-        sb.AppendLine($"<title>ICAI SA 230 Digital Audit Dossier - {eng.Client?.Name} ({eng.FinancialYear})</title>");
+        sb.AppendLine($"<title>ICAI SA 230 Digital Audit Dossier - {Html.E(eng.Client?.Name)} ({Html.E(eng.FinancialYear)})</title>");
         sb.AppendLine("<style>");
         sb.AppendLine("body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.5; color: #1e293b; margin: 40px; background: #fff; }");
         sb.AppendLine("h1, h2, h3 { color: #0f172a; margin-top: 1.5em; }");
@@ -1366,11 +1367,11 @@ public class AuditService(IAppDbContext db, ITenantContext tenant)
         sb.AppendLine("<div class=\"header\">");
         sb.AppendLine("  <div>");
         sb.AppendLine($"    <h1>ICAI SA 230 Digital Audit File & Peer Review Dossier</h1>");
-        sb.AppendLine($"    <p style=\"font-size: 16px; margin: 4px 0;\"><strong>Client:</strong> {eng.Client?.Name} | <strong>Financial Year:</strong> {eng.FinancialYear} | <strong>Audit Type:</strong> {eng.AuditType.ToUpper()}</p>");
-        sb.AppendLine($"    <p style=\"color: #64748b; margin: 0;\">Engagement: {eng.Title} | Lead Partner: {eng.LeadPartner?.Name ?? "Designated Partner"}</p>");
+        sb.AppendLine($"    <p style=\"font-size: 16px; margin: 4px 0;\"><strong>Client:</strong> {Html.E(eng.Client?.Name)} | <strong>Financial Year:</strong> {Html.E(eng.FinancialYear)} | <strong>Audit Type:</strong> {Html.E(eng.AuditType.ToUpper())}</p>");
+        sb.AppendLine($"    <p style=\"color: #64748b; margin: 0;\">Engagement: {Html.E(eng.Title)} | Lead Partner: {Html.E(eng.LeadPartner?.Name ?? "Designated Partner")}</p>");
         sb.AppendLine("  </div>");
         sb.AppendLine("  <div style=\"text-align: right;\">");
-        sb.AppendLine($"    <span class=\"badge {(dossier?.Status == DossierStatus.SealedSqc1 ? "badge-green" : "badge-blue")}\">STATUS: {(dossier?.Status ?? "DRAFT").ToUpper()}</span><br>");
+        sb.AppendLine($"    <span class=\"badge {(dossier?.Status == DossierStatus.SealedSqc1 ? "badge-green" : "badge-blue")}\">STATUS: {Html.E((dossier?.Status ?? "DRAFT").ToUpper())}</span><br>");
         sb.AppendLine($"    <small style=\"color: #64748b;\">Generated: {DateTime.UtcNow:dd-MMM-yyyy HH:mm} UTC</small>");
         sb.AppendLine("  </div>");
         sb.AppendLine("</div>");
@@ -1378,7 +1379,7 @@ public class AuditService(IAppDbContext db, ITenantContext tenant)
         // Cryptographic Seal Box
         sb.AppendLine("<div class=\"seal-box\">");
         sb.AppendLine("  <h3 style=\"margin-top: 0; color: #0284c7;\">🔒 Tamper-Evident SHA-256 Cryptographic Seal</h3>");
-        sb.AppendLine($"  <p style=\"font-family: monospace; font-size: 12px; word-break: break-all; margin: 4px 0;\"><strong>SHA-256 Digest:</strong> {sha}</p>");
+        sb.AppendLine($"  <p style=\"font-family: monospace; font-size: 12px; word-break: break-all; margin: 4px 0;\"><strong>SHA-256 Digest:</strong> {Html.E(sha)}</p>");
         sb.AppendLine($"  <p style=\"font-size: 13px; color: #475569; margin: 4px 0;\">Complies with <strong>ICAI SQC 1 (Quality Control)</strong> & <strong>NFRA Inspection Standards</strong>. Any post-archival modification will invalidate this cryptographic checksum.</p>");
         sb.AppendLine("</div>");
 
@@ -1386,7 +1387,7 @@ public class AuditService(IAppDbContext db, ITenantContext tenant)
         sb.AppendLine("<h2>1. Audit Materiality & Risk Thresholds (SA 320)</h2>");
         sb.AppendLine("<table>");
         sb.AppendLine("<tr><th>Benchmark Type</th><th>Benchmark Amount (₹)</th><th>Overall Materiality (₹)</th><th>Performance Materiality (₹)</th><th>Trivial Threshold (₹)</th></tr>");
-        sb.AppendLine($"<tr><td>{eng.BenchmarkType}</td><td class=\"text-right\">{eng.BenchmarkAmount:N2}</td><td class=\"text-right\">{eng.OverallMateriality:N2}</td><td class=\"text-right\">{eng.PerformanceMateriality:N2}</td><td class=\"text-right\">{eng.TrivialThreshold:N2}</td></tr>");
+        sb.AppendLine($"<tr><td>{Html.E(eng.BenchmarkType)}</td><td class=\"text-right\">{eng.BenchmarkAmount:N2}</td><td class=\"text-right\">{eng.OverallMateriality:N2}</td><td class=\"text-right\">{eng.PerformanceMateriality:N2}</td><td class=\"text-right\">{eng.TrivialThreshold:N2}</td></tr>");
         sb.AppendLine("</table>");
 
         // Lead Schedules (A to Q)
@@ -1396,7 +1397,7 @@ public class AuditService(IAppDbContext db, ITenantContext tenant)
         foreach (var ls in leadSchedules)
         {
             var netAdj = ls.AuditAdjustmentsDebit - ls.AuditAdjustmentsCredit;
-            sb.AppendLine($"<tr><td><strong>{ls.LeadCode}</strong></td><td>{ls.LeadTitle}</td><td>{ls.ScheduleCategory}</td><td class=\"text-right\">{ls.UnadjustedBookBalance:N0}</td><td class=\"text-right\">{netAdj:N0}</td><td class=\"text-right\"><strong>{ls.AuditedBalance:N0}</strong></td><td class=\"text-right\">{ls.VariancePercentage:+0.0;-0.0;0.0}%</td><td>{ls.Status}</td></tr>");
+            sb.AppendLine($"<tr><td><strong>{Html.E(ls.LeadCode)}</strong></td><td>{Html.E(ls.LeadTitle)}</td><td>{Html.E(ls.ScheduleCategory)}</td><td class=\"text-right\">{ls.UnadjustedBookBalance:N0}</td><td class=\"text-right\">{netAdj:N0}</td><td class=\"text-right\"><strong>{ls.AuditedBalance:N0}</strong></td><td class=\"text-right\">{ls.VariancePercentage:+0.0;-0.0;0.0}%</td><td>{Html.E(ls.Status)}</td></tr>");
         }
         sb.AppendLine("</table>");
 
@@ -1406,7 +1407,7 @@ public class AuditService(IAppDbContext db, ITenantContext tenant)
         sb.AppendLine("<tr><th>Index Code</th><th>Audit Section Title</th><th>Applicable ICAI Standard</th><th>Items</th><th>Compliance Status</th><th>Notes</th></tr>");
         foreach (var sec in sections)
         {
-            sb.AppendLine($"<tr><td><strong>{sec.IndexCode}</strong></td><td>{sec.SectionTitle}</td><td><code>{sec.SaStandard}</code></td><td>{sec.ItemsCount}</td><td><span class=\"badge {(sec.Status == "Complete" ? "badge-green" : "badge-amber")}\">{sec.Status}</span></td><td>{sec.SummaryNotes}</td></tr>");
+            sb.AppendLine($"<tr><td><strong>{Html.E(sec.IndexCode)}</strong></td><td>{Html.E(sec.SectionTitle)}</td><td><code>{Html.E(sec.SaStandard)}</code></td><td>{sec.ItemsCount}</td><td><span class=\"badge {(sec.Status == "Complete" ? "badge-green" : "badge-amber")}\">{Html.E(sec.Status)}</span></td><td>{Html.E(sec.SummaryNotes)}</td></tr>");
         }
         sb.AppendLine("</table>");
 
@@ -1416,7 +1417,7 @@ public class AuditService(IAppDbContext db, ITenantContext tenant)
         sb.AppendLine("<tr><th>Ref Code</th><th>Audit Area</th><th>Title</th><th>Assertion</th><th>Sampling Method</th><th>Conclusion</th><th>Status</th></tr>");
         foreach (var wp in eng.WorkingPapers)
         {
-            sb.AppendLine($"<tr><td><strong>{wp.RefCode}</strong></td><td>{wp.Area}</td><td>{wp.Title}</td><td>{wp.Assertion}</td><td>{wp.SamplingMethod}</td><td>{wp.Conclusion}</td><td>{wp.Status}</td></tr>");
+            sb.AppendLine($"<tr><td><strong>{Html.E(wp.RefCode)}</strong></td><td>{Html.E(wp.Area)}</td><td>{Html.E(wp.Title)}</td><td>{Html.E(wp.Assertion)}</td><td>{Html.E(wp.SamplingMethod)}</td><td>{Html.E(wp.Conclusion)}</td><td>{Html.E(wp.Status)}</td></tr>");
         }
         sb.AppendLine("</table>");
 
@@ -1426,7 +1427,7 @@ public class AuditService(IAppDbContext db, ITenantContext tenant)
         sb.AppendLine($"    <p><strong>Prepared By:</strong> Senior Audit Manager<br>Date: {DateTime.UtcNow:dd-MMM-yyyy}</p>");
         sb.AppendLine("  </div>");
         sb.AppendLine("  <div style=\"text-align: right;\">");
-        sb.AppendLine($"    <p><strong>Approved & Sealed:</strong> {eng.LeadPartner?.Name ?? "Engagement Partner"} (FCA)<br>ICAI Membership / UDIN Ready</p>");
+        sb.AppendLine($"    <p><strong>Approved & Sealed:</strong> {Html.E(eng.LeadPartner?.Name ?? "Engagement Partner")} (FCA)<br>ICAI Membership / UDIN Ready</p>");
         sb.AppendLine("  </div>");
         sb.AppendLine("</div>");
 

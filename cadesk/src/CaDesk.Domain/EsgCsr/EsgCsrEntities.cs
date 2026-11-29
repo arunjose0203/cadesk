@@ -578,12 +578,12 @@ public static class BrsrCoreCalculationEngine
 
         sb.AppendLine("<h1>INDEPENDENT STATUTORY ASSURANCE DOSSIER</h1>");
         sb.AppendLine("<p style=\"text-align: center; font-size: 11pt; color: #475569;\"><b>COMPANIES ACT 2013 SECTION 135 & SEBI BRSR CORE REASONABLE ASSURANCE</b></p>");
-        sb.AppendLine($"<p style=\"text-align: center; font-size: 10pt;\"><b>Entity:</b> {csr.Client?.Name ?? "Client Entity"} {(!string.IsNullOrEmpty(csr.Client?.Code) ? $"({csr.Client.Code})" : "")} | <b>Financial Year:</b> {csr.FinancialYear}</p>");
+        sb.AppendLine($"<p style=\"text-align: center; font-size: 10pt;\"><b>Entity:</b> {Html.E(csr.Client?.Name ?? "Client Entity")} {(!string.IsNullOrEmpty(csr.Client?.Code) ? $"({Html.E(csr.Client.Code)})" : "")} | <b>Financial Year:</b> {Html.E(csr.FinancialYear)}</p>");
 
         // Section 1: CSR Section 135 Compliance
         sb.AppendLine("<h2>1. SECTION 135 STATUTORY CSR COMPLIANCE & 2% OBLIGATION</h2>");
         sb.AppendLine("<table>");
-        sb.AppendLine($"<tr><th style=\"width: 35%;\">Section 135(1) Applicability</th><td><span class=\"badge {(csr.IsCsrApplicable ? "badge-green" : "badge-red")}\">{(csr.IsCsrApplicable ? "MANDATORILY APPLICABLE" : "EXEMPT")}</span> - {csr.ApplicabilityCriterion}</td></tr>");
+        sb.AppendLine($"<tr><th style=\"width: 35%;\">Section 135(1) Applicability</th><td><span class=\"badge {(csr.IsCsrApplicable ? "badge-green" : "badge-red")}\">{(csr.IsCsrApplicable ? "MANDATORILY APPLICABLE" : "EXEMPT")}</span> - {Html.E(csr.ApplicabilityCriterion)}</td></tr>");
         sb.AppendLine($"<tr><th>Net Worth / Turnover / Net Profit</th><td>Net Worth: ₹{csr.NetWorth:N0} | Turnover: ₹{csr.Turnover:N0} | Net Profit: ₹{csr.NetProfitPreviousYear:N0}</td></tr>");
         sb.AppendLine($"<tr><th>Section 198 Average Net Profit (3 Prior FYs)</th><td><b>₹{csr.AverageNetProfit:N2}</b></td></tr>");
         sb.AppendLine($"<tr><th>Mandatory 2% CSR Obligation</th><td><b>₹{csr.MandatoryCsrObligation2Pct:N2}</b></td></tr>");
@@ -597,8 +597,8 @@ public static class BrsrCoreCalculationEngine
         // CARO Clause XX Disclosures
         sb.AppendLine("<h3>CARO 2020 CLAUSE XX STATUTORY AUDIT REPORTING</h3>");
         sb.AppendLine("<div class=\"card\">");
-        sb.AppendLine($"<p><b>Clause XX(a) (Other than ongoing projects - 6 months transfer):</b><br/>{csr.CaroClauseXxARemark}</p>");
-        sb.AppendLine($"<p><b>Clause XX(b) (Ongoing projects special account - 30 days transfer):</b><br/>{csr.CaroClauseXxBRemark}</p>");
+        sb.AppendLine($"<p><b>Clause XX(a) (Other than ongoing projects - 6 months transfer):</b><br/>{Html.E(csr.CaroClauseXxARemark)}</p>");
+        sb.AppendLine($"<p><b>Clause XX(b) (Ongoing projects special account - 30 days transfer):</b><br/>{Html.E(csr.CaroClauseXxBRemark)}</p>");
         sb.AppendLine("</div>");
 
         // CSR Project Schedule VII Table
@@ -610,7 +610,7 @@ public static class BrsrCoreCalculationEngine
             int pIndex = 1;
             foreach (var p in projects)
             {
-                sb.AppendLine($"<tr><td>{pIndex++}</td><td><b>{p.ProjectTitle}</b><br/><span style=\"font-size: 8pt; color: #64748b;\">{p.StateOrDistrict} {(p.IsAspirationalDistrict ? "[Aspirational District]" : "")}</span></td><td>{p.ScheduleViiCategory}</td><td>{p.Nature}</td><td>₹{p.AllocatedBudget:N2}</td><td>₹{p.ActualSpent:N2}</td><td>{p.ImplementationMode} {(!string.IsNullOrEmpty(p.ImplementingAgencyCsr1Number) ? $"({p.ImplementingAgencyCsr1Number})" : "")}</td></tr>");
+                sb.AppendLine($"<tr><td>{pIndex++}</td><td><b>{Html.E(p.ProjectTitle)}</b><br/><span style=\"font-size: 8pt; color: #64748b;\">{Html.E(p.StateOrDistrict)} {(p.IsAspirationalDistrict ? "[Aspirational District]" : "")}</span></td><td>{Html.E(p.ScheduleViiCategory)}</td><td>{Html.E(p.Nature)}</td><td>₹{p.AllocatedBudget:N2}</td><td>₹{p.ActualSpent:N2}</td><td>{Html.E(p.ImplementationMode)} {(!string.IsNullOrEmpty(p.ImplementingAgencyCsr1Number) ? $"({Html.E(p.ImplementingAgencyCsr1Number)})" : "")}</td></tr>");
             }
             sb.AppendLine("</tbody></table>");
         }
@@ -635,10 +635,10 @@ public static class BrsrCoreCalculationEngine
         // Section 3: Assurance Certificate
         sb.AppendLine("<h2>3. REASONABLE ASSURANCE STATEMENT UNDER SEBI GUIDELINES</h2>");
         sb.AppendLine("<div class=\"card\" style=\"border: 2px solid #1e3a8a;\">");
-        sb.AppendLine("<p><b>To the Board of Directors of " + (csr.Client?.Name ?? "The Company") + ":</b></p>");
-        sb.AppendLine("<p style=\"text-align: justify;\">We have performed reasonable assurance procedures on the Section 135 CSR Compliance and SEBI BRSR Core indicators for the financial year ended March 31, " + (csr.FinancialYear.Split('-').Length > 1 ? csr.FinancialYear.Split('-')[1] : "2025") + ". Based on our examination of records, verification of vouchers, electricity and fuel bills, and bank transfer receipts, nothing has come to our attention that causes us to believe that the CSR expenditures and BRSR Core KPIs are not prepared, in all material respects, in accordance with Section 135 of the Companies Act, 2013 and SEBI circular SEBI/HO/CFD/CFD-SEC-2/P/CIR/2023/122.</p>");
+        sb.AppendLine("<p><b>To the Board of Directors of " + Html.E(csr.Client?.Name ?? "The Company") + ":</b></p>");
+        sb.AppendLine("<p style=\"text-align: justify;\">We have performed reasonable assurance procedures on the Section 135 CSR Compliance and SEBI BRSR Core indicators for the financial year ended March 31, " + Html.E(csr.FinancialYear.Split('-').Length > 1 ? csr.FinancialYear.Split('-')[1] : "2025") + ". Based on our examination of records, verification of vouchers, electricity and fuel bills, and bank transfer receipts, nothing has come to our attention that causes us to believe that the CSR expenditures and BRSR Core KPIs are not prepared, in all material respects, in accordance with Section 135 of the Companies Act, 2013 and SEBI circular SEBI/HO/CFD/CFD-SEC-2/P/CIR/2023/122.</p>");
         sb.AppendLine("<br/>");
-        sb.AppendLine("<p><b>For and on behalf of Statutory Assurance Auditor:</b><br/>" + (csr.CertifiedByName ?? "CA Desk ESG Assurance Practice") + "<br/>ICAI Membership No.: " + (csr.CertifiedMembershipNo ?? "504932") + "<br/>UDIN: " + (csr.Udin ?? "26504932AAAAES1029") + "<br/>Date: " + DateTime.UtcNow.ToString("dd/MM/yyyy") + "</p>");
+        sb.AppendLine("<p><b>For and on behalf of Statutory Assurance Auditor:</b><br/>" + Html.E(csr.CertifiedByName ?? "CA Desk ESG Assurance Practice") + "<br/>ICAI Membership No.: " + Html.E(csr.CertifiedMembershipNo ?? "504932") + "<br/>UDIN: " + Html.E(csr.Udin ?? "26504932AAAAES1029") + "<br/>Date: " + DateTime.UtcNow.ToString("dd/MM/yyyy") + "</p>");
         sb.AppendLine("</div>");
 
         sb.AppendLine("</body>");

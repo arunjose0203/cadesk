@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using CaDesk.Domain.Billing;
 using CaDesk.Domain.Clients;
+using CaDesk.Domain.Common;
 using CaDesk.Domain.Firms;
 
 namespace CaDesk.Application.Billing;
@@ -191,10 +192,10 @@ public static class GstInvoiceEngine
             <tr>
                 <td style='text-align: center; border: 1px solid #cbd5e1; padding: 8px;'>{idx++}</td>
                 <td style='border: 1px solid #cbd5e1; padding: 8px;'>
-                    <strong>{item.Description}</strong>
+                    <strong>{Html.E(item.Description)}</strong>
                 </td>
-                <td style='text-align: center; border: 1px solid #cbd5e1; padding: 8px;'>{sac}</td>
-                <td style='text-align: right; border: 1px solid #cbd5e1; padding: 8px;'>{item.Quantity:N2} {unit}</td>
+                <td style='text-align: center; border: 1px solid #cbd5e1; padding: 8px;'>{Html.E(sac)}</td>
+                <td style='text-align: right; border: 1px solid #cbd5e1; padding: 8px;'>{item.Quantity:N2} {Html.E(unit)}</td>
                 <td style='text-align: right; border: 1px solid #cbd5e1; padding: 8px;'>₹{item.UnitPrice:N2}</td>
                 <td style='text-align: right; border: 1px solid #cbd5e1; padding: 8px;'>₹{item.Amount:N2}</td>");
 
@@ -221,7 +222,7 @@ public static class GstInvoiceEngine
 <html>
 <head>
 <meta charset='utf-8'/>
-<title>TAX INVOICE - {invoice.InvoiceNumber}</title>
+<title>TAX INVOICE - {Html.E(invoice.InvoiceNumber)}</title>
 <style>
   body {{ font-family: 'Segoe UI', Arial, sans-serif; margin: 30px; color: #1e293b; line-height: 1.4; font-size: 13px; }}
   .invoice-box {{ max-width: 900px; margin: auto; border: 2px solid #1e3a8a; padding: 25px; border-radius: 8px; background: #fff; }}
@@ -246,33 +247,33 @@ public static class GstInvoiceEngine
 
   <div class='header'>
     <div>
-      <h2 style='margin: 0; color: #1e3a8a; font-size: 18px;'>{supplierName}</h2>
-      <div style='font-size: 12px; color: #475569; margin-top: 4px;'>{supplierAddress}</div>
-      <div style='margin-top: 6px;'><strong>GSTIN:</strong> <code>{supplierGstin}</code></div>
-      <div><strong>State / Code:</strong> {supplierState} ({supplierStateCode})</div>
+      <h2 style='margin: 0; color: #1e3a8a; font-size: 18px;'>{Html.E(supplierName)}</h2>
+      <div style='font-size: 12px; color: #475569; margin-top: 4px;'>{Html.E(supplierAddress)}</div>
+      <div style='margin-top: 6px;'><strong>GSTIN:</strong> <code>{Html.E(supplierGstin)}</code></div>
+      <div><strong>State / Code:</strong> {Html.E(supplierState)} ({Html.E(supplierStateCode)})</div>
     </div>
     <div style='text-align: right;'>
-      <div style='font-size: 16px; font-weight: 800; color: #1e3a8a;'>Invoice No: {invoice.InvoiceNumber}</div>
+      <div style='font-size: 16px; font-weight: 800; color: #1e3a8a;'>Invoice No: {Html.E(invoice.InvoiceNumber)}</div>
       <div style='margin-top: 4px;'><strong>Date of Issue:</strong> {invoice.IssueDate:dd-MMM-yyyy}</div>
       <div><strong>Due Date:</strong> {invoice.DueDate:dd-MMM-yyyy}</div>
-      <div><strong>Status:</strong> <span style='text-transform: uppercase; font-weight: bold;'>{invoice.Status}</span></div>
+      <div><strong>Status:</strong> <span style='text-transform: uppercase; font-weight: bold;'>{Html.E(invoice.Status)}</span></div>
     </div>
   </div>
 
   <div class='grid-2'>
     <div class='section-card'>
       <div class='card-title'>Details of Recipient / Billed To</div>
-      <div style='font-weight: bold; font-size: 14px;'>{recipientName}</div>
-      <div style='color: #475569; margin-top: 3px;'>{recipientAddress}</div>
-      <div style='margin-top: 6px;'><strong>GSTIN / UIN:</strong> <code>{recipientGstin}</code></div>
-      <div><strong>State / Code:</strong> {recipientState} ({recipientStateCode})</div>
+      <div style='font-weight: bold; font-size: 14px;'>{Html.E(recipientName)}</div>
+      <div style='color: #475569; margin-top: 3px;'>{Html.E(recipientAddress)}</div>
+      <div style='margin-top: 6px;'><strong>GSTIN / UIN:</strong> <code>{Html.E(recipientGstin)}</code></div>
+      <div><strong>State / Code:</strong> {Html.E(recipientState)} ({Html.E(recipientStateCode)})</div>
     </div>
     <div class='section-card'>
       <div class='card-title'>Place of Supply &amp; Statutory Particulars</div>
-      <div><strong>Place of Supply (State &amp; Code):</strong> {placeOfSupply}</div>
+      <div><strong>Place of Supply (State &amp; Code):</strong> {Html.E(placeOfSupply)}</div>
       <div style='margin-top: 4px;'><strong>Nature of Supply:</strong> {(isInterState ? "Inter-State Supply (IGST)" : "Intra-State Supply (CGST + SGST)")}</div>
       <div style='margin-top: 4px;'><strong>Tax Payable on Reverse Charge:</strong> {reverseCharge}</div>
-      <div style='margin-top: 4px;'><strong>Currency:</strong> {invoice.Currency}</div>
+      <div style='margin-top: 4px;'><strong>Currency:</strong> {Html.E(invoice.Currency)}</div>
     </div>
   </div>
 
@@ -300,7 +301,7 @@ public static class GstInvoiceEngine
     <div>
       <div style='background: #f1f5f9; border-radius: 6px; padding: 12px; font-size: 12px;'>
         <strong>Amount Chargeable in Words:</strong><br/>
-        <span style='font-weight: bold; color: #1e3a8a;'>{amountInWords}</span>
+        <span style='font-weight: bold; color: #1e3a8a;'>{Html.E(amountInWords)}</span>
       </div>
       <div style='margin-top: 15px; font-size: 12px;'>
         <strong>Bank &amp; Payment Details:</strong><br/>
@@ -330,7 +331,7 @@ public static class GstInvoiceEngine
         </tr>")}
         {(!string.IsNullOrEmpty(invoice.Terms) ? $@"
         <tr>
-          <td colspan='2' style='padding: 6px; border: 1px solid #cbd5e1; font-size: 11px; color: #64748b;'><strong>Terms:</strong> {invoice.Terms}</td>
+          <td colspan='2' style='padding: 6px; border: 1px solid #cbd5e1; font-size: 11px; color: #64748b;'><strong>Terms:</strong> {Html.E(invoice.Terms)}</td>
         </tr>" : "")}
         <tr style='background: #f8fafc;'>
           <td style='padding: 8px; border: 2px solid #1e3a8a; font-size: 14px; font-weight: 800; color: #1e3a8a;'>Total Invoice Value</td>
@@ -346,7 +347,7 @@ public static class GstInvoiceEngine
       We declare that this invoice shows the actual price of the services described and that all particulars are true and correct.
     </div>
     <div class='signatory'>
-      <div style='font-weight: bold;'>For {supplierName}</div>
+      <div style='font-weight: bold;'>For {Html.E(supplierName)}</div>
       <div style='margin-top: 35px; color: #64748b; font-size: 11px;'>Authorised Signatory / Partner</div>
     </div>
   </div>

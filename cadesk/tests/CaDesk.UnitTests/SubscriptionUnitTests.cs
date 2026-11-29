@@ -121,4 +121,32 @@ public class SubscriptionUnitTests
         Assert.Contains(plan.IncludedFeatures, f => f.Contains("SA 230 Digital Audit Dossier"));
         Assert.Contains(plan.IncludedFeatures, f => f.Contains("Custom Domain"));
     }
+
+    [Theory]
+    [InlineData("GROWTH", true, "GROWTH")]
+    [InlineData("starter", true, "STARTER")]
+    [InlineData("Enterprise", true, "ENTERPRISE")]
+    [InlineData("INTERNAL", false, "")]
+    [InlineData("DEMO", false, "")]
+    [InlineData("DEV", false, "")]
+    [InlineData("INVALID", false, "")]
+    public void OpsCli_SetPlan_RejectsUnrestrictedAndInvalidTiers(string tierInput, bool expectedOk, string expectedTier)
+    {
+        var firmId = Guid.NewGuid();
+        var ok = CaDesk.Api.Ops.OpsCli.TryParseSetPlanArgs(
+            ["ops", "set-plan", "--firm", firmId.ToString(), "--tier", tierInput],
+            out var parsedFirm, out var parsedTier, out var err);
+
+        Assert.Equal(expectedOk, ok);
+        if (expectedOk)
+        {
+            Assert.Equal(firmId, parsedFirm);
+            Assert.Equal(expectedTier, parsedTier);
+            Assert.Equal(string.Empty, err);
+        }
+        else
+        {
+            Assert.NotEmpty(err);
+        }
+    }
 }

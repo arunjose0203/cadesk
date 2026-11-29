@@ -203,14 +203,14 @@ public static class AuditorReportEngine
         if (report.IncludeKeyAuditMatters && report.KeyAuditMatters.Count > 0)
         {
             var kamItems = string.Join("", report.KeyAuditMatters.Select(kam => $@"<div style='margin-bottom: 18px; padding: 14px; background: #f8fafc; border-left: 4px solid #1e3a8a; border-radius: 4px;'>
-  <h4 style='margin: 0 0 6px 0; color: #1e3a8a; font-size: 14px;'>{kam.Title}</h4>
-  <p style='margin: 0 0 6px 0; font-size: 13px; color: #334155;'><strong>The Key Audit Matter:</strong> {kam.DescriptionOfMatter} {kam.WhyConsideredSignificant}</p>
-  <p style='margin: 0; font-size: 13px; color: #0f172a;'><strong>How our audit addressed the matter:</strong> {kam.HowAddressedInAudit}</p>
+  <h4 style='margin: 0 0 6px 0; color: #1e3a8a; font-size: 14px;'>{Html.E(kam.Title)}</h4>
+  <p style='margin: 0 0 6px 0; font-size: 13px; color: #334155;'><strong>The Key Audit Matter:</strong> {Html.E(kam.DescriptionOfMatter)} {Html.E(kam.WhyConsideredSignificant)}</p>
+  <p style='margin: 0; font-size: 13px; color: #0f172a;'><strong>How our audit addressed the matter:</strong> {Html.E(kam.HowAddressedInAudit)}</p>
 </div>"));
 
             kamSection = $@"<div class='section'>
   <h3>KEY AUDIT MATTERS (SA 701)</h3>
-  <p>{report.KeyAuditMattersIntro ?? "Key audit matters are those matters that, in our professional judgment, were of most significance in our audit of the financial statements of the current period. These matters were addressed in the context of our audit of the financial statements as a whole, and in forming our opinion thereon, and we do not provide a separate opinion on these matters."}</p>
+  <p>{Html.E(report.KeyAuditMattersIntro ?? "Key audit matters are those matters that, in our professional judgment, were of most significance in our audit of the financial statements of the current period. These matters were addressed in the context of our audit of the financial statements as a whole, and in forming our opinion thereon, and we do not provide a separate opinion on these matters.")}</p>
   {kamItems}
 </div>";
         }
@@ -220,7 +220,7 @@ public static class AuditorReportEngine
         {
             eomSection = $@"<div class='section'>
   <h3 style='color: #b45309;'>EMPHASIS OF MATTER (SA 706)</h3>
-  <p>{report.EmphasisOfMatterParagraph}</p>
+  <p>{Html.E(report.EmphasisOfMatterParagraph)}</p>
 </div>";
         }
 
@@ -229,7 +229,7 @@ public static class AuditorReportEngine
         {
             goingConcernSection = $@"<div class='section'>
   <h3 style='color: #dc2626;'>MATERIAL UNCERTAINTY RELATED TO GOING CONCERN (SA 570)</h3>
-  <p>{report.MaterialUncertaintyGoingConcernParagraph}</p>
+  <p>{Html.E(report.MaterialUncertaintyGoingConcernParagraph)}</p>
 </div>";
         }
 
@@ -237,7 +237,7 @@ public static class AuditorReportEngine
 <html>
 <head>
 <meta charset='utf-8'/>
-<title>{report.ReportTitle} - {clientName}</title>
+<title>{Html.E(report.ReportTitle)} - {Html.E(clientName)}</title>
 <style>
   body {{ font-family: 'Times New Roman', Times, serif; margin: 50px 60px; line-height: 1.7; color: #111; font-size: 14px; }}
   .header {{ text-align: center; border-bottom: 2px solid #000; padding-bottom: 15px; margin-bottom: 25px; }}
@@ -253,21 +253,21 @@ public static class AuditorReportEngine
 </head>
 <body>
   <div class='header'>
-    <div class='title'>{report.ReportTitle}</div>
-    <div style='font-size: 13px; margin-top: 4px;'>TO THE MEMBERS OF {clientName.ToUpperInvariant()}</div>
-    <div style='font-size: 11px; color: #555;'>CIN: {clientCin}</div>
+    <div class='title'>{Html.E(report.ReportTitle)}</div>
+    <div style='font-size: 13px; margin-top: 4px;'>TO THE MEMBERS OF {Html.E(clientName.ToUpperInvariant())}</div>
+    <div style='font-size: 11px; color: #555;'>CIN: {Html.E(clientCin)}</div>
   </div>
 
   <div class='section'>
     <h3>REPORT ON THE AUDIT OF THE FINANCIAL STATEMENTS</h3>
     <h3>OPINION</h3>
-    <p>We have audited the accompanying financial statements of <strong>{clientName}</strong> ('the Company'), which comprise the Balance Sheet as at {asOf}, the Statement of Profit and Loss, and the Statement of Cash Flows for the year then ended, and notes to the financial statements, including a summary of significant accounting policies and other explanatory information.</p>
-    <p>{report.OpinionParagraph}</p>
+    <p>We have audited the accompanying financial statements of <strong>{Html.E(clientName)}</strong> ('the Company'), which comprise the Balance Sheet as at {asOf}, the Statement of Profit and Loss, and the Statement of Cash Flows for the year then ended, and notes to the financial statements, including a summary of significant accounting policies and other explanatory information.</p>
+    <p>{Html.E(report.OpinionParagraph)}</p>
   </div>
 
   <div class='section'>
     <h3>BASIS FOR OPINION</h3>
-    <p>{report.BasisForOpinionParagraph}</p>
+    <p>{Html.E(report.BasisForOpinionParagraph)}</p>
   </div>
 
   {goingConcernSection}
@@ -276,12 +276,12 @@ public static class AuditorReportEngine
 
   <div class='section'>
     <h3>RESPONSIBILITIES OF MANAGEMENT AND THOSE CHARGED WITH GOVERNANCE FOR THE FINANCIAL STATEMENTS</h3>
-    <p>{report.ResponsibilitiesOfManagementParagraph}</p>
+    <p>{Html.E(report.ResponsibilitiesOfManagementParagraph)}</p>
   </div>
 
   <div class='section'>
     <h3>AUDITOR'S RESPONSIBILITIES FOR THE AUDIT OF THE FINANCIAL STATEMENTS</h3>
-    <p>{report.AuditorResponsibilitiesParagraph}</p>
+    <p>{Html.E(report.AuditorResponsibilitiesParagraph)}</p>
   </div>
 
   <div class='section'>
@@ -297,29 +297,29 @@ public static class AuditorReportEngine
       <li>With respect to the adequacy of the internal financial controls over financial reporting of the Company and the operating effectiveness of such controls, refer to our separate Report in <strong>'Annexure B'</strong>.</li>
       <li>With respect to the other matters to be included in the Auditor's Report in accordance with Rule 11 of the Companies (Audit and Auditors) Rules, 2014, in our opinion and to the best of our information and according to the explanations given to us:
         <ol type='i'>
-          <li>{report.Rule11_a_PendingLitigations}</li>
-          <li>{report.Rule11_b_ForeseeableLosses}</li>
-          <li>{report.Rule11_c_IepfTransfers}</li>
-          <li>{report.Rule11_e_IntermediaryFunds}</li>
-          <li>{report.Rule11_f_DividendCompliance}</li>
-          <li><strong>Accounting Software Audit Trail (Edit Log) Compliance:</strong> {report.Rule11_g_AuditTrailRemarks}</li>
+          <li>{Html.E(report.Rule11_a_PendingLitigations)}</li>
+          <li>{Html.E(report.Rule11_b_ForeseeableLosses)}</li>
+          <li>{Html.E(report.Rule11_c_IepfTransfers)}</li>
+          <li>{Html.E(report.Rule11_e_IntermediaryFunds)}</li>
+          <li>{Html.E(report.Rule11_f_DividendCompliance)}</li>
+          <li><strong>Accounting Software Audit Trail (Edit Log) Compliance:</strong> {Html.E(report.Rule11_g_AuditTrailRemarks)}</li>
         </ol>
       </li>
     </ol>
   </div>
 
   <div class='sign-block'>
-    <div>For <strong>{report.AuditorFirmName}</strong></div>
+    <div>For <strong>{Html.E(report.AuditorFirmName)}</strong></div>
     <div style='font-size: 13px;'>Chartered Accountants</div>
-    <div style='font-size: 13px;'>ICAI Firm Registration No.: <strong>{report.FirmRegistrationNumber}</strong></div>
-    <div style='margin-top: 35px;'><strong>{report.PartnerName}</strong></div>
+    <div style='font-size: 13px;'>ICAI Firm Registration No.: <strong>{Html.E(report.FirmRegistrationNumber)}</strong></div>
+    <div style='margin-top: 35px;'><strong>{Html.E(report.PartnerName)}</strong></div>
     <div style='font-size: 13px;'>Partner</div>
-    <div style='font-size: 13px;'>Membership No.: <strong>{report.PartnerMembershipNumber}</strong></div>
-    <div>Place: {report.PlaceOfSignature}</div>
+    <div style='font-size: 13px;'>Membership No.: <strong>{Html.E(report.PartnerMembershipNumber)}</strong></div>
+    <div>Place: {Html.E(report.PlaceOfSignature)}</div>
     <div>Date: {asOf}</div>
   </div>
 
-  {(!string.IsNullOrEmpty(report.Udin) ? $"<div class='udin-box'><strong>ICAI UDIN:</strong> <code>{report.Udin}</code> (Generated and validated on ICAI UDIN Portal)</div>" : "")}
+  {(!string.IsNullOrEmpty(report.Udin) ? $"<div class='udin-box'><strong>ICAI UDIN:</strong> <code>{Html.E(report.Udin)}</code> (Generated and validated on ICAI UDIN Portal)</div>" : "")}
 </body>
 </html>";
     }
@@ -333,7 +333,7 @@ public static class AuditorReportEngine
 <html>
 <head>
 <meta charset='utf-8'/>
-<title>Notes to Financial Statements - {clientName}</title>
+<title>Notes to Financial Statements - {Html.E(clientName)}</title>
 <style>
   body {{ font-family: 'Segoe UI', Tahoma, sans-serif; margin: 40px; color: #1e293b; line-height: 1.6; font-size: 13px; }}
   .header {{ border-bottom: 2px solid #1e3a8a; padding-bottom: 12px; margin-bottom: 25px; }}
@@ -345,15 +345,15 @@ public static class AuditorReportEngine
 </head>
 <body>
   <div class='header'>
-    <h2 style='margin: 0; color: #1e3a8a;'>{clientName.ToUpperInvariant()}</h2>
-    <div style='font-size: 14px; font-weight: 600;'>NOTES FORMING PART OF THE FINANCIAL STATEMENTS FOR THE YEAR ENDED 31 MARCH {financialYear.Split('-').LastOrDefault()}</div>
+    <h2 style='margin: 0; color: #1e3a8a;'>{Html.E(clientName.ToUpperInvariant())}</h2>
+    <div style='font-size: 14px; font-weight: 600;'>NOTES FORMING PART OF THE FINANCIAL STATEMENTS FOR THE YEAR ENDED 31 MARCH {Html.E(financialYear.Split('-').LastOrDefault())}</div>
   </div>
 
   <div class='note-title'>NOTE 1: CORPORATE INFORMATION</div>
-  <p>{notes.Note1CorporateInformation}</p>
+  <p>{Html.E(notes.Note1CorporateInformation)}</p>
 
   <div class='note-title'>NOTE 2: SIGNIFICANT ACCOUNTING POLICIES</div>
-  <p>{notes.Note2AccountingPolicies}</p>
+  <p>{Html.E(notes.Note2AccountingPolicies)}</p>
 
   <div class='note-title'>NOTE 23: MANDATORY SCHEDULE III FINANCIAL RATIOS DISCLOSURE</div>
   <p>The following analytical ratios have been computed in compliance with Schedule III amendments to the Companies Act, 2013:</p>
@@ -384,7 +384,7 @@ public static class AuditorReportEngine
   </table>
 
   <div class='note-title'>NOTE 24: ADDITIONAL REGULATORY DISCLOSURES (SCHEDULE III)</div>
-  <p>{notes.AdditionalRegulatoryDisclosures}</p>
+  <p>{Html.E(notes.AdditionalRegulatoryDisclosures)}</p>
 </body>
 </html>";
     }

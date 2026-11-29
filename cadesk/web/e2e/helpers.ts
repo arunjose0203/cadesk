@@ -1,3 +1,7 @@
+import { execFileSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { expect, type APIRequestContext, type Page } from '@playwright/test'
 
 /* Shared steps for the end-to-end tests. Every test works in a firm of its own, signed up for it. */
@@ -71,4 +75,25 @@ export async function addClient(request: APIRequestContext, firm: Firm, name: st
     name, entityType: 'Company', taxIds: { PAN: pan, GSTIN: gstin }, isActive: true,
   }) as { id: string; code: string }
   return { ...c, pan, gstin }
+}
+
+/** Runs the server-side Sprint 73.1 operator command to change a firm's subscription tier. */
+export function setFirmPlanViaOps(firmId: string, tier: 'STARTER' | 'GROWTH' | 'ENTERPRISE') {
+  const here = dirname(fileURLToPath(import.meta.url))
+  const apiDir = resolve(here, '../../src/CaDesk.Api')
+  const dotnetExe = process.env.DOTNET_EXE
+    ?? (existsSync('C:\\Users\\arunj\\dotnet10\\dotnet.exe') ? 'C:\\Users\\arunj\\dotnet10\\dotnet.exe' : 'dotnet')
+  const dllCandidates = [
+    resolve(apiDir, 'bin/Debug/net10.0/CaDesk.Api.dll'),
+    resolve(apiDir, 'bin/Release/net10.0/CaDesk.Api.dll'),
+  ]
+  const dll = dllCandidates.find(p => existsSync(p))
+  const args = dll
+    ? ['exec', dll, 'ops', 'set-plan', '--firm', firmId, '--tier', tier]
+    : ['run', '--no-build', '--project', apiDir, '--', 'ops', 'set-plan', '--firm', firmId, '--tier', tier]
+  execFileSync(dotnetExe, args, {
+    cwd: apiDir,
+    env: { ...process.env, ASPNETCORE_ENVIRONMENT: 'Development' },
+    stdio: 'pipe',
+  })
 }

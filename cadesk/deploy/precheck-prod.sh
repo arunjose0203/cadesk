@@ -39,6 +39,7 @@ if [[ "${INIT_ENV}" == "true" ]]; then
     -e "s|CHANGE_ME_OWNER_ROLE_PASSWORD_32_CHARS|$(rand_alnum 32)|g" \
     -e "s|CHANGE_ME_GENERATE_WITH_OPENSSL_RAND_BASE64_64_CHARACTERS|$(rand_b64)|g" \
     -e "s|CHANGE_ME_GENERATE_STRONG_BACKUP_ENCRYPTION_KEY_32_CHARS|$(rand_alnum 32)|g" \
+    -e "s|CHANGE_ME_GENERATE_SECOND_BACKUP_KEYS_ENCRYPTION_KEY_32_CHARS|$(rand_alnum 32)|g" \
     -e "s|CHANGE_ME_GENERATE_RANDOM_WHATSAPP_VERIFY_TOKEN|$(rand_alnum 24)|g" \
     "${ENV_FILE}" && rm -f "${ENV_FILE}.bak"
   echo "Generated ${ENV_FILE} (mode 600) with random secrets."
@@ -69,6 +70,14 @@ else
   if grep -nE 'CHANGE_ME|YOUR_' "${ENV_FILE}" >/dev/null; then
     echo "  UNREPLACED PLACEHOLDERS IN ${ENV_FILE}:"
     grep -nE 'CHANGE_ME|YOUR_' "${ENV_FILE}" | sed 's/^/    /'
+    FAIL=$((FAIL+1))
+  fi
+  if ! grep -q '^DOCUMENTS_STORAGE=S3' "${ENV_FILE}"; then
+    echo "  DOCUMENTS_STORAGE must be S3 in production (${ENV_FILE})"
+    FAIL=$((FAIL+1))
+  fi
+  if ! grep -q '^BACKUP_KEYS_ENCRYPTION_KEY=' "${ENV_FILE}"; then
+    echo "  BACKUP_KEYS_ENCRYPTION_KEY (second passphrase for /keys) is missing in ${ENV_FILE}"
     FAIL=$((FAIL+1))
   fi
 fi

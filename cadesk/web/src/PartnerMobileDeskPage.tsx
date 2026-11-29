@@ -14,7 +14,8 @@ type BeforeInstallPromptEvent = Event & {
 
 type TabKey = 'pulse' | 'audits' | 'timesheets' | 'invoices' | 'forensics' | 'deadlines'
 
-export default function PartnerMobileDeskPage() {
+export default function PartnerMobileDeskPage({ isFeatureEnabled }: { isFeatureEnabled?: (key: string) => boolean } = {}) {
+  const connectedBankingEnabled = isFeatureEnabled?.('connected-banking') ?? false
   const [data, setData] = useState<PartnerActionCenterData | null>(null)
   const [loading, setLoading] = useState(true)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
@@ -938,44 +939,46 @@ export default function PartnerMobileDeskPage() {
                 </button>
               </div>
 
-              <div style={{
-                backgroundColor: 'var(--card-subtle)',
-                padding: '1rem',
-                borderRadius: '12px',
-                borderLeft: '4px solid var(--accent)'
-              }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontWeight: 600 }}>Connected Banking &amp; Payouts</span>
-                  <span style={{
-                    backgroundColor: '#0284c7',
-                    color: '#ffffff',
-                    padding: '2px 8px',
-                    borderRadius: '9999px',
-                    fontSize: '0.75rem',
-                    fontWeight: 700
-                  }}>
-                    Live API
-                  </span>
+              {connectedBankingEnabled && (
+                <div style={{
+                  backgroundColor: 'var(--card-subtle)',
+                  padding: '1rem',
+                  borderRadius: '12px',
+                  borderLeft: '4px solid var(--accent)'
+                }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ fontWeight: 600 }}>Connected Banking &amp; Payouts</span>
+                    <span style={{
+                      backgroundColor: '#0284c7',
+                      color: '#ffffff',
+                      padding: '2px 8px',
+                      borderRadius: '9999px',
+                      fontSize: '0.75rem',
+                      fontWeight: 700
+                    }}>
+                      Live API
+                    </span>
+                  </div>
+                  <p style={{ color: 'var(--muted)', fontSize: '0.8rem', margin: '0.5rem 0 0.75rem' }}>
+                    Maker-checker vendor disbursements, live ICICI/HDFC feeds &amp; 1-click tax challans.
+                  </p>
+                  <a
+                    href="/?page=banking"
+                    style={{
+                      backgroundColor: '#0284c7',
+                      color: '#ffffff',
+                      textDecoration: 'none',
+                      padding: '0.4rem 0.8rem',
+                      borderRadius: '6px',
+                      fontSize: '0.75rem',
+                      fontWeight: 600,
+                      display: 'inline-block'
+                    }}
+                  >
+                    Open Payout Desk →
+                  </a>
                 </div>
-                <p style={{ color: 'var(--muted)', fontSize: '0.8rem', margin: '0.5rem 0 0.75rem' }}>
-                  Maker-checker vendor disbursements, live ICICI/HDFC feeds &amp; 1-click tax challans.
-                </p>
-                <a
-                  href="/?page=banking"
-                  style={{
-                    backgroundColor: '#0284c7',
-                    color: '#ffffff',
-                    textDecoration: 'none',
-                    padding: '0.4rem 0.8rem',
-                    borderRadius: '6px',
-                    fontSize: '0.75rem',
-                    fontWeight: 600,
-                    display: 'inline-block'
-                  }}
-                >
-                  Open Payout Desk →
-                </a>
-              </div>
+              )}
             </div>
           </div>
         </div>

@@ -64,7 +64,7 @@ public class ExternalConfirmationUnitTests
 
         Assert.Contains("Bharat Steel Works Ltd", html);
         Assert.Contains("Titan Infra Solutions Ltd", html);
-        Assert.Contains("K.S. Aiyar & Co", html);
+        Assert.Contains("K.S. Aiyar &amp; Co", html);
         Assert.Contains("Balance as per Client's Records", html);
         Assert.Contains(req.SecureAccessToken, html);
     }

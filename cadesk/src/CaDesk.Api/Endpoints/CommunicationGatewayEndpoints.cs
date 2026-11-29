@@ -33,12 +33,14 @@ public static class CommunicationGatewayEndpoints
         // SA 505 Confirmations Dispatch
         g.MapPost("/sa505/dispatch", async ([FromBody] Sa505DispatchFilter filter, CommunicationGatewayService svc, CancellationToken ct) =>
             Results.Ok(await svc.DispatchSa505CampaignAsync(filter, ct)))
-            .RequirePermission(Perms.AuditManage);
+            .RequirePermission(Perms.AuditManage)
+            .RequireFeature(CaDesk.Domain.Features.FeatureKeys.Sa505Public);
 
         // Portal OTP Dispatch
         g.MapPost("/portal/otp", async ([FromBody] SendPortalOtpRequest req, CommunicationGatewayService svc, CancellationToken ct) =>
             Results.Ok(await svc.SendPortalOtpAsync(req, ct)))
-            .AllowAnonymous();
+            .AllowAnonymous()
+            .RequireFeature(CaDesk.Domain.Features.FeatureKeys.PortalOtp);
 
         // Invoice Delivery Dispatch
         g.MapPost("/invoices/dispatch", async ([FromBody] DispatchInvoiceNotificationRequest req, CommunicationGatewayService svc, CancellationToken ct) =>
@@ -58,14 +60,16 @@ public static class CommunicationGatewayEndpoints
                 return Results.Content(challenge ?? "", "text/plain");
             }
             return Results.StatusCode(403);
-        }).AllowAnonymous();
+        }).AllowAnonymous()
+            .RequireFeature(CaDesk.Domain.Features.FeatureKeys.WhatsAppWebhook);
 
         g.MapPost("/webhook/whatsapp", async ([FromBody] object payload, CommunicationGatewayService svc, CancellationToken ct) =>
         {
             var json = System.Text.Json.JsonSerializer.Serialize(payload);
             var ok = await svc.ProcessWhatsAppWebhookAsync(json, ct);
             return Results.Ok(new { status = ok ? "processed" : "ignored" });
-        }).AllowAnonymous();
+        }).AllowAnonymous()
+            .RequireFeature(CaDesk.Domain.Features.FeatureKeys.WhatsAppWebhook);
 
         return app;
     }

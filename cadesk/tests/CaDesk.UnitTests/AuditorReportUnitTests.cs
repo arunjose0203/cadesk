@@ -114,7 +114,7 @@ public class AuditorReportUnitTests
         var html = AuditorReportEngine.GenerateFullAuditorReportHtml(report, "Apex Global Technologies Ltd", "U74999MH2018PTC305123", "2024-25");
 
         Assert.NotNull(html);
-        Assert.Contains("INDEPENDENT AUDITOR'S REPORT", html);
+        Assert.Contains("INDEPENDENT AUDITOR&#39;S REPORT", html);
         Assert.Contains("Apex Global Technologies Ltd", html);
         Assert.Contains("Revenue Recognition from Multi-Element Software Contracts", html);
         Assert.Contains("Accounting Software Audit Trail (Edit Log) Compliance", html);

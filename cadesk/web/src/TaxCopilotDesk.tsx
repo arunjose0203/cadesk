@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
+import { HtmlPreview } from './components/HtmlPreview'
+import { downloadAsPdfFromHtml } from './components/htmlPdf'
 import {
   toError,
   taxCopilotApi,
@@ -1324,17 +1326,10 @@ export function TaxCopilotDesk({ can, initialNoticeId, onOpenNoticeLedger }: Tax
               </div>
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => {
-                    const printWindow = window.open('', '_blank')
-                    if (printWindow) {
-                      printWindow.document.write(previewHtml)
-                      printWindow.document.close()
-                      printWindow.print()
-                    }
-                  }}
+                  onClick={() => downloadAsPdfFromHtml(previewHtml, 'Written Legal Submission')}
                   className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-xs font-semibold"
                 >
-                  Print / Save to PDF
+                  Download PDF
                 </button>
                 <button
                   onClick={() => setShowPreviewModal(false)}
@@ -1346,8 +1341,8 @@ export function TaxCopilotDesk({ can, initialNoticeId, onOpenNoticeLedger }: Tax
             </div>
 
             <div className="flex-1 overflow-auto p-4 bg-slate-100">
-              <iframe
-                srcDoc={previewHtml}
+              <HtmlPreview
+                html={previewHtml}
                 title="Legal Submission Preview"
                 className="w-full h-full bg-white shadow-md rounded border border-slate-300"
               />

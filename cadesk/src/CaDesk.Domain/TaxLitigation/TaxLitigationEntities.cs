@@ -336,7 +336,7 @@ For and on behalf of: {firmName}";
         sb.AppendLine("<html lang=\"en\">");
         sb.AppendLine("<head>");
         sb.AppendLine("<meta charset=\"UTF-8\" />");
-        sb.AppendLine("<title>Statutory Tax Appeal Dossier - " + (appeal.AppealNumber ?? appeal.AssessmentYear) + "</title>");
+        sb.AppendLine("<title>Statutory Tax Appeal Dossier - " + Html.E(appeal.AppealNumber ?? appeal.AssessmentYear) + "</title>");
         sb.AppendLine("<style>");
         sb.AppendLine("body { font-family: 'Times New Roman', serif; font-size: 11pt; line-height: 1.5; color: #111; margin: 40px; }");
         sb.AppendLine("h1, h2, h3 { text-align: center; text-transform: uppercase; margin: 6px 0; }");
@@ -364,17 +364,17 @@ For and on behalf of: {firmName}";
         };
 
         sb.AppendLine($"<h1>{forumTitle}</h1>");
-        sb.AppendLine($"<h2>ASSESSMENT YEAR: {appeal.AssessmentYear}</h2>");
-        sb.AppendLine($"<h3>APPEAL NO.: {appeal.AppealNumber ?? "[PENDING ADMISSION]"}</h3>");
+        sb.AppendLine($"<h2>ASSESSMENT YEAR: {Html.E(appeal.AssessmentYear)}</h2>");
+        sb.AppendLine($"<h3>APPEAL NO.: {Html.E(appeal.AppealNumber ?? "[PENDING ADMISSION]")}</h3>");
 
         // Particulars Table
         string pan = (appeal.Client?.TaxIds != null && appeal.Client.TaxIds.TryGetValue("PAN", out var p)) ? p : "Not Specified";
         sb.AppendLine("<table>");
-        sb.AppendLine($"<tr><th>1. Name and Address of Appellant</th><td><b>{appeal.Client?.Name ?? "Appellant"}</b><br/>PAN: {pan}</td></tr>");
-        sb.AppendLine($"<tr><th>2. The Respondent Authority</th><td>{appeal.AssessingOfficerWardOrCircle}</td></tr>");
-        sb.AppendLine($"<tr><th>3. Assessment Year</th><td>{appeal.AssessmentYear} (Financial Year: {appeal.FinancialYear})</td></tr>");
-        sb.AppendLine($"<tr><th>4. Section under which Order Passed</th><td>{appeal.ImpugnedOrderSection}</td></tr>");
-        sb.AppendLine($"<tr><th>5. Order Number & Date</th><td>No.: {appeal.ImpugnedOrderNumber}<br/>Dated: {appeal.ImpugnedOrderDate:dd/MM/yyyy}</td></tr>");
+        sb.AppendLine($"<tr><th>1. Name and Address of Appellant</th><td><b>{Html.E(appeal.Client?.Name ?? "Appellant")}</b><br/>PAN: {Html.E(pan)}</td></tr>");
+        sb.AppendLine($"<tr><th>2. The Respondent Authority</th><td>{Html.E(appeal.AssessingOfficerWardOrCircle)}</td></tr>");
+        sb.AppendLine($"<tr><th>3. Assessment Year</th><td>{Html.E(appeal.AssessmentYear)} (Financial Year: {Html.E(appeal.FinancialYear)})</td></tr>");
+        sb.AppendLine($"<tr><th>4. Section under which Order Passed</th><td>{Html.E(appeal.ImpugnedOrderSection)}</td></tr>");
+        sb.AppendLine($"<tr><th>5. Order Number & Date</th><td>No.: {Html.E(appeal.ImpugnedOrderNumber)}<br/>Dated: {appeal.ImpugnedOrderDate:dd/MM/yyyy}</td></tr>");
         sb.AppendLine($"<tr><th>6. Date of Service of Order</th><td>{appeal.DateOfServiceOfOrder:dd/MM/yyyy}</td></tr>");
         sb.AppendLine($"<tr><th>7. Statutory Filing Deadline</th><td>{appeal.StatutoryFilingDeadline:dd/MM/yyyy} (Limitation: {(appeal.DelayCondonationRequired ? "Delay of " + appeal.DaysOfDelay + " days - Condonation Prayed" : "Within statutory limit")})</td></tr>");
         sb.AppendLine($"<tr><th>8. Assessed Total Income</th><td>₹{appeal.AssessedTotalIncome:N2}</td></tr>");
@@ -386,7 +386,7 @@ For and on behalf of: {firmName}";
         sb.AppendLine("<div class=\"page-break\"></div>");
         sb.AppendLine("<h2>STATEMENT OF FACTS</h2>");
         sb.AppendLine("<div style=\"text-align: justify;\">");
-        sb.AppendLine(string.IsNullOrWhiteSpace(appeal.StatementOfFacts) ? "<p>1. The Appellant is an Indian entity who duly filed its Return of Income for the subject assessment year disclosing all taxable receipts.</p>" : "<p>" + appeal.StatementOfFacts.Replace("\n", "<br/>") + "</p>");
+        sb.AppendLine(string.IsNullOrWhiteSpace(appeal.StatementOfFacts) ? "<p>1. The Appellant is an Indian entity who duly filed its Return of Income for the subject assessment year disclosing all taxable receipts.</p>" : "<p>" + Html.E(appeal.StatementOfFacts).Replace("\n", "<br/>") + "</p>");
         sb.AppendLine("</div>");
 
         // Grounds of Appeal
@@ -398,11 +398,11 @@ For and on behalf of: {firmName}";
         foreach (var g in grounds.OrderBy(x => x.OrderIndex).ThenBy(x => x.GroundNumber))
         {
             sb.AppendLine("<div class=\"ground-box\">");
-            sb.AppendLine($"<div class=\"ground-title\">Ground {gIndex++}: {g.Title}</div>");
-            sb.AppendLine($"<div style=\"text-align: justify;\">{g.GroundText}</div>");
+            sb.AppendLine($"<div class=\"ground-title\">Ground {gIndex++}: {Html.E(g.Title)}</div>");
+            sb.AppendLine($"<div style=\"text-align: justify;\">{Html.E(g.GroundText)}</div>");
             if (g.DisputedAdditionAmount > 0)
             {
-                sb.AppendLine($"<div style=\"font-size: 10pt; color: #555;\">Disputed Addition u/s {g.StatutorySection}: ₹{g.DisputedAdditionAmount:N2}</div>");
+                sb.AppendLine($"<div style=\"font-size: 10pt; color: #555;\">Disputed Addition u/s {Html.E(g.StatutorySection)}: ₹{g.DisputedAdditionAmount:N2}</div>");
             }
             sb.AppendLine("</div>");
         }
@@ -410,13 +410,13 @@ For and on behalf of: {firmName}";
         // Relief Sought
         sb.AppendLine("<h3>PRAYER FOR RELIEF</h3>");
         sb.AppendLine("<div style=\"text-align: justify;\">");
-        sb.AppendLine(string.IsNullOrWhiteSpace(appeal.ReliefSought) ? "<p>In light of the above Grounds of Appeal and Judicial Authorities cited, the Appellant prays that the illegal and uncalled for additions made in the Impugned Order be deleted in full, and statutory interest charged be cancelled.</p>" : "<p>" + appeal.ReliefSought.Replace("\n", "<br/>") + "</p>");
+        sb.AppendLine(string.IsNullOrWhiteSpace(appeal.ReliefSought) ? "<p>In light of the above Grounds of Appeal and Judicial Authorities cited, the Appellant prays that the illegal and uncalled for additions made in the Impugned Order be deleted in full, and statutory interest charged be cancelled.</p>" : "<p>" + Html.E(appeal.ReliefSought).Replace("\n", "<br/>") + "</p>");
         sb.AppendLine("</div>");
 
         // ITAT Rule 18 Paper Book Table of Contents
         sb.AppendLine("<div class=\"page-break\"></div>");
         sb.AppendLine("<h2>PAPER BOOK INDEX UNDER ITAT RULE 18</h2>");
-        sb.AppendLine($"<p><b>In the Appeal of:</b> {appeal.Client?.Name ?? "Appellant"} | <b>AY:</b> {appeal.AssessmentYear}</p>");
+        sb.AppendLine($"<p><b>In the Appeal of:</b> {Html.E(appeal.Client?.Name ?? "Appellant")} | <b>AY:</b> {Html.E(appeal.AssessmentYear)}</p>");
         sb.AppendLine("<table>");
         sb.AppendLine("<thead><tr><th style=\"width: 8%;\">S.No.</th><th style=\"width: 14%;\">Doc Date</th><th>Description of Document / Evidence</th><th style=\"width: 18%;\">Evidence Category</th><th style=\"width: 12%; text-align: center;\">Page Nos.</th></tr></thead>");
         sb.AppendLine("<tbody>");
@@ -424,7 +424,7 @@ For and on behalf of: {firmName}";
         foreach (var d in docs.OrderBy(x => x.ItemNumber))
         {
             string cat = d.EvidenceType == PaperBookEvidenceType.PartLowerAuthoritiesRecord ? "Part of Lower Record" : "Rule 29 Addl. Evidence";
-            sb.AppendLine($"<tr><td style=\"text-align: center;\">{d.ItemNumber}</td><td>{d.DocumentDate:dd/MM/yyyy}</td><td><b>{d.DescriptionOfDocument}</b><br/><span style=\"font-size: 9pt; color: #555;\">{d.Relevance}</span></td><td>{cat}</td><td style=\"text-align: center; font-weight: bold;\">{d.PageNumberFrom} – {d.PageNumberTo}</td></tr>");
+            sb.AppendLine($"<tr><td style=\"text-align: center;\">{d.ItemNumber}</td><td>{d.DocumentDate:dd/MM/yyyy}</td><td><b>{Html.E(d.DescriptionOfDocument)}</b><br/><span style=\"font-size: 9pt; color: #555;\">{Html.E(d.Relevance)}</span></td><td>{cat}</td><td style=\"text-align: center; font-weight: bold;\">{d.PageNumberFrom} – {d.PageNumberTo}</td></tr>");
         }
         sb.AppendLine("</tbody></table>");
 
@@ -437,7 +437,7 @@ For and on behalf of: {firmName}";
             int cIndex = 1;
             foreach (var c in citations)
             {
-                sb.AppendLine($"<tr><td style=\"text-align: center;\">{cIndex++}</td><td><b>{c.CaseTitle}</b><br/>{c.Citation}</td><td>{c.CourtOrTribunal} ({c.JudgmentYear})</td><td>{c.StatutorySection}</td><td>{c.KeyRatioProposition} {(!string.IsNullOrEmpty(c.ParagraphReference) ? $"[Para {c.ParagraphReference}]" : "")}</td></tr>");
+                sb.AppendLine($"<tr><td style=\"text-align: center;\">{cIndex++}</td><td><b>{Html.E(c.CaseTitle)}</b><br/>{Html.E(c.Citation)}</td><td>{Html.E(c.CourtOrTribunal)} ({c.JudgmentYear})</td><td>{Html.E(c.StatutorySection)}</td><td>{Html.E(c.KeyRatioProposition)} {(!string.IsNullOrEmpty(c.ParagraphReference) ? $"[Para {Html.E(c.ParagraphReference)}]" : "")}</td></tr>");
             }
             sb.AppendLine("</tbody></table>");
         }
@@ -456,7 +456,7 @@ For and on behalf of: {firmName}";
             firmName: "CA Desk Legal & Tax Practice"
         );
 
-        sb.AppendLine("<div class=\"cert-box\"><pre style=\"font-family: 'Times New Roman', serif; font-size: 11pt; white-space: pre-wrap;\">" + certText + "</pre></div>");
+        sb.AppendLine("<div class=\"cert-box\"><pre style=\"font-family: 'Times New Roman', serif; font-size: 11pt; white-space: pre-wrap;\">" + Html.E(certText) + "</pre></div>");
 
         sb.AppendLine("</body>");
         sb.AppendLine("</html>");

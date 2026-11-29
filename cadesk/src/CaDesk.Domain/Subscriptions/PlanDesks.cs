@@ -18,9 +18,7 @@ public static class PlanDesks
         ["internalaudit"] = SubscriptionPlanTier.Growth,
         ["gst-reconcile"] = SubscriptionPlanTier.Growth,
         ["gstr9"] = SubscriptionPlanTier.Growth,
-        ["einvoicing"] = SubscriptionPlanTier.Growth,
-        ["banking"] = SubscriptionPlanTier.Growth,
-        ["ledger-sync"] = SubscriptionPlanTier.Growth,
+        ["banking"] = SubscriptionPlanTier.Growth, // Bank Feeds & BRS (Connected Banking & Payouts gated via FeatureKeys)
         ["tax-litigation"] = SubscriptionPlanTier.Growth,
         ["relatedparty"] = SubscriptionPlanTier.Growth,
         ["foreignremittance"] = SubscriptionPlanTier.Growth,

@@ -7,7 +7,9 @@ import {
   type NotificationItem
 } from './api'
 
-export default function CommunicationsGatewayPage() {
+export default function CommunicationsGatewayPage({ isFeatureEnabled }: { isFeatureEnabled?: (key: string) => boolean } = {}) {
+  const sa505PublicEnabled = isFeatureEnabled?.('sa505-public') ?? false
+  const portalOtpEnabled = isFeatureEnabled?.('portal-otp') ?? false
   const [activeTab, setActiveTab] = useState<'status' | 'deadlines' | 'sa505' | 'invoices' | 'logs'>('status')
   const [overview, setOverview] = useState<CommunicationsOverviewDto | null>(null)
   const [loading, setLoading] = useState(true)
@@ -224,7 +226,7 @@ export default function CommunicationsGatewayPage() {
         {[
           { id: 'status', label: '⚙️ Gateway Status & Test Console' },
           { id: 'deadlines', label: '📅 Statutory Deadlines Campaign (GST/Tax/ITR)' },
-          { id: 'sa505', label: '✉️ SA 505 Confirmation WhatsApp Links' },
+          ...(sa505PublicEnabled ? [{ id: 'sa505', label: '✉️ SA 505 Confirmation WhatsApp Links' }] : []),
           { id: 'invoices', label: '🧾 Invoices & SAC 998311 Delivery' },
           { id: 'logs', label: '📋 Live Outbox & Delivery Audit Log' }
         ].map(t => (
@@ -352,47 +354,49 @@ export default function CommunicationsGatewayPage() {
           </div>
 
           {/* Client Portal OTP Simulator */}
-          <div style={{ gridColumn: 'span 2', background: 'var(--card-subtle)', border: '1px solid var(--border)', borderRadius: '8px', padding: '20px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
-              <span style={{ fontSize: '18px' }}>🔐</span>
-              <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: 'var(--text)' }}>Client Portal OTP &amp; 2-Factor Authentication Simulator</h3>
-            </div>
-            <p style={{ fontSize: '12px', color: 'var(--muted)', marginBottom: '14px' }}>
-              Test instant 6-digit cryptographic TOTP / OTP delivery over WhatsApp Cloud API and Email for portal client logins and DSC approvals.
-            </p>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: '12px', alignItems: 'flex-end' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>Destination (Phone or Email):</label>
-                <input
-                  type="text"
-                  value={otpDestination}
-                  onChange={e => setOtpDestination(e.target.value)}
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid var(--border-subtle)', fontSize: '13px' }}
-                />
+          {portalOtpEnabled && (
+            <div style={{ gridColumn: 'span 2', background: 'var(--card-subtle)', border: '1px solid var(--border)', borderRadius: '8px', padding: '20px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
+                <span style={{ fontSize: '18px' }}>🔐</span>
+                <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: 'var(--text)' }}>Client Portal OTP &amp; 2-Factor Authentication Simulator</h3>
               </div>
+              <p style={{ fontSize: '12px', color: 'var(--muted)', marginBottom: '14px' }}>
+                Test instant 6-digit cryptographic TOTP / OTP delivery over WhatsApp Cloud API and Email for portal client logins and DSC approvals.
+              </p>
 
-              <div>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>Dispatch Channel:</label>
-                <select
-                  value={otpChannel}
-                  onChange={e => setOtpChannel(e.target.value as 'whatsapp' | 'email')}
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid var(--border-subtle)', fontSize: '13px' }}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: '12px', alignItems: 'flex-end' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>Destination (Phone or Email):</label>
+                  <input
+                    type="text"
+                    value={otpDestination}
+                    onChange={e => setOtpDestination(e.target.value)}
+                    style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid var(--border-subtle)', fontSize: '13px' }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>Dispatch Channel:</label>
+                  <select
+                    value={otpChannel}
+                    onChange={e => setOtpChannel(e.target.value as 'whatsapp' | 'email')}
+                    style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid var(--border-subtle)', fontSize: '13px' }}
+                  >
+                    <option value="whatsapp">📱 WhatsApp Cloud API (Template: portal_otp)</option>
+                    <option value="email">📧 Transactional Email</option>
+                  </select>
+                </div>
+
+                <button
+                  onClick={handleSendPortalOtp}
+                  disabled={busy}
+                  style={{ padding: '8px 20px', background: '#0284c7', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 700, fontSize: '13px', cursor: 'pointer' }}
                 >
-                  <option value="whatsapp">📱 WhatsApp Cloud API (Template: portal_otp)</option>
-                  <option value="email">📧 Transactional Email</option>
-                </select>
+                  Send Verification OTP
+                </button>
               </div>
-
-              <button
-                onClick={handleSendPortalOtp}
-                disabled={busy}
-                style={{ padding: '8px 20px', background: '#0284c7', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 700, fontSize: '13px', cursor: 'pointer' }}
-              >
-                Send Verification OTP
-              </button>
             </div>
-          </div>
+          )}
         </div>
       )}
 

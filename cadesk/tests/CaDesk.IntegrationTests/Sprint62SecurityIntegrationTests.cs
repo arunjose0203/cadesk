@@ -56,10 +56,29 @@ public class Sprint62SecurityIntegrationTests(ApiFactory api) : IClassFixture<Ap
             new { AuthMethod = "OTP", OtpCode = "123456" });
         Assert.Equal(HttpStatusCode.Forbidden, payoutRes.StatusCode);
 
-        // 3. Admin apply plan upgrade requires Perms.SettingsManage -> 403 Forbidden
+        // 3. Old admin apply-upgrade route was deleted in Sprint 73.1 (B1) -> 404 for staff and partners alike
         var upgradeRes = await staffClient.PostAsJsonAsync("/api/subscriptions/admin/apply-upgrade",
-            new { FirmId = api.FirmA.FirmId, TargetPlan = "PRO", BillingInterval = "Monthly" });
-        Assert.Equal(HttpStatusCode.Forbidden, upgradeRes.StatusCode);
+            new { FirmId = api.FirmA.FirmId, TargetTier = "INTERNAL", InvoiceNumber = "INV-1" });
+        Assert.Equal(HttpStatusCode.NotFound, upgradeRes.StatusCode);
+    }
+
+    [Fact]
+    public async Task PartnerCannotSelfUpgradePlan_AndUpgradeEndpointOnlyCreatesPendingOrder()
+    {
+        var firm = await api.SignUpAsync("PartnerNoSelfUpgrade", plan: "STARTER");
+        var partner = api.WithToken(firm.AccessToken);
+
+        var adminRes = await partner.PostAsJsonAsync("/api/subscriptions/admin/apply-upgrade",
+            new { FirmId = firm.FirmId, TargetTier = "INTERNAL", InvoiceNumber = "INV-FAKE" });
+        Assert.Equal(HttpStatusCode.NotFound, adminRes.StatusCode);
+
+        var orderRes = await partner.PostAsJsonAsync("/api/subscriptions/upgrade",
+            new { TargetTier = "ENTERPRISE", BillingInterval = "Annual", PaymentMethod = "UPI AutoPay" });
+        orderRes.EnsureSuccessStatusCode();
+        var body = await orderRes.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+        Assert.Equal("OrderCreated", body.GetProperty("status").GetString());
+        Assert.Equal("STARTER", body.GetProperty("planTier").GetString());
+        Assert.Equal(0m, body.GetProperty("totalAmountPaid").GetDecimal());
     }
 
     [Fact]
@@ -88,5 +107,40 @@ public class Sprint62SecurityIntegrationTests(ApiFactory api) : IClassFixture<Ap
         // Multi-tenant isolation: Firm B still gets 404 Not Found
         var bAfter = await clientB.GetAsync("/api/einvoicing/summary");
         Assert.Equal(HttpStatusCode.NotFound, bAfter.StatusCode);
+    }
+
+    [Fact]
+    public async Task GrowthFirm_CannotOpenSwitchedOffPilotFeatures_Returns403Or404()
+    {
+        var growthFirm = await api.SignUpAsync("Growth Pilot Guard", plan: "GROWTH");
+        var partner = api.WithToken(growthFirm.AccessToken);
+        var anon = api.Raw();
+
+        var gatedCalls = new (HttpClient Client, HttpMethod Method, string Url, object? Body)[]
+        {
+            (partner, HttpMethod.Post, $"/api/audit/confirmation-campaigns/{Guid.NewGuid()}/send", Array.Empty<Guid>()),
+            (partner, HttpMethod.Post, "/api/communications/sa505/dispatch", new { campaignId = Guid.NewGuid().ToString(), sendWhatsApp = true, sendEmail = false }),
+            (anon, HttpMethod.Get, "/api/audit/confirmations/public/test-token", null),
+            (anon, HttpMethod.Post, "/api/audit/confirmations/public/test-token/respond", new { status = "ConfirmedAgreed" }),
+            (partner, HttpMethod.Get, "/api/ledger-sync/agents", null),
+            (partner, HttpMethod.Get, "/api/connected-banking/accounts", null),
+            (partner, HttpMethod.Post, "/api/connected-banking/payouts", new { }),
+            (partner, HttpMethod.Get, "/api/einvoicing/summary", null),
+            (anon, HttpMethod.Get, "/api/communications/webhook/whatsapp?hub.mode=subscribe&hub.verify_token=x&hub.challenge=1", null),
+            (anon, HttpMethod.Post, "/api/communications/webhook/whatsapp", new { }),
+            (anon, HttpMethod.Post, "/api/communications/portal/otp", new { destination = "9876543210", channel = "whatsapp" }),
+        };
+
+        foreach (var (client, method, url, body) in gatedCalls)
+        {
+            using var req = new HttpRequestMessage(method, url);
+            if (body is not null)
+                req.Content = JsonContent.Create(body);
+
+            var res = await client.SendAsync(req);
+            Assert.True(
+                res.StatusCode == HttpStatusCode.NotFound || res.StatusCode == HttpStatusCode.Forbidden,
+                $"Expected 403/404 for '{method} {url}', but got {res.StatusCode}");
+        }
     }
 }

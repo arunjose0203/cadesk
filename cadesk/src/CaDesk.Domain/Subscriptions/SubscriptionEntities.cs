@@ -130,7 +130,7 @@ public static class SubscriptionEngine
             "All Starter Features Included",
             "CARO 2020 Automated Audit Checklist (21 Clauses)",
             "Bank Statement Analyzer & Forensic Fraud Engine (Sec 40A(3), 269ST)",
-            "SA 505 Automated External Confirmations Desk & Public Portal",
+            "SA 505 External Confirmations Desk (Circular Letters & Summary)",
             "1-Click ICAI Independent Auditor's Report (SA 700/701/705)",
             "Schedule III Notes to Accounts & 11 Mandatory Ratios",
             "Multi-Firm Branch Audit Consolidation (Sec 143(8) / SA 600)",

@@ -13,8 +13,7 @@ public sealed class FeatureFlagService(IAppDbContext db, ITenantContext tenant) 
 
         if (!tenant.HasTenant || tenant.FirmId == Guid.Empty)
         {
-            return !FeatureKeys.DisabledByDefault.Contains(normalizedKey, StringComparer.OrdinalIgnoreCase) &&
-                   !FeatureKeys.DisabledByDefault.Contains(featureKey, StringComparer.OrdinalIgnoreCase);
+            return !MatchesAny(FeatureKeys.DisabledByDefault, normalizedKey, featureKey);
         }
 
         // 1. Check if there is an explicit firm-level record in firm_features
@@ -26,16 +25,17 @@ public sealed class FeatureFlagService(IAppDbContext db, ITenantContext tenant) 
             return record.IsEnabled;
         }
 
-        // 2. Demo and internal test firms have all features unlocked for demos
+        // 2. Demo/internal firms unlock preview desks except Sprint 73.5 pilot-switched-off modules
         var firm = await db.Firms.AsNoTracking().FirstOrDefaultAsync(f => f.Id == tenant.FirmId, ct);
-        if (firm is not null && (firm.PlanCode == "DEMO" || firm.PlanCode == "DEV" || firm.PlanCode == "INTERNAL"))
+        if (firm is not null &&
+            (firm.PlanCode == "DEMO" || firm.PlanCode == "DEV" || firm.PlanCode == "INTERNAL") &&
+            !MatchesAny(FeatureKeys.PilotDisabled, normalizedKey, featureKey))
         {
             return true;
         }
 
         // 3. Otherwise check if disabled by default
-        if (FeatureKeys.DisabledByDefault.Contains(normalizedKey, StringComparer.OrdinalIgnoreCase) ||
-            FeatureKeys.DisabledByDefault.Contains(featureKey, StringComparer.OrdinalIgnoreCase))
+        if (MatchesAny(FeatureKeys.DisabledByDefault, normalizedKey, featureKey))
         {
             return false;
         }
@@ -60,13 +60,13 @@ public sealed class FeatureFlagService(IAppDbContext db, ITenantContext tenant) 
             {
                 result[key] = enabled;
             }
-            else if (isDemo)
+            else if (isDemo && !MatchesAny(FeatureKeys.PilotDisabled, key, key))
             {
                 result[key] = true;
             }
             else
             {
-                result[key] = !FeatureKeys.DisabledByDefault.Contains(key, StringComparer.OrdinalIgnoreCase);
+                result[key] = !MatchesAny(FeatureKeys.DisabledByDefault, key, key);
             }
         }
 
@@ -103,6 +103,10 @@ public sealed class FeatureFlagService(IAppDbContext db, ITenantContext tenant) 
 
         await db.SaveChangesAsync(ct);
     }
+
+    private static bool MatchesAny(IReadOnlyCollection<string> keys, string normalizedKey, string rawKey) =>
+        keys.Contains(normalizedKey, StringComparer.OrdinalIgnoreCase) ||
+        keys.Contains(rawKey, StringComparer.OrdinalIgnoreCase);
 
     private static string NormalizeKey(string key)
     {

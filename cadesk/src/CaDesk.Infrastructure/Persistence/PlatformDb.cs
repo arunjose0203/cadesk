@@ -63,4 +63,67 @@ public sealed class PlatformDb(DatabaseOptions options)
         while (await r.ReadAsync(ct)) ids.Add(r.GetGuid(0));
         return ids;
     }
+
+    private static readonly HashSet<string> CommercialTiers = new(StringComparer.OrdinalIgnoreCase)
+        { "STARTER", "GROWTH", "ENTERPRISE" };
+
+    /// <summary>
+    /// Operator-only plan assignment using the owner DB role (Sprint 73.1).
+    /// CLI callers are restricted to STARTER, GROWTH, and ENTERPRISE; DEMO/DEV/INTERNAL require direct SQL.
+    /// </summary>
+    public async Task<bool> SetPlanAsync(Guid firmId, string tier, bool allowUnrestricted = false, CancellationToken ct = default)
+    {
+        var normalized = (tier ?? string.Empty).Trim().ToUpperInvariant();
+        if (!CommercialTiers.Contains(normalized) && !(allowUnrestricted && normalized is "DEMO" or "DEV" or "INTERNAL"))
+        {
+            throw new ArgumentException(
+                $"Invalid tier '{tier}'. Allowed tiers: STARTER, GROWTH, ENTERPRISE (DEMO, DEV, INTERNAL must be set via SQL).",
+                nameof(tier));
+        }
+
+        await using var conn = new NpgsqlConnection(options.OwnerConnectionString);
+        await conn.OpenAsync(ct);
+        await using var tx = await conn.BeginTransactionAsync(ct);
+
+        await using var firmCmd = new NpgsqlCommand(
+            "update firms set plan_code = @tier, status = 'active', updated_at = now() where id = @firmId",
+            conn, tx);
+        firmCmd.Parameters.AddWithValue("tier", normalized);
+        firmCmd.Parameters.AddWithValue("firmId", firmId);
+        var updated = await firmCmd.ExecuteNonQueryAsync(ct);
+        if (updated == 0)
+        {
+            await tx.RollbackAsync(ct);
+            return false;
+        }
+
+        // Only commercial tiers map directly to firm_subscriptions; unrestricted tiers keep ENTERPRISE limit row if needed
+        var subTier = normalized is "DEMO" or "DEV" or "INTERNAL" ? "ENTERPRISE" : normalized;
+        await using var subCmd = new NpgsqlCommand("""
+            update firm_subscriptions
+               set plan_tier = @tier,
+                   status = 'Active',
+                   current_period_start = now(),
+                   current_period_end = now() + interval '1 year',
+                   updated_at = now()
+             where firm_id = @firmId
+            """, conn, tx);
+        subCmd.Parameters.AddWithValue("tier", subTier);
+        subCmd.Parameters.AddWithValue("firmId", firmId);
+        var subUpdated = await subCmd.ExecuteNonQueryAsync(ct);
+
+        if (subUpdated == 0)
+        {
+            await using var insertSub = new NpgsqlCommand("""
+                insert into firm_subscriptions (id, firm_id, plan_tier, status, billing_interval, trial_starts_at, trial_ends_at, current_period_start, current_period_end, created_at)
+                values (gen_random_uuid(), @firmId, @tier, 'Active', 'Annual', now(), now() + interval '14 days', now(), now() + interval '1 year', now())
+                """, conn, tx);
+            insertSub.Parameters.AddWithValue("firmId", firmId);
+            insertSub.Parameters.AddWithValue("tier", subTier);
+            await insertSub.ExecuteNonQueryAsync(ct);
+        }
+
+        await tx.CommitAsync(ct);
+        return true;
+    }
 }

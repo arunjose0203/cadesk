@@ -6,6 +6,7 @@ using CaDesk.Application.Compliance;
 using CaDesk.Application.Configuration;
 using CaDesk.Domain.Audit;
 using CaDesk.Domain.Billing;
+using CaDesk.Domain.Common;
 using CaDesk.Domain.Compliance;
 using CaDesk.Domain.Notifications;
 using Microsoft.EntityFrameworkCore;
@@ -694,7 +695,7 @@ public sealed class CommunicationGatewayService(
         }
     }
 
-    private static string GenerateTaxInvoiceHtml(string firmName, string clientName, Invoice inv)
+    public static string GenerateTaxInvoiceHtml(string firmName, string clientName, Invoice inv)
     {
         var sb = new StringBuilder();
         sb.AppendLine("<!DOCTYPE html><html><head><meta charset='utf-8'/><style>");
@@ -709,11 +710,11 @@ public sealed class CommunicationGatewayService(
         sb.AppendLine("</style></head><body>");
 
         sb.AppendLine("<div class='header'>");
-        sb.AppendLine($"<div><div class='title'>{firmName}</div><div>Chartered Accountants</div><div>SAC Code: 998311 (Accounting, Auditing and Bookkeeping Services)</div></div>");
-        sb.AppendLine($"<div style='text-align:right;'><h2>TAX INVOICE</h2><div><b>Invoice #:</b> {inv.InvoiceNumber}</div><div><b>Date:</b> {inv.IssueDate:d MMM yyyy}</div><div><b>Due Date:</b> {inv.DueDate:d MMM yyyy}</div></div>");
+        sb.AppendLine($"<div><div class='title'>{Html.E(firmName)}</div><div>Chartered Accountants</div><div>SAC Code: 998311 (Accounting, Auditing and Bookkeeping Services)</div></div>");
+        sb.AppendLine($"<div style='text-align:right;'><h2>TAX INVOICE</h2><div><b>Invoice #:</b> {Html.E(inv.InvoiceNumber)}</div><div><b>Date:</b> {inv.IssueDate:d MMM yyyy}</div><div><b>Due Date:</b> {inv.DueDate:d MMM yyyy}</div></div>");
         sb.AppendLine("</div>");
 
-        sb.AppendLine($"<div style='margin-bottom:20px;'><b>Billed To:</b><br/>{clientName}</div>");
+        sb.AppendLine($"<div style='margin-bottom:20px;'><b>Billed To:</b><br/>{Html.E(clientName)}</div>");
 
         sb.AppendLine("<table class='table'>");
         sb.AppendLine("<thead><tr><th>#</th><th>Description</th><th>SAC Code</th><th>Rate</th><th>Qty</th><th>Taxable Amt</th><th>GST (18%)</th><th>Total</th></tr></thead>");
@@ -722,7 +723,7 @@ public sealed class CommunicationGatewayService(
         int idx = 1;
         foreach (var item in inv.Items)
         {
-            sb.AppendLine($"<tr><td>{idx++}</td><td>{item.Description}</td><td>{item.SacCode ?? "998311"}</td><td>₹{item.UnitPrice:N2}</td><td>{item.Quantity}</td><td>₹{item.Amount:N2}</td><td>₹{item.TaxAmount:N2}</td><td>₹{item.TotalAmount:N2}</td></tr>");
+            sb.AppendLine($"<tr><td>{idx++}</td><td>{Html.E(item.Description)}</td><td>{Html.E(item.SacCode ?? "998311")}</td><td>₹{item.UnitPrice:N2}</td><td>{item.Quantity}</td><td>₹{item.Amount:N2}</td><td>₹{item.TaxAmount:N2}</td><td>₹{item.TotalAmount:N2}</td></tr>");
         }
 
         sb.AppendLine($"<tr class='total-row'><td colspan='5' style='text-align:right;'>Subtotal:</td><td colspan='3'>₹{inv.Subtotal:N2}</td></tr>");

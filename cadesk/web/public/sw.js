@@ -1,5 +1,5 @@
-// CA Desk Service Worker — Offline Caching & Mobile Partner Companion
-const CACHE_NAME = 'cadesk-pwa-v1';
+// CA Desk Service Worker — Offline Caching & Mobile Partner Companion (Sprint 73.8)
+const CACHE_NAME = 'cadesk-pwa-__BUILD_ID__';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -34,9 +34,11 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
 
-  // Network-first for API requests
+  // Network-first for API requests (never cache tenant API responses)
   if (url.pathname.startsWith('/api/')) {
     event.respondWith(
       fetch(event.request).catch(() => {
@@ -49,12 +51,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Stale-while-revalidate for static assets
-  event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      const fetchPromise = fetch(event.request)
+  // Network-first for HTML navigations & index.html so open tabs pick up new chunk manifests after a deploy
+  if (event.request.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html') {
+    event.respondWith(
+      fetch(new Request(event.request, { cache: 'no-store' }))
         .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
+          if (networkResponse && networkResponse.ok && networkResponse.type === 'basic') {
             const responseToCache = networkResponse.clone();
             caches.open(CACHE_NAME).then((cache) => {
               cache.put(event.request, responseToCache);
@@ -62,9 +64,26 @@ self.addEventListener('fetch', (event) => {
           }
           return networkResponse;
         })
-        .catch(() => cachedResponse);
+        .catch(() => caches.match(event.request).then((r) => r || caches.match('/index.html')))
+    );
+    return;
+  }
 
-      return cachedResponse || fetchPromise;
+  // Hashed static assets & icons: cache-first with network fallback (never cache an HTML 404 under /assets/)
+  event.respondWith(
+    caches.match(event.request).then((cachedResponse) => {
+      if (cachedResponse) return cachedResponse;
+      return fetch(event.request).then((networkResponse) => {
+        const ct = networkResponse.headers.get('content-type') || '';
+        const isMisroutedHtml = url.pathname.startsWith('/assets/') && ct.includes('text/html');
+        if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic' && !isMisroutedHtml) {
+          const responseToCache = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(event.request, responseToCache);
+          });
+        }
+        return networkResponse;
+      });
     })
   );
 });

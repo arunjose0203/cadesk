@@ -49,6 +49,7 @@ if ($InitEnv) {
         "CHANGE_ME_OWNER_ROLE_PASSWORD_32_CHARS"                         = (New-RandomToken 32)
         "CHANGE_ME_GENERATE_WITH_OPENSSL_RAND_BASE64_64_CHARACTERS"      = (New-RandomToken 48 -Base64)
         "CHANGE_ME_GENERATE_STRONG_BACKUP_ENCRYPTION_KEY_32_CHARS"       = (New-RandomToken 32)
+        "CHANGE_ME_GENERATE_SECOND_BACKUP_KEYS_ENCRYPTION_KEY_32_CHARS"  = (New-RandomToken 32)
         "CHANGE_ME_GENERATE_RANDOM_WHATSAPP_VERIFY_TOKEN"                = (New-RandomToken 24)
     }
     foreach ($k in $replacements.Keys) {
@@ -95,11 +96,14 @@ if (-not (Test-Path $envPath)) {
         }
     }
 
-    foreach ($reqKey in @("SITE_ADDRESS", "LETSENCRYPT_EMAIL", "POSTGRES_SUPERUSER_PASSWORD", "APP_DB_PASSWORD", "OWNER_DB_PASSWORD", "JWT_SIGNING_KEY", "BACKUP_ENCRYPTION_KEY")) {
+    foreach ($reqKey in @("SITE_ADDRESS", "LETSENCRYPT_EMAIL", "POSTGRES_SUPERUSER_PASSWORD", "APP_DB_PASSWORD", "OWNER_DB_PASSWORD", "JWT_SIGNING_KEY", "BACKUP_ENCRYPTION_KEY", "BACKUP_KEYS_ENCRYPTION_KEY")) {
         $val = $envMap[$reqKey]
         if ([string]::IsNullOrWhiteSpace($val) -or $val -like "CHANGE_ME*" -or $val -like "*YOUR_*") {
             $issues.Add("$reqKey in .env still uses a placeholder or is empty.")
         }
+    }
+    if ($envMap["BACKUP_ENCRYPTION_KEY"] -and $envMap["BACKUP_KEYS_ENCRYPTION_KEY"] -eq $envMap["BACKUP_ENCRYPTION_KEY"]) {
+        $issues.Add("BACKUP_KEYS_ENCRYPTION_KEY must be a distinct second passphrase from BACKUP_ENCRYPTION_KEY.")
     }
     if ($envMap["JWT_SIGNING_KEY"] -and $envMap["JWT_SIGNING_KEY"].Length -lt 32) {
         $issues.Add("JWT_SIGNING_KEY must be at least 32 characters.")
@@ -111,7 +115,7 @@ if (-not (Test-Path $envPath)) {
             }
         }
     } else {
-        $warnings.Add("DOCUMENTS_STORAGE is not S3; ensure the /documents volume is included in host backups.")
+        $issues.Add("DOCUMENTS_STORAGE must be S3 in production (Mumbai S3 bucket with versioning).")
     }
     if ($envMap["EMAIL_MODE"] -eq "Smtp") {
         if ([string]::IsNullOrWhiteSpace($envMap["SMTP_HOST"]) -or [string]::IsNullOrWhiteSpace($envMap["EMAIL_FROM"]) -or $envMap["SMTP_PASSWORD"] -like "*YOUR_*") {

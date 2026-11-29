@@ -1,4 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, type FormEvent } from 'react'
+import { HtmlPreview } from './components/HtmlPreview'
+import { downloadAsPdfFromHtml } from './components/htmlPdf'
 import {
   taxLitigationApi,
   api,
@@ -1596,24 +1598,19 @@ export function TaxLitigationDeskPage() {
               <h3 className="text-lg font-bold text-gray-900">Print-Ready Statutory Appeal Dossier &amp; Paper Book</h3>
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => {
-                    const win = window.open('', '_blank')
-                    win?.document.write(dossierHtml)
-                    win?.document.close()
-                    win?.print()
-                  }}
+                  onClick={() => downloadAsPdfFromHtml(dossierHtml, 'Statutory Appeal Dossier')}
                   className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-medium shadow-sm"
                 >
-                  🖨️ Print / Save as PDF
+                  Download PDF
                 </button>
                 <button onClick={() => setShowDossierModal(false)} className="text-gray-400 hover:text-gray-600 font-bold text-xl">&times;</button>
               </div>
             </div>
 
             <div className="flex-1 mt-4 overflow-hidden border border-gray-200 rounded-xl">
-              <iframe
+              <HtmlPreview
                 title="Statutory Appeal Dossier"
-                srcDoc={dossierHtml}
+                html={dossierHtml}
                 className="w-full h-full"
               />
             </div>

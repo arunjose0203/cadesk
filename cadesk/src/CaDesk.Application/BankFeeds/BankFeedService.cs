@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using CaDesk.Application.Abstractions;
 using CaDesk.Domain.BankFeeds;
+using CaDesk.Domain.Common;
 using CaDesk.Domain.TrialBalance;
 using Microsoft.EntityFrameworkCore;
 
@@ -585,7 +586,7 @@ public class BankFeedService : IBankFeedService
         var sb = new System.Text.StringBuilder();
         sb.AppendLine("<!DOCTYPE html>");
         sb.AppendLine("<html lang=\"en\"><head><meta charset=\"UTF-8\">");
-        sb.AppendLine($"<title>Forensic Bank Statement Audit Report - {summary.BankName} ({summary.AccountNumber})</title>");
+        sb.AppendLine($"<title>Forensic Bank Statement Audit Report - {Html.E(summary.BankName)} ({Html.E(summary.AccountNumber)})</title>");
         sb.AppendLine("<style>");
         sb.AppendLine("body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.5; color: #1e293b; margin: 40px; background: #fff; }");
         sb.AppendLine("h1, h2, h3 { color: #0f172a; margin-top: 1.5em; }");
@@ -606,13 +607,13 @@ public class BankFeedService : IBankFeedService
         sb.AppendLine("<div class=\"header\">");
         sb.AppendLine("  <div>");
         sb.AppendLine("    <h1>Forensic Bank Audit &amp; Statutory Violation Report</h1>");
-        sb.AppendLine($"    <p style=\"font-size: 16px; margin: 4px 0;\"><strong>Client:</strong> {account?.Client?.Name} | <strong>Bank:</strong> {summary.BankName} ({summary.AccountName})</p>");
-        sb.AppendLine($"    <p style=\"color: #64748b; margin: 0;\">Account Number: {summary.AccountNumber} • Scanned: {summary.ScannedAt:dd-MMM-yyyy HH:mm} UTC</p>");
+        sb.AppendLine($"    <p style=\"font-size: 16px; margin: 4px 0;\"><strong>Client:</strong> {Html.E(account?.Client?.Name)} | <strong>Bank:</strong> {Html.E(summary.BankName)} ({Html.E(summary.AccountName)})</p>");
+        sb.AppendLine($"    <p style=\"color: #64748b; margin: 0;\">Account Number: {Html.E(summary.AccountNumber)} • Scanned: {summary.ScannedAt:dd-MMM-yyyy HH:mm} UTC</p>");
         sb.AppendLine("  </div>");
         sb.AppendLine("  <div style=\"text-align: right;\">");
         sb.AppendLine($"    <div style=\"font-size: 12px; color: #64748b; font-weight: 600;\">FORENSIC RISK SCORE</div>");
         sb.AppendLine($"    <div style=\"font-size: 28px; font-weight: 800; color: {(summary.OverallRiskScore >= 50 ? "#dc2626" : summary.OverallRiskScore >= 20 ? "#ea580c" : "#16a34a")};\">{summary.OverallRiskScore} / 100</div>");
-        sb.AppendLine($"    <span class=\"badge {(summary.OverallRiskScore >= 50 ? "badge-critical" : summary.OverallRiskScore >= 20 ? "badge-high" : "badge-medium")}\">{summary.RiskCategory.ToUpper()} RISK</span>");
+        sb.AppendLine($"    <span class=\"badge {(summary.OverallRiskScore >= 50 ? "badge-critical" : summary.OverallRiskScore >= 20 ? "badge-high" : "badge-medium")}\">{Html.E(summary.RiskCategory.ToUpper())} RISK</span>");
         sb.AppendLine("  </div>");
         sb.AppendLine("</div>");
 
@@ -633,13 +634,13 @@ public class BankFeedService : IBankFeedService
             var riskBadge = a.RiskLevel == ForensicRiskLevel.Critical ? "badge-critical" : a.RiskLevel == ForensicRiskLevel.High ? "badge-high" : "badge-medium";
             sb.AppendLine($"<tr>");
             sb.AppendLine($"  <td><strong>{a.TransactionDate:dd-MMM-yyyy}</strong></td>");
-            sb.AppendLine($"  <td><code>{a.StatutorySection}</code><br><small style=\"color: #64748b;\">{a.Narration}</small></td>");
-            sb.AppendLine($"  <td><span class=\"badge {riskBadge}\">{a.RiskLevel.ToUpper()}</span></td>");
-            sb.AppendLine($"  <td>{a.Counterparty}</td>");
+            sb.AppendLine($"  <td><code>{Html.E(a.StatutorySection)}</code><br><small style=\"color: #64748b;\">{Html.E(a.Narration)}</small></td>");
+            sb.AppendLine($"  <td><span class=\"badge {riskBadge}\">{Html.E(a.RiskLevel.ToUpper())}</span></td>");
+            sb.AppendLine($"  <td>{Html.E(a.Counterparty)}</td>");
             sb.AppendLine($"  <td class=\"text-right\">₹{a.Amount:N0}</td>");
             sb.AppendLine($"  <td class=\"text-right\"><strong>₹{a.ExposureAmount:N0}</strong></td>");
-            sb.AppendLine($"  <td>{a.RecommendedAction}</td>");
-            sb.AppendLine($"  <td>{a.Status}</td>");
+            sb.AppendLine($"  <td>{Html.E(a.RecommendedAction)}</td>");
+            sb.AppendLine($"  <td>{Html.E(a.Status)}</td>");
             sb.AppendLine($"</tr>");
         }
         sb.AppendLine("</table>");

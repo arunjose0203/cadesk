@@ -1,4 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, type FormEvent } from 'react'
+import { HtmlPreview } from './components/HtmlPreview'
+import { downloadAsPdfFromHtml } from './components/htmlPdf'
 import {
   esgCsrApi,
   errorMessage,
@@ -1993,26 +1995,18 @@ export function EsgCsrDeskPage() {
               <h3 className="font-bold text-slate-900 text-base">Print-Ready Statutory Assurance Dossier</h3>
               <div className="flex gap-2">
                 <button
-                  onClick={() => {
-                    const printWin = window.open('', '_blank')
-                    if (printWin) {
-                      printWin.document.write(dossierHtml)
-                      printWin.document.close()
-                      printWin.focus()
-                      printWin.print()
-                    }
-                  }}
+                  onClick={() => downloadAsPdfFromHtml(dossierHtml, 'Statutory Assurance Dossier')}
                   className="px-3 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded text-xs font-medium"
                 >
-                  🖨️ Print Dossier
+                  Download PDF
                 </button>
                 <button onClick={() => setShowDossierModal(false)} className="text-slate-400 hover:text-slate-600 font-bold text-lg">×</button>
               </div>
             </div>
             <div className="flex-1 overflow-auto border rounded p-4 bg-slate-50">
-              <iframe
+              <HtmlPreview
                 title="Assurance Dossier"
-                srcDoc={dossierHtml}
+                html={dossierHtml}
                 className="w-full h-[600px] bg-white border-0"
               />
             </div>

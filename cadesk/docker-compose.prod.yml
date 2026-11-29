@@ -70,6 +70,8 @@ services:
       DB_USER: cadesk_owner
       PGPASSWORD: ${OWNER_DB_PASSWORD:?Required}
       BACKUP_ENCRYPTION_KEY: ${BACKUP_ENCRYPTION_KEY:?Required}
+      BACKUP_KEYS_ENCRYPTION_KEY: ${BACKUP_KEYS_ENCRYPTION_KEY:?Required}
+      BACKUP_KEYS_DIR: /keys
       BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:-}
       BACKUP_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:-}
       AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
@@ -79,6 +81,7 @@ services:
       HEALTHCHECK_BACKUP_URL: ${HEALTHCHECK_BACKUP_URL:-}
     volumes:
       - backup_vault:/backups
+      - dpkeys:/keys:ro
     logging:
       driver: "json-file"
       options:
@@ -109,7 +112,7 @@ services:
       Jwt__AccessTokenMinutes: 15
       Jwt__RefreshTokenDays: 14
       DataProtection__KeysPath: /keys
-      Documents__Storage: ${DOCUMENTS_STORAGE:-Local}
+      Documents__Storage: ${DOCUMENTS_STORAGE:-S3}
       Documents__StoragePath: ${DOCUMENTS_STORAGE_PATH:-/documents}
       Documents__S3__Endpoint: ${DOCUMENTS_S3_ENDPOINT:-}
       Documents__S3__Region: ${DOCUMENTS_S3_REGION:-ap-south-1}

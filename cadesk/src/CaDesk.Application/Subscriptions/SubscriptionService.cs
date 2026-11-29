@@ -147,40 +147,6 @@ public class SubscriptionService(IAppDbContext db, ITenantContext tenant)
         );
     }
 
-    public async Task<bool> AdminApplyPlanUpgradeAsync(Guid targetFirmId, string targetTier, string invoiceNum, CancellationToken ct = default)
-    {
-        var targetTierUpper = targetTier.ToUpperInvariant();
-        var sub = await db.FirmSubscriptions.FirstOrDefaultAsync(s => s.FirmId == targetFirmId, ct);
-        if (sub == null)
-        {
-            sub = new FirmSubscription { FirmId = targetFirmId };
-            db.FirmSubscriptions.Add(sub);
-        }
-
-        var invoice = await db.SubscriptionInvoices.FirstOrDefaultAsync(i => i.FirmId == targetFirmId && i.InvoiceNumber == invoiceNum, ct);
-        if (invoice != null)
-        {
-            invoice.PaymentStatus = "Paid";
-        }
-
-        sub.PlanTier = targetTierUpper;
-        sub.Status = SubscriptionStatus.Active;
-        sub.CurrentPeriodStart = DateTime.UtcNow;
-        sub.CurrentPeriodEnd = DateTime.UtcNow.AddYears(1);
-        sub.UpdatedAt = DateTime.UtcNow;
-
-        var firm = await db.Firms.FirstOrDefaultAsync(f => f.Id == targetFirmId, ct);
-        if (firm != null)
-        {
-            firm.PlanCode = targetTierUpper;
-            firm.Status = FirmStatus.Active;
-            firm.UpdatedAt = DateTime.UtcNow;
-        }
-
-        await db.SaveChangesAsync(ct);
-        return true;
-    }
-
     public async Task<List<SubscriptionInvoiceDto>> GetSubscriptionInvoicesAsync(CancellationToken ct = default)
     {
         var firmId = tenant.FirmId;

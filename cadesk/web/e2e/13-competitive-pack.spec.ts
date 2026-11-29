@@ -1,19 +1,15 @@
 import fs from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
-import { api, openDesk, randomPan, signUpFirm } from './helpers'
+import { api, openDesk, randomPan, setFirmPlanViaOps, signUpFirm } from './helpers'
 
 test('Competitive Parity Pack: Zerodha CG Importer -> ITR-2, ITR-7 Trust, Schedule III Pack & CMA, Windows Tally XML Bridge', async ({ page }) => {
   const firm = await signUpFirm(page, 'Cochin Statutory Suite')
   const me = await api(page.request, firm, 'GET', '/api/auth/me') as { firmId: string }
-  const upg = await api(page.request, firm, 'POST', '/api/subscriptions/upgrade', {
+  await api(page.request, firm, 'POST', '/api/subscriptions/upgrade', {
     targetTier: 'ENTERPRISE',
     billingInterval: 'Annual',
-  }) as { invoiceNumber: string }
-  await api(page.request, firm, 'POST', '/api/subscriptions/admin/apply-upgrade', {
-    firmId: me.firmId,
-    targetTier: 'ENTERPRISE',
-    invoiceNumber: upg.invoiceNumber,
   })
+  setFirmPlanViaOps(me.firmId, 'ENTERPRISE')
 
   const hniClient = await api(page.request, firm, 'POST', '/api/clients', {
     name: 'Meera Thomas Investor',

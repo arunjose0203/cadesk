@@ -1,19 +1,15 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# CaDesk Automated PostgreSQL Encrypted Backup Engine
-# - Uses pg_dump with custom compressed archive format (-Fc)
-# - Encrypts with OpenSSL AES-256-CBC (PBKDF2 with 100k iterations)
-# - Calculates SHA-256 integrity checksum
-# - Implements Grandfather-Father-Son (GFS) rotation:
-#     * Keep last 7 daily backups
-#     * Keep last 4 weekly backups (Sundays)
-#     * Keep last 12 monthly backups (1st of month)
-# - Supports AWS S3, Google Cloud Storage (GCS), Azure Blob, and Healthchecks.io
+# CaDesk Automated Encrypted Backup Engine (Sprint 73.4 / Close B3)
+# - Dumps PostgreSQL (-Fc) + archives DataProtection /keys (MFA & SecretStore)
+# - Encrypts DB dump with BACKUP_ENCRYPTION_KEY and /keys with a SECOND passphrase
+#   (BACKUP_KEYS_ENCRYPTION_KEY) using OpenSSL AES-256-CBC (PBKDF2 100k iter)
+# - Computes SHA-256 checksums, applies GFS rotation, syncs off-site to S3/GCS
+# - Any failure triggers HEALTHCHECK_BACKUP_URL/fail before exiting non-zero
 # ==============================================================================
 
 set -euo pipefail
 
-# Configuration with environment defaults
 DB_HOST="${DB_HOST:-db}"
 DB_PORT="${DB_PORT:-5432}"
 DB_NAME="${DB_NAME:-cadesk}"
@@ -22,111 +18,130 @@ PGPASSWORD="${PGPASSWORD:-owner_dev_pw}"
 export PGPASSWORD
 
 BACKUP_DIR="${BACKUP_DIR:-/backups}"
+KEYS_DIR="${BACKUP_KEYS_DIR:-/keys}"
 TIMESTAMP=$(date -u +"%Y%m%d_%H%M%SZ")
-DAY_OF_WEEK=$(date -u +"%u") # 1=Mon .. 7=Sun
-DAY_OF_MONTH=$(date -u +"%d") # 01 .. 31
+DAY_OF_WEEK=$(date -u +"%u")
+DAY_OF_MONTH=$(date -u +"%d")
 
-BACKUP_PASSPHRASE="${BACKUP_ENCRYPTION_KEY:-default_secure_backup_key_change_in_production_123456}"
+DB_PASSPHRASE="${BACKUP_ENCRYPTION_KEY:?BACKUP_ENCRYPTION_KEY must be set}"
+KEYS_PASSPHRASE="${BACKUP_KEYS_ENCRYPTION_KEY:?BACKUP_KEYS_ENCRYPTION_KEY (second passphrase) must be set}"
 S3_BUCKET="${BACKUP_S3_BUCKET:-}"
 S3_ENDPOINT="${BACKUP_S3_ENDPOINT:-}"
 GCS_BUCKET="${BACKUP_GCS_BUCKET:-}"
 HEALTHCHECK_URL="${HEALTHCHECK_BACKUP_URL:-}"
 
+RAW_DUMP="/tmp/${DB_NAME}_${TIMESTAMP}.dump"
+KEYS_TAR="/tmp/dpkeys_${TIMESTAMP}.tar.gz"
+FAIL_PINGED=0
+
+cleanup() {
+    shred -u "${RAW_DUMP}" "${KEYS_TAR}" 2>/dev/null || rm -f "${RAW_DUMP}" "${KEYS_TAR}"
+}
+
+notify_fail() {
+    local code=$?
+    cleanup
+    if [[ "${FAIL_PINGED}" -eq 0 && -n "${HEALTHCHECK_URL}" ]]; then
+        FAIL_PINGED=1
+        curl -fsS --retry 3 "${HEALTHCHECK_URL%/}/fail" >/dev/null 2>&1 || true
+    fi
+    exit "${code}"
+}
+trap notify_fail ERR
+
+if [[ "${DB_PASSPHRASE}" == "${KEYS_PASSPHRASE}" ]]; then
+    echo "ERROR: BACKUP_KEYS_ENCRYPTION_KEY must be a distinct second passphrase from BACKUP_ENCRYPTION_KEY." >&2
+    false
+fi
+
 mkdir -p "${BACKUP_DIR}/daily" "${BACKUP_DIR}/weekly" "${BACKUP_DIR}/monthly"
 
-RAW_DUMP="/tmp/${DB_NAME}_${TIMESTAMP}.dump"
-ENC_FILE="${BACKUP_DIR}/daily/${DB_NAME}_${TIMESTAMP}.dump.enc"
-SHA_FILE="${BACKUP_DIR}/daily/${DB_NAME}_${TIMESTAMP}.sha256"
+encrypt_and_checksum() {
+    local src="$1"
+    local enc_dest="$2"
+    local sha_dest="$3"
+    local passphrase="$4"
+
+    openssl enc -aes-256-cbc -salt -pbkdf2 -iter 100000 -in "${src}" -out "${enc_dest}" -pass pass:"${passphrase}"
+    shred -u "${src}" 2>/dev/null || rm -f "${src}"
+    sha256sum "${enc_dest}" > "${sha_dest}"
+    echo "      Created: ${enc_dest} ($(du -h "${enc_dest}" | cut -f1))"
+}
+
+gfs_rotate() {
+    local enc_file="$1"
+    local sha_file="$2"
+    if [[ "${DAY_OF_WEEK}" -eq 7 ]]; then
+        cp "${enc_file}" "${BACKUP_DIR}/weekly/"
+        cp "${sha_file}" "${BACKUP_DIR}/weekly/"
+    fi
+    if [[ "${DAY_OF_MONTH}" -eq "01" ]]; then
+        cp "${enc_file}" "${BACKUP_DIR}/monthly/"
+        cp "${sha_file}" "${BACKUP_DIR}/monthly/"
+    fi
+}
+
+upload_offsite() {
+    local file_path="$1"
+    if [[ -n "${S3_BUCKET}" ]]; then
+        if [[ -n "${S3_ENDPOINT}" ]]; then
+            aws --endpoint-url "${S3_ENDPOINT}" s3 cp "${file_path}" "s3://${S3_BUCKET}/backups/daily/"
+        else
+            aws s3 cp "${file_path}" "s3://${S3_BUCKET}/backups/daily/"
+        fi
+    fi
+    if [[ -n "${GCS_BUCKET}" ]]; then
+        if command -v gcloud >/dev/null 2>&1; then
+            gcloud storage cp "${file_path}" "gs://${GCS_BUCKET}/backups/daily/"
+        else
+            gsutil cp "${file_path}" "gs://${GCS_BUCKET}/backups/daily/"
+        fi
+    fi
+}
 
 echo "=========================================================="
-echo " Starting CaDesk PostgreSQL Backup: ${TIMESTAMP}"
-echo " Host: ${DB_HOST}:${DB_PORT} | Database: ${DB_NAME}"
+echo " Starting CaDesk Encrypted Backup (DB + dpkeys): ${TIMESTAMP}"
 echo "=========================================================="
 
-# 1. Execute pg_dump in custom compressed format
-echo "[1/5] Dumping database using pg_dump..."
-if ! pg_dump -h "${DB_HOST}" -p "${DB_PORT}" -U "${DB_USER}" -d "${DB_NAME}" \
-    --format=custom \
-    --no-owner \
-    --no-privileges \
-    --verbose \
-    --file="${RAW_DUMP}" 2>/tmp/pg_dump_err.log; then
-    echo "ERROR: pg_dump failed!" >&2
-    cat /tmp/pg_dump_err.log >&2
-    if [[ -n "${HEALTHCHECK_URL}" ]]; then
-        curl -fsS --retry 3 "${HEALTHCHECK_URL}/fail" || true
-    fi
-    exit 1
+echo "[1/5] Dumping PostgreSQL database ${DB_NAME}..."
+pg_dump -h "${DB_HOST}" -p "${DB_PORT}" -U "${DB_USER}" -d "${DB_NAME}" \
+    --format=custom --no-owner --no-privileges --file="${RAW_DUMP}"
+
+DB_ENC_FILE="${BACKUP_DIR}/daily/${DB_NAME}_${TIMESTAMP}.dump.enc"
+DB_SHA_FILE="${BACKUP_DIR}/daily/${DB_NAME}_${TIMESTAMP}.sha256"
+echo "[2/5] Encrypting DB dump & /keys (two independent passphrases)..."
+encrypt_and_checksum "${RAW_DUMP}" "${DB_ENC_FILE}" "${DB_SHA_FILE}" "${DB_PASSPHRASE}"
+gfs_rotate "${DB_ENC_FILE}" "${DB_SHA_FILE}"
+
+if [[ ! -d "${KEYS_DIR}" ]]; then
+    echo "ERROR: Data Protection keys directory '${KEYS_DIR}' not mounted!" >&2
+    false
 fi
 
-DUMP_SIZE=$(du -h "${RAW_DUMP}" | cut -f1)
-echo "      Database dump complete. Unencrypted size: ${DUMP_SIZE}"
+tar -C "${KEYS_DIR}" -cf - . | gzip -c > "${KEYS_TAR}"
+KEYS_ENC_FILE="${BACKUP_DIR}/daily/dpkeys_${TIMESTAMP}.tar.gz.enc"
+KEYS_SHA_FILE="${BACKUP_DIR}/daily/dpkeys_${TIMESTAMP}.sha256"
+encrypt_and_checksum "${KEYS_TAR}" "${KEYS_ENC_FILE}" "${KEYS_SHA_FILE}" "${KEYS_PASSPHRASE}"
+gfs_rotate "${KEYS_ENC_FILE}" "${KEYS_SHA_FILE}"
 
-# 2. Encrypt with AES-256-CBC with PBKDF2
-echo "[2/5] Encrypting archive with OpenSSL AES-256-CBC..."
-openssl enc -aes-256-cbc \
-    -salt \
-    -pbkdf2 \
-    -iter 100000 \
-    -in "${RAW_DUMP}" \
-    -out "${ENC_FILE}" \
-    -pass pass:"${BACKUP_PASSPHRASE}"
+echo "[3/5] Uploading DB and /keys archives off-site..."
+upload_offsite "${DB_ENC_FILE}"
+upload_offsite "${DB_SHA_FILE}"
+upload_offsite "${KEYS_ENC_FILE}"
+upload_offsite "${KEYS_SHA_FILE}"
 
-# Securely wipe unencrypted temporary dump
-shred -u "${RAW_DUMP}" 2>/dev/null || rm -f "${RAW_DUMP}"
-ENC_SIZE=$(du -h "${ENC_FILE}" | cut -f1)
-echo "      Encrypted archive created: ${ENC_FILE} (${ENC_SIZE})"
-
-# 3. Generate SHA-256 checksum for tamper-evidence
-echo "[3/5] Generating SHA-256 checksum..."
-sha256sum "${ENC_FILE}" > "${SHA_FILE}"
-echo "      Checksum: $(cat "${SHA_FILE}")"
-
-# 4. GFS Rotation (Copy to weekly/monthly if applicable)
-if [[ "${DAY_OF_WEEK}" -eq 7 ]]; then
-    echo "      Today is Sunday: archiving to weekly storage..."
-    cp "${ENC_FILE}" "${BACKUP_DIR}/weekly/"
-    cp "${SHA_FILE}" "${BACKUP_DIR}/weekly/"
-fi
-
-if [[ "${DAY_OF_MONTH}" -eq "01" ]]; then
-    echo "      Today is 1st of month: archiving to monthly storage..."
-    cp "${ENC_FILE}" "${BACKUP_DIR}/monthly/"
-    cp "${SHA_FILE}" "${BACKUP_DIR}/monthly/"
-fi
-
-# 5. Cloud Storage Sync
-if [[ -n "${S3_BUCKET}" ]]; then
-    echo "[4/5] Uploading encrypted backup to S3 (${S3_BUCKET})..."
-    if [[ -n "${S3_ENDPOINT}" ]]; then
-        aws --endpoint-url "${S3_ENDPOINT}" s3 cp "${ENC_FILE}" "s3://${S3_BUCKET}/backups/daily/"
-        aws --endpoint-url "${S3_ENDPOINT}" s3 cp "${SHA_FILE}" "s3://${S3_BUCKET}/backups/daily/"
-    else
-        aws s3 cp "${ENC_FILE}" "s3://${S3_BUCKET}/backups/daily/"
-        aws s3 cp "${SHA_FILE}" "s3://${S3_BUCKET}/backups/daily/"
-    fi
-fi
-
-if [[ -n "${GCS_BUCKET}" ]]; then
-    echo "[4/5] Uploading encrypted backup to Google Cloud Storage (${GCS_BUCKET})..."
-    gcloud storage cp "${ENC_FILE}" "gs://${GCS_BUCKET}/backups/daily/" || gsutil cp "${ENC_FILE}" "gs://${GCS_BUCKET}/backups/daily/"
-    gcloud storage cp "${SHA_FILE}" "gs://${GCS_BUCKET}/backups/daily/" || gsutil cp "${SHA_FILE}" "gs://${GCS_BUCKET}/backups/daily/"
-fi
-
-# 6. Retention Pruning:
-# Keep 7 daily backups, 4 weekly backups, 12 monthly backups
-echo "[5/5] Enforcing retention policy..."
+echo "[4/5] Applying GFS retention policy..."
 find "${BACKUP_DIR}/daily" -type f -mtime +7 -delete
 find "${BACKUP_DIR}/weekly" -type f -mtime +28 -delete
 find "${BACKUP_DIR}/monthly" -type f -mtime +365 -delete
-echo "      Old backup pruning complete."
 
-# Notify healthcheck URL on success
+echo "[5/5] Sending backup completion heartbeat..."
 if [[ -n "${HEALTHCHECK_URL}" ]]; then
-    curl -fsS --retry 3 "${HEALTHCHECK_URL}" || true
+    curl -fsS --retry 3 "${HEALTHCHECK_URL%/}" >/dev/null
 fi
 
+trap - ERR
+cleanup
 echo "=========================================================="
-echo " CaDesk PostgreSQL Backup COMPLETED SUCCESSFULLY"
-echo " Archive: ${ENC_FILE}"
+echo " CaDesk Encrypted Backup (DB + /keys) COMPLETED"
 echo "=========================================================="

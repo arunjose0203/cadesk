@@ -5,6 +5,7 @@ using CaDesk.Api.Auth;
 using CaDesk.Api.Configuration;
 using CaDesk.Application.Configuration;
 using CaDesk.Api.Endpoints;
+using CaDesk.Api.Ops;
 using CaDesk.Api.Tenancy;
 using CaDesk.Api.Users;
 using CaDesk.Application.Clients;
@@ -16,13 +17,24 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.IdentityModel.Tokens;
 
+if (OpsCli.IsOpsCommand(args))
+{
+    var basePath = File.Exists(Path.Combine(Directory.GetCurrentDirectory(), "appsettings.json"))
+        ? Directory.GetCurrentDirectory()
+        : AppContext.BaseDirectory;
+    var opsConfig = new ConfigurationBuilder()
+        .SetBasePath(basePath)
+        .AddJsonFile("appsettings.json", optional: true)
+        .AddJsonFile($"appsettings.{Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Production"}.json", optional: true)
+        .AddEnvironmentVariables()
+        .Build();
+    Environment.ExitCode = await OpsCli.RunAsync(args, opsConfig);
+    return;
+}
+
 var builder = WebApplication.CreateBuilder(args);
 var config = builder.Configuration;
 var isDevOrTest = builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Testing");
-static bool HasPlaceholder(string? value) =>
-    string.IsNullOrWhiteSpace(value) ||
-    value.Contains("REPLACE_WITH_", StringComparison.OrdinalIgnoreCase) ||
-    value.Contains("CHANGE_ME", StringComparison.OrdinalIgnoreCase);
 
 // ---- structured logging: JSON formatting in Production / Container environments
 if (builder.Environment.IsProduction() || config.GetValue<string>("Logging:Console:FormatterName") == "json")
@@ -41,9 +53,19 @@ var appConnectionString = config.GetConnectionString("App")
     ?? throw new InvalidOperationException("ConnectionStrings:App is missing.");
 var ownerConnectionString = config.GetConnectionString("Owner")
     ?? throw new InvalidOperationException("ConnectionStrings:Owner is missing.");
-if (!isDevOrTest && (HasPlaceholder(appConnectionString) || HasPlaceholder(ownerConnectionString)))
-    throw new InvalidOperationException(
-        "ConnectionStrings:App and ConnectionStrings:Owner must use real credentials outside Development/Testing.");
+
+// ---- Sprint 73.6: validate Production startup configuration invariants early
+var startupEmailOptions = config.GetSection("Notifications:Email").Get<CaDesk.Api.Notifications.EmailOptions>() ?? new();
+var startupWaOptions = config.GetSection("Notifications:WhatsApp").Get<CaDesk.Api.Notifications.WhatsAppOptions>() ?? new();
+var startupJwt = config.GetSection("Jwt").Get<JwtOptions>() ?? new JwtOptions();
+StartupGuards.Validate(
+    isProductionLike: !isDevOrTest,
+    appConnectionString: appConnectionString,
+    ownerConnectionString: ownerConnectionString,
+    jwtSigningKey: startupJwt.SigningKey,
+    emailMode: startupEmailOptions.Mode,
+    whatsAppMode: startupWaOptions.Mode,
+    whatsAppVerifyToken: config["Notifications:WhatsApp:VerifyToken"]);
 
 builder.Services.AddInfrastructure(new DatabaseOptions
 {
@@ -226,10 +248,6 @@ else if (!builder.Environment.IsDevelopment() && !builder.Environment.IsEnvironm
 
 // ---- authentication (JWT) + authorization
 var jwt = config.GetSection("Jwt").Get<JwtOptions>() ?? new JwtOptions();
-if (jwt.SigningKey.Length < 32)
-    throw new InvalidOperationException("Jwt:SigningKey must be at least 32 characters.");
-if (!isDevOrTest && (HasPlaceholder(jwt.SigningKey) || jwt.SigningKey.Contains("dev-only-signing-key", StringComparison.OrdinalIgnoreCase)))
-    throw new InvalidOperationException("Jwt:SigningKey must not use the default development key outside Development/Testing.");
 builder.Services.AddSingleton(jwt);
 builder.Services.AddSingleton<TokenIssuer>();
 
@@ -313,6 +331,24 @@ app.UseAuthentication();
 app.UseMiddleware<TenantMiddleware>(); // after authentication, before authorization
 app.UseMiddleware<MfaSetupGate>();
 app.UseAuthorization();
+
+// ---- Sprint 73.3: enforce sandbox CSP on any API text/html response so rendered HTML cannot run scripts
+app.Use(async (context, next) =>
+{
+    context.Response.OnStarting(() =>
+    {
+        var ct = context.Response.ContentType;
+        if (!string.IsNullOrEmpty(ct) && ct.StartsWith("text/html", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!context.Response.Headers.ContainsKey("Content-Security-Policy"))
+                context.Response.Headers.ContentSecurityPolicy = "default-src 'none'; sandbox";
+            if (!context.Response.Headers.ContainsKey("X-Content-Type-Options"))
+                context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+        }
+        return Task.CompletedTask;
+    });
+    await next();
+});
 
 // ---- structured HTTP telemetry middleware (trace latency, status, firm & user)
 app.Use(async (context, next) =>

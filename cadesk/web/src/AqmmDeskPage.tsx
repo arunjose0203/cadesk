@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react'
+import { HtmlPreviewModal } from './components/HtmlPreview'
 import {
   aqmmApi,
   type AqmmAssessmentSummaryDto,
@@ -33,6 +34,7 @@ export function AqmmDeskPage() {
   const [frn, setFrn] = useState<string>('')
   const [udin, setUdin] = useState<string>('')
   const [certifying, setCertifying] = useState<boolean>(false)
+  const [dossierPreviewHtml, setDossierPreviewHtml] = useState<string | null>(null)
 
   const loadData = useCallback(async () => {
     try {
@@ -143,13 +145,7 @@ export function AqmmDeskPage() {
   async function handleDownloadDossier() {
     try {
       const html = await aqmmApi.getDossierHtml(financialYear)
-      const win = window.open('', '_blank')
-      if (win) {
-        win.document.write(html)
-        win.document.close()
-      } else {
-        alert('Popup blocked. Please allow popups to view the official dossier.')
-      }
+      setDossierPreviewHtml(html)
     } catch (err: unknown) {
       alert(`Failed to generate dossier: ${err instanceof Error ? err.message : 'Unknown error'}`)
     }
@@ -599,6 +595,12 @@ export function AqmmDeskPage() {
           </form>
         </div>
       )}
+      <HtmlPreviewModal
+        isOpen={Boolean(dossierPreviewHtml)}
+        title={`AQMM v1.0 Statutory Dossier (${financialYear})`}
+        html={dossierPreviewHtml}
+        onClose={() => setDossierPreviewHtml(null)}
+      />
     </div>
   )
 }

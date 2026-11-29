@@ -326,30 +326,30 @@ public static class FemaFirmsEngine
         sb.AppendLine("</div>");
 
         sb.AppendLine("<table class='meta-table'>");
-        sb.AppendLine($"<tr><td class='label'>Indian Entity Name</td><td><strong>{filing.IndianEntityName}</strong></td></tr>");
-        sb.AppendLine($"<tr><td class='label'>Corporate Identity Number (CIN)</td><td>{filing.IndianEntityCin}</td></tr>");
-        sb.AppendLine($"<tr><td class='label'>Permanent Account Number (PAN)</td><td>{filing.Pan}</td></tr>");
-        sb.AppendLine($"<tr><td class='label'>Filing Reference Number</td><td>{filing.ReferenceNumber}</td></tr>");
-        sb.AppendLine($"<tr><td class='label'>Non-Resident Counterparty</td><td>{filing.NonResidentPartyName} ({filing.NonResidentCountry})</td></tr>");
-        sb.AppendLine($"<tr><td class='label'>Capital Instrument Type</td><td>{filing.InstrumentType}</td></tr>");
+        sb.AppendLine($"<tr><td class='label'>Indian Entity Name</td><td><strong>{Html.E(filing.IndianEntityName)}</strong></td></tr>");
+        sb.AppendLine($"<tr><td class='label'>Corporate Identity Number (CIN)</td><td>{Html.E(filing.IndianEntityCin)}</td></tr>");
+        sb.AppendLine($"<tr><td class='label'>Permanent Account Number (PAN)</td><td>{Html.E(filing.Pan)}</td></tr>");
+        sb.AppendLine($"<tr><td class='label'>Filing Reference Number</td><td>{Html.E(filing.ReferenceNumber)}</td></tr>");
+        sb.AppendLine($"<tr><td class='label'>Non-Resident Counterparty</td><td>{Html.E(filing.NonResidentPartyName)} ({Html.E(filing.NonResidentCountry)})</td></tr>");
+        sb.AppendLine($"<tr><td class='label'>Capital Instrument Type</td><td>{Html.E(filing.InstrumentType)}</td></tr>");
         sb.AppendLine($"<tr><td class='label'>Number of Instruments</td><td>{filing.NumberOfInstruments:N0}</td></tr>");
         sb.AppendLine($"<tr><td class='label'>Face Value per Instrument</td><td>₹{filing.FaceValuePerInstrument:F2}</td></tr>");
         sb.AppendLine($"<tr><td class='label'>Issue / Transfer Price per Unit</td><td>₹{filing.IssueOrTransferPricePerInstrument:F2}</td></tr>");
-        sb.AppendLine($"<tr><td class='label'>Fair Value Floor / Ceiling (Rule 21)</td><td>₹{filing.FairValuePerInstrument:F2} ({filing.ValuationMethod})</td></tr>");
+        sb.AppendLine($"<tr><td class='label'>Fair Value Floor / Ceiling (Rule 21)</td><td>₹{filing.FairValuePerInstrument:F2} ({Html.E(filing.ValuationMethod)})</td></tr>");
         sb.AppendLine($"<tr><td class='label'>Total Consideration (INR)</td><td><strong>₹{filing.TotalConsiderationInr:N2}</strong></td></tr>");
-        sb.AppendLine($"<tr><td class='label'>Foreign Currency Equivalent</td><td>{filing.TotalConsiderationFc:N2} {filing.Currency} (at ₹{filing.ExchangeRate:F4})</td></tr>");
+        sb.AppendLine($"<tr><td class='label'>Foreign Currency Equivalent</td><td>{filing.TotalConsiderationFc:N2} {Html.E(filing.Currency)} (at ₹{filing.ExchangeRate:F4})</td></tr>");
         sb.AppendLine($"<tr><td class='label'>Date of Allotment / Transfer</td><td>{filing.DateOfAllotmentOrTransfer:dd-MMM-yyyy}</td></tr>");
         sb.AppendLine($"<tr><td class='label'>Statutory Deadline ({deadlineDays})</td><td>{filing.StatutoryFilingDeadline:dd-MMM-yyyy}</td></tr>");
-        sb.AppendLine($"<tr><td class='label'>Entry Route / Sectoral Cap</td><td>{filing.FdiRoute} (Cap: {filing.SectoralCapPct}%)</td></tr>");
+        sb.AppendLine($"<tr><td class='label'>Entry Route / Sectoral Cap</td><td>{Html.E(filing.FdiRoute)} (Cap: {filing.SectoralCapPct}%)</td></tr>");
         sb.AppendLine("</table>");
 
         if (filing.PricingGuidelinesMet)
         {
-            sb.AppendLine($"<div class='alert-box alert-success'><strong>✅ Pricing Guidelines Satisfied:</strong> {filing.PricingComplianceRemarks}</div>");
+            sb.AppendLine($"<div class='alert-box alert-success'><strong>✅ Pricing Guidelines Satisfied:</strong> {Html.E(filing.PricingComplianceRemarks)}</div>");
         }
         else
         {
-            sb.AppendLine($"<div class='alert-box alert-danger'><strong>⚠️ Pricing Guidelines Non-Compliance:</strong> {filing.PricingComplianceRemarks}</div>");
+            sb.AppendLine($"<div class='alert-box alert-danger'><strong>⚠️ Pricing Guidelines Non-Compliance:</strong> {Html.E(filing.PricingComplianceRemarks)}</div>");
         }
 
         if (filing.IsLateSubmission)
@@ -363,14 +363,14 @@ public static class FemaFirmsEngine
         sb.AppendLine("<p>I/We hereby certify that:</p>");
         sb.AppendLine("<ol>");
         sb.AppendLine("  <li>The allotment/transfer complies with the sectoral cap, entry route, and conditionalities under the Foreign Exchange Management (Non-debt Instruments) Rules, 2019.</li>");
-        sb.AppendLine($"  <li>The valuation of capital instruments has been determined by an authorized Registered Valuer / Merchant Banker in accordance with Rule 21 using the {filing.ValuationMethod} method.</li>");
+        sb.AppendLine($"  <li>The valuation of capital instruments has been determined by an authorized Registered Valuer / Merchant Banker in accordance with Rule 21 using the {Html.E(filing.ValuationMethod)} method.</li>");
         sb.AppendLine("  <li>Foreign inward remittance proceeds / payment consideration have been routed through normal banking channels with KYC confirmation from the Authorized Dealer (AD) Bank.</li>");
         sb.AppendLine("</ol>");
         sb.AppendLine("<br/>");
-        sb.AppendLine($"<p><strong>Practitioner Name:</strong> {filing.CertifiedByCaName ?? "CA Rajesh Sharma"}<br/>");
-        sb.AppendLine($"<strong>ICAI / ICSI Membership No.:</strong> {filing.CaMembershipNumber ?? "214589"}<br/>");
-        sb.AppendLine($"<strong>Firm Name:</strong> {filing.CaFirmName ?? "Sharma & Associates LLP"}<br/>");
-        sb.AppendLine($"<strong>UDIN:</strong> {filing.Udin ?? "24214589BK99887766"}<br/>");
+        sb.AppendLine($"<p><strong>Practitioner Name:</strong> {Html.E(filing.CertifiedByCaName ?? "CA Rajesh Sharma")}<br/>");
+        sb.AppendLine($"<strong>ICAI / ICSI Membership No.:</strong> {Html.E(filing.CaMembershipNumber ?? "214589")}<br/>");
+        sb.AppendLine($"<strong>Firm Name:</strong> {Html.E(filing.CaFirmName ?? "Sharma & Associates LLP")}<br/>");
+        sb.AppendLine($"<strong>UDIN:</strong> {Html.E(filing.Udin ?? "24214589BK99887766")}<br/>");
         sb.AppendLine($"<strong>Date:</strong> {filing.CertifiedAt?.ToString("dd-MMM-yyyy") ?? DateTime.UtcNow.ToString("dd-MMM-yyyy")}</p>");
         sb.AppendLine("</div>");
 
@@ -458,15 +458,15 @@ public static class RbiFlaEngine
 
         sb.AppendLine("<div class='header'>");
         sb.AppendLine("  <div class='title'>RESERVE BANK OF INDIA — ANNUAL RETURN ON FOREIGN LIABILITIES & ASSETS (FLA)</div>");
-        sb.AppendLine($"  <div class='subtitle'>Financial Year {fla.FinancialYear} • Governed by FEMA Regulations, 1999 • FLAIR Portal Filing</div>");
+        sb.AppendLine($"  <div class='subtitle'>Financial Year {Html.E(fla.FinancialYear)} • Governed by FEMA Regulations, 1999 • FLAIR Portal Filing</div>");
         sb.AppendLine("</div>");
 
         sb.AppendLine("<table class='data-table'>");
-        sb.AppendLine($"<tr><td class='label'>Company Name</td><td><strong>{fla.CompanyName}</strong></td></tr>");
-        sb.AppendLine($"<tr><td class='label'>Corporate Identification Number (CIN)</td><td>{fla.CompanyCin}</td></tr>");
-        sb.AppendLine($"<tr><td class='label'>Permanent Account Number (PAN)</td><td>{fla.Pan}</td></tr>");
-        sb.AppendLine($"<tr><td class='label'>Account Closing Date</td><td>{fla.AccountClosingDate:dd-MMM-yyyy} ({fla.AuditStatus})</td></tr>");
-        sb.AppendLine($"<tr><td class='label'>Statutory July 15th Deadline</td><td><strong>{fla.StatutoryFilingDeadline:dd-MMM-yyyy}</strong> ({fla.FilingStatusAlert})</td></tr>");
+        sb.AppendLine($"<tr><td class='label'>Company Name</td><td><strong>{Html.E(fla.CompanyName)}</strong></td></tr>");
+        sb.AppendLine($"<tr><td class='label'>Corporate Identification Number (CIN)</td><td>{Html.E(fla.CompanyCin)}</td></tr>");
+        sb.AppendLine($"<tr><td class='label'>Permanent Account Number (PAN)</td><td>{Html.E(fla.Pan)}</td></tr>");
+        sb.AppendLine($"<tr><td class='label'>Account Closing Date</td><td>{fla.AccountClosingDate:dd-MMM-yyyy} ({Html.E(fla.AuditStatus)})</td></tr>");
+        sb.AppendLine($"<tr><td class='label'>Statutory July 15th Deadline</td><td><strong>{fla.StatutoryFilingDeadline:dd-MMM-yyyy}</strong> ({Html.E(fla.FilingStatusAlert)})</td></tr>");
         sb.AppendLine($"<tr><td class='label'>Mandatory Filing Status</td><td><span class='badge badge-mand'>{(fla.IsMandatoryFiling ? "MANDATORY FILING (FDI/ODI Present)" : "Voluntary / Nil Return")}</span></td></tr>");
         sb.AppendLine("</table>");
 
@@ -493,7 +493,7 @@ public static class RbiFlaEngine
 
         sb.AppendLine("<div class='section-title'>SECTION III: OVERSEAS DIRECT INVESTMENT (ODI) OUTSIDE INDIA (ASSETS)</div>");
         sb.AppendLine("<table class='data-table'>");
-        sb.AppendLine($"<tr><td class='label'>Overseas JV / Wholly Owned Subsidiary (WOS)</td><td>{(fla.HasOdi ? $"{fla.OverseasEntityName} ({fla.OverseasCountry})" : "None")}</td></tr>");
+        sb.AppendLine($"<tr><td class='label'>Overseas JV / Wholly Owned Subsidiary (WOS)</td><td>{(fla.HasOdi ? $"{Html.E(fla.OverseasEntityName)} ({Html.E(fla.OverseasCountry)})" : "None")}</td></tr>");
         sb.AppendLine($"<tr><td class='label'>ODI Equity Capital Contribution</td><td class='num'>₹{fla.OdiEquityInvestmentInr:N2}</td></tr>");
         sb.AppendLine($"<tr><td class='label'>Loans Extended to Overseas WOS/JV</td><td class='num'>₹{fla.OdiLoanOutstandingInr:N2}</td></tr>");
         sb.AppendLine($"<tr><td class='label'>Guarantees Issued on Behalf of Overseas WOS/JV</td><td class='num'>₹{fla.OdiGuaranteeIssuedInr:N2}</td></tr>");
@@ -510,8 +510,8 @@ public static class RbiFlaEngine
         sb.AppendLine("</table>");
 
         sb.AppendLine("<div style='margin-top:25px; border-top:1px dashed #94a3b8; padding-top:12px; font-size:11px;'>");
-        sb.AppendLine($"<p><strong>Verified &amp; Certified by Chartered Accountant:</strong> {fla.CertifiedByCa ?? "CA Rajesh Sharma"}<br/>");
-        sb.AppendLine($"<strong>UDIN:</strong> {fla.Udin ?? "24214589BK99887766"}<br/>");
+        sb.AppendLine($"<p><strong>Verified &amp; Certified by Chartered Accountant:</strong> {Html.E(fla.CertifiedByCa ?? "CA Rajesh Sharma")}<br/>");
+        sb.AppendLine($"<strong>UDIN:</strong> {Html.E(fla.Udin ?? "24214589BK99887766")}<br/>");
         sb.AppendLine($"<strong>Date of Verification:</strong> {fla.CertifiedAt?.ToString("dd-MMM-yyyy") ?? DateTime.UtcNow.ToString("dd-MMM-yyyy")}</p>");
         sb.AppendLine("</div>");
 
