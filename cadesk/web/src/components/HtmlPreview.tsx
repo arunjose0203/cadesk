@@ -32,7 +32,7 @@ interface HtmlPreviewModalProps {
   onClose: () => void
 }
 
-/** Shared modal wrapper replacing window.open + document.write across audit/compliance desks. */
+/** Shared sandboxed modal wrapper for server-generated HTML previews across audit/compliance desks. */
 export function HtmlPreviewModal({ isOpen, title, html, onClose }: HtmlPreviewModalProps) {
   const [pdfErr, setPdfErr] = useState<string | null>(null)
   if (!isOpen || !html) return null

@@ -97,7 +97,7 @@ test('Competitive Parity Pack: Zerodha CG Importer -> ITR-2, ITR-7 Trust, Schedu
   await page.locator('label', { hasText: 'Trust / Institution Client' }).locator('..').locator('select').selectOption(trustClient.id)
 
   await page.getByRole('button', { name: 'Calculate ITR-7 Trust Exemption' }).click()
-  await expect(page.getByText('15% Statutory Accumulation u/s 11(1)(a)')).toBeVisible()
+  await expect(page.getByText('15% Statutory Accumulation u/s 11(1)(a)', { exact: true })).toBeVisible()
 
   const trustPdfDlPromise = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Download PDF' }).click()
@@ -148,7 +148,7 @@ test('Competitive Parity Pack: Zerodha CG Importer -> ITR-2, ITR-7 Trust, Schedu
   await page.getByPlaceholder('Acme Corp Ltd (2026-27)').fill('Vembanad Foods (25-26)')
   await page.getByRole('button', { name: 'Register Agent & Generate Token' }).click()
 
-  await expect(page.getByText('Vembanad Tally Bridge')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Vembanad Tally Bridge' })).toBeVisible()
 
   const ps1DownloadPromise = page.waitForEvent('download')
   await page.getByRole('button', { name: /Windows Bridge \(\.ps1\)/i }).click()

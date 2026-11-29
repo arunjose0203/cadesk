@@ -24,7 +24,7 @@ update firms set plan_code = 'GROWTH' where name in ('[firm 1]', '[firm 2]', '[f
 
 ## Before the first firm signs up
 
-- [ ] `dotnet test`, `npm test`, and `npm run e2e` green against staging (local verified 25 Nov 2026: 896 unit, 173 integration, 54 web tests + Vite build, 15 Playwright E2E)
+- [ ] `dotnet test`, `npm test`, and `npm run e2e` green against staging (local verified 29 Nov 2026: 928 unit, 178 integration, 66 web tests + Vite build, 19 Playwright E2E)
 - [ ] Load test passed on the production-size server (`deploy/load/README.md`)
 - [ ] Legal pages: [brackets] filled, lawyer has read them
 - [ ] Help centre: support email and number filled in `/help/report-a-problem.html`
