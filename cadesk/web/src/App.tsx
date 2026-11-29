@@ -6,6 +6,7 @@ import PublicConfirmationPortal from './PublicConfirmationPortal'
 import { LandingPage } from './LandingPage'
 import { OnboardingWizard } from './OnboardingWizard'
 import { ProductTourModal } from './ProductTourModal'
+import { InteractiveTestDriveModal } from './InteractiveTestDriveModal'
 import { buildNav, findDesk, TODAY_ICON, type NavItem, type Page } from './shell/nav'
 import { getPlanDesks, lockedPlan, PLAN_NAMES, type PlanDesks } from './shell/plan'
 import { PlanLocked } from './shell/PlanLocked'
@@ -111,9 +112,17 @@ export default function App() {
 
 function initialPublicView(): 'landing' | 'auth' | 'wizard' {
   const q = new URLSearchParams(window.location.search)
-  if (q.has('invite') || q.get('auth') === 'signin' || q.get('auth') === 'signup') return 'auth'
-  if (q.get('trial') === '1') return 'wizard'
+  if (q.has('invite') || q.get('auth') === 'signin') return 'auth'
+  if (q.get('auth') === 'signup' || q.get('trial') === '1') return 'wizard'
   return 'landing'
+}
+
+function publicViewUrl(view: 'landing' | 'auth' | 'wizard'): string {
+  const q = new URLSearchParams(window.location.search)
+  if (view === 'auth' && q.has('invite')) return `/?invite=${encodeURIComponent(q.get('invite')!)}`
+  if (view === 'auth') return '/?auth=signin'
+  if (view === 'wizard') return '/?trial=1'
+  return '/'
 }
 
 function Workspace() {
@@ -126,6 +135,7 @@ function Workspace() {
   const [notice, setNotice] = useState<string | null>(null)
   const [publicView, setPublicView] = useState<'landing' | 'auth' | 'wizard'>(initialPublicView)
   const [showTour, setShowTour] = useState<boolean>(false)
+  const [showTestDrive, setShowTestDrive] = useState<boolean>(false)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [collapsed, setCollapsed] = useStored<Record<string, boolean>>('cadesk.nav.collapsed', {})
@@ -133,6 +143,15 @@ function Workspace() {
   const [recents, setRecents] = useStored<Page[]>('cadesk.nav.recent', [])
   const [theme, cycleTheme] = useTheme()
   const idleTimer = useRef<number | undefined>(undefined)
+
+  const navigatePublic = useCallback((next: 'landing' | 'auth' | 'wizard') => {
+    setPublicView(next)
+    const target = publicViewUrl(next)
+    if (window.location.pathname + window.location.search + window.location.hash !== target) {
+      history.pushState({ publicView: next }, '', target)
+    }
+    window.scrollTo(0, 0)
+  }, [])
 
   // Each desk has its own address (?page=gstr9), so links can be shared and Back works.
   const setPage = useCallback((next: Page) => {
@@ -147,7 +166,10 @@ function Workspace() {
   }, [setRecents])
 
   useEffect(() => {
-    const onPop = () => setPageState(pageFromUrl())
+    const onPop = () => {
+      setPageState(pageFromUrl())
+      setPublicView(initialPublicView())
+    }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
   }, [])
@@ -204,7 +226,7 @@ function Workspace() {
     setAccessToken(null)
     setUser(null)
     setNotice(reason ?? null)
-    setPublicView('auth')
+    navigatePublic('auth')
   }
 
   // Sign out after the firm's inactivity limit (security.session_timeout_min). The server enforces it too.
@@ -244,22 +266,24 @@ function Workspace() {
       <>
         {publicView === 'landing' && (
           <LandingPage
-            onStartTrial={() => setPublicView('wizard')}
-            onSignIn={() => setPublicView('auth')}
+            onStartTrial={() => navigatePublic('wizard')}
+            onSignIn={() => navigatePublic('auth')}
             onOpenTour={() => setShowTour(true)}
+            onOpenTestDrive={() => setShowTestDrive(true)}
           />
         )}
         {publicView === 'wizard' && (
           <OnboardingWizard
             onSignedIn={signedIn}
-            onCancel={() => setPublicView('landing')}
+            onCancel={() => navigatePublic('landing')}
+            onSignIn={() => navigatePublic('auth')}
           />
         )}
         {publicView === 'auth' && (
           <main className="page" style={{ maxWidth: '480px', margin: '40px auto' }}>
             <button
               className="ghost small"
-              onClick={() => setPublicView('landing')}
+              onClick={() => navigatePublic('landing')}
               style={{ marginBottom: '16px', cursor: 'pointer' }}
             >
               ← Back to the CaDesk home page
@@ -272,7 +296,7 @@ function Workspace() {
               </p>
             </div>
             {notice && <p className="notice small" style={{ maxWidth: '440px', margin: '0 auto 16px' }}>{notice}</p>}
-            <AuthScreens onSignedIn={signedIn} />
+            <AuthScreens onSignedIn={signedIn} onCreateFirm={() => navigatePublic('wizard')} />
           </main>
         )}
         <ProductTourModal
@@ -280,7 +304,15 @@ function Workspace() {
           onClose={() => setShowTour(false)}
           onStartTrial={() => {
             setShowTour(false)
-            setPublicView('wizard')
+            navigatePublic('wizard')
+          }}
+        />
+        <InteractiveTestDriveModal
+          isOpen={showTestDrive}
+          onClose={() => setShowTestDrive(false)}
+          onStartTrial={() => {
+            setShowTestDrive(false)
+            navigatePublic('wizard')
           }}
         />
       </>

@@ -11,6 +11,7 @@ export function ProductTourModal({ isOpen, onClose, onStartTrial }: ProductTourM
 
   useEffect(() => {
     if (!isOpen) return
+    setStep(0)
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -63,7 +64,7 @@ export function ProductTourModal({ isOpen, onClose, onStartTrial }: ProductTourM
             <strong>Txn:</strong> Cash withdrawal of <strong>₹45,000</strong> on 14-Aug-2024 to "Vendor Site Expense" exceeds statutory threshold of ₹10,000/day.
           </p>
           <div style={{ fontSize: '11px', color: '#b91c1c' }}>
-            ➔ Automatically flagged for 100% disallowance in Form 3CD Clause 21(d) & CARO 2020 Clause (ix).
+            ➔ Automatically flagged for 100% disallowance in Form 3CD Clause 21(d) &amp; CARO 2020 Clause (ix).
           </div>
         </div>
       )
@@ -79,22 +80,52 @@ export function ProductTourModal({ isOpen, onClose, onStartTrial }: ProductTourM
             <span style={{ background: '#dcfce7', color: '#15803d', padding: '2px 8px', borderRadius: '12px', fontWeight: 700 }}>VERIFIED</span>
           </div>
           <p style={{ margin: '0 0 8px 0', color: '#14532d' }}>
-            "Apex Global Technologies confirms balance of <strong>₹24,50,000 Dr</strong> with Bharat Steel & Infra Pvt Ltd as on 31-Mar-2025."
+            "Apex Global Technologies confirms balance of <strong>₹24,50,000 Dr</strong> with Bharat Steel &amp; Infra Pvt Ltd as on 31-Mar-2025."
           </p>
           <div style={{ fontSize: '11px', color: '#166534' }}>
-            Digital Sign-off: CA Desk Public Portal | IP: 103.21.244.2 | Token: SEC-CONF-88219
+            Digital Sign-off: CaDesk Public Portal | IP: 103.21.244.2 | Token: SEC-CONF-88219
           </div>
         </div>
       )
     },
     {
-      title: 'Moat 4: 1-Click ICAI Independent Auditor\'s Report (SA 700)',
+      title: 'Moat 4: SA 230 Digital Workpaper Dossier',
+      tag: 'ICAI & NFRA INSPECTION VAULT',
+      description: 'Complete audit file packager with 17 substantive analytical lead schedules (A to Q), immutable 60-day archival lock under SQC 1, and SHA-256 cryptographic tamper-evident seal for peer review and NFRA inspections.',
+      visual: (
+        <div style={{ background: '#f8fafc', border: '1px solid #cbd5e1', padding: '16px', borderRadius: '6px', fontSize: '12px', color: '#1e293b' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+            <span style={{ fontWeight: 700 }}>SA 230 Audit Dossier · Lead Schedules A–Q</span>
+            <span style={{ background: '#e0f2fe', color: '#0369a1', padding: '2px 8px', borderRadius: '12px', fontWeight: 700 }}>SQC 1 LOCKED</span>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', marginBottom: '10px', fontSize: '11px' }}>
+            <div style={{ background: '#fff', padding: '8px', border: '1px solid #e2e8f0', borderRadius: '4px' }}>
+              <div>Lead Schedules</div>
+              <strong>17 / 17 Signed</strong>
+            </div>
+            <div style={{ background: '#fff', padding: '8px', border: '1px solid #e2e8f0', borderRadius: '4px' }}>
+              <div>60-Day Archival</div>
+              <strong>Locked (Day 14)</strong>
+            </div>
+            <div style={{ background: '#fff', padding: '8px', border: '1px solid #e2e8f0', borderRadius: '4px' }}>
+              <div>Peer-Review PDF</div>
+              <strong>Indexed &amp; Sealed</strong>
+            </div>
+          </div>
+          <div style={{ fontSize: '11px', fontFamily: 'monospace', color: '#0f766e', background: '#e6f4f2', padding: '6px 8px', borderRadius: '4px' }}>
+            SHA-256: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
+          </div>
+        </div>
+      )
+    },
+    {
+      title: 'Moat 5: 1-Click ICAI Independent Auditor\'s Report (SA 700)',
       tag: 'RULE 11(g) + 18-CHAR UDIN',
       description: 'Generate complete ICAI compliant Independent Auditor\'s Reports (Unmodified, Qualified, Adverse, Disclaimer). Verifies Rule 11(g) software audit trail edit logs and binds the report with an 18-character UDIN.',
       visual: (
         <div style={{ background: '#fff', border: '1px solid #cbd5e1', padding: '16px', borderRadius: '6px', fontSize: '12px', color: '#334155' }}>
           <div style={{ fontWeight: 700, color: '#0f172a', marginBottom: '4px', textTransform: 'uppercase' }}>
-            Independent Auditor's Report (SA 700)
+            Independent Auditor&apos;s Report (SA 700)
           </div>
           <p style={{ margin: '0 0 6px 0', fontSize: '11px', color: '#475569' }}>
             "In our opinion and to the best of our information... the aforesaid financial statements give the information required by the Act in the manner so required and give a true and fair view in conformity with the accounting principles generally accepted in India..."
@@ -107,9 +138,9 @@ export function ProductTourModal({ isOpen, onClose, onStartTrial }: ProductTourM
       )
     },
     {
-      title: 'Moat 5: ICAI Audit Quality Maturity Model (AQMM v1.0) Desk',
+      title: 'Moat 6: ICAI Audit Quality Maturity Model (AQMM v1.0) Desk',
       tag: '600-POINT CAQ MATURITY',
-      description: 'Automated 600-point peer-review scoring across Practice Management (190 pts), Human Resources (110 pts), and Audit Execution / SQC 1 (300 pts). Auto-evaluates points from CA Desk live telemetry!',
+      description: 'Automated 600-point peer-review scoring across Practice Management (190 pts), Human Resources (110 pts), and Audit Execution / SQC 1 (300 pts). Auto-evaluates points from CaDesk live telemetry!',
       visual: (
         <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', padding: '16px', borderRadius: '6px', fontSize: '12px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>

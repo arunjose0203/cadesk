@@ -1,31 +1,29 @@
-import { SIGNUP_ACCEPTED_KEY } from './legal/legal'
 import { useState, type FormEvent } from 'react'
-import { api, ApiError, type AuthResult } from './api'
+import { api, friendlyErrorMessage, type AuthResult } from './api'
 
-type Props = { onSignedIn: (r: AuthResult) => void }
-
-function messageOf(e: unknown) {
-  if (e instanceof ApiError) return e.errors ? Object.values(e.errors).flat().join(' ') : e.message
-  return 'Something went wrong. Try again.'
+type Props = {
+  onSignedIn: (r: AuthResult) => void
+  onCreateFirm?: () => void
 }
 
-export default function AuthScreens({ onSignedIn }: Props) {
+export default function AuthScreens({ onSignedIn, onCreateFirm }: Props) {
   const inviteToken = new URLSearchParams(location.search).get('invite')
-  const [mode, setMode] = useState<'login' | 'signup'>('login')
   if (inviteToken) return <AcceptInvite token={inviteToken} onSignedIn={onSignedIn} />
 
   return (
     <section className="card narrow">
       <nav className="tabs">
-        <button className={mode === 'login' ? 'active' : ''} onClick={() => setMode('login')}>Sign in</button>
-        <button className={mode === 'signup' ? 'active' : ''} onClick={() => setMode('signup')}>Create a firm</button>
+        <button type="button" className="active">Sign in</button>
+        {onCreateFirm && (
+          <button type="button" onClick={onCreateFirm}>Create a firm</button>
+        )}
       </nav>
-      {mode === 'login' ? <Login onSignedIn={onSignedIn} /> : <SignUp onSignedIn={onSignedIn} />}
+      <Login onSignedIn={onSignedIn} />
     </section>
   )
 }
 
-function Login({ onSignedIn }: Props) {
+function Login({ onSignedIn }: { onSignedIn: (r: AuthResult) => void }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [mfaToken, setMfaToken] = useState<string | null>(null)
@@ -42,7 +40,7 @@ function Login({ onSignedIn }: Props) {
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true); setError(null)
-    try { await fn() } catch (e) { setError(messageOf(e)) } finally { setBusy(false) }
+    try { await fn() } catch (e) { setError(friendlyErrorMessage(e)) } finally { setBusy(false) }
   }
 
   const login = (firmId?: string) => run(async () =>
@@ -83,68 +81,13 @@ function Login({ onSignedIn }: Props) {
         <input type="password" autoComplete="current-password" placeholder="••••••••••••" value={password}
           onChange={e => setPassword(e.target.value)} required />
       </div>
-      <button style={{ marginTop: '8px' }} disabled={busy}>Sign in to CA Desk</button>
+      <button style={{ marginTop: '8px' }} disabled={busy}>Sign in to CaDesk</button>
       {error && <p className="error small" style={{ margin: 0 }}>{error}</p>}
     </form>
   )
 }
 
-function SignUp({ onSignedIn }: Props) {
-  const [f, setF] = useState({ firmName: '', name: '', email: '', password: '' })
-  const [agreed, setAgreed] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-
-  const submit = async (e: FormEvent) => {
-    e.preventDefault(); setBusy(true); setError(null)
-    try {
-      const result = await api<AuthResult>('/api/auth/signup', {
-        method: 'POST', body: JSON.stringify({ ...f, countryCode: 'IN' }),
-      })
-      // the checkbox below is the partner's acceptance; the app records it once signed in
-      try { sessionStorage.setItem(SIGNUP_ACCEPTED_KEY, '1') } catch { /* storage off: the app asks again */ }
-      onSignedIn(result)
-    } catch (err) { setError(messageOf(err)) } finally { setBusy(false) }
-  }
-
-  return (
-    <form onSubmit={submit} className="stack">
-      <div className="field">
-        <label>Firm Name</label>
-        <input placeholder="e.g. Sharma & Associates" value={f.firmName} onChange={e => setF({ ...f, firmName: e.target.value })} required />
-      </div>
-      <div className="field">
-        <label>Managing Partner Name</label>
-        <input placeholder="e.g. Arun Sharma" value={f.name} onChange={e => setF({ ...f, name: e.target.value })} required />
-      </div>
-      <div className="field">
-        <label>Work Email</label>
-        <input type="email" autoComplete="username" placeholder="partner@firm.com" value={f.email}
-          onChange={e => setF({ ...f, email: e.target.value })} required />
-      </div>
-      <div className="field">
-        <label>Password</label>
-        <input type="password" autoComplete="new-password" placeholder="Min. 10 characters" value={f.password}
-          onChange={e => setF({ ...f, password: e.target.value })} required />
-      </div>
-      <label className="legal-signup-check">
-        <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} required />
-        <span>
-          I accept the <a href="/legal/terms.html" target="_blank" rel="noopener noreferrer">Terms of Service</a>,
-          the <a href="/legal/privacy.html" target="_blank" rel="noopener noreferrer">Privacy Notice</a> and,
-          for my firm, the <a href="/legal/dpa.html" target="_blank" rel="noopener noreferrer">Data Processing Terms</a>.
-        </span>
-      </label>
-      <button style={{ marginTop: '8px' }} disabled={busy || !agreed}>Create Firm Account</button>
-      <p className="muted small" style={{ textAlign: 'center', margin: '4px 0 0' }}>
-        Configured for India (GST/ITR/TDS). You become the firm's initial Partner.
-      </p>
-      {error && <p className="error small" style={{ margin: 0 }}>{error}</p>}
-    </form>
-  )
-}
-
-function AcceptInvite({ token, onSignedIn }: Props & { token: string }) {
+function AcceptInvite({ token, onSignedIn }: { token: string; onSignedIn: (r: AuthResult) => void }) {
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -155,7 +98,7 @@ function AcceptInvite({ token, onSignedIn }: Props & { token: string }) {
       onSignedIn(await api<AuthResult>('/api/auth/accept-invite', {
         method: 'POST', body: JSON.stringify({ token, name, password }),
       }))
-    } catch (err) { setError(messageOf(err)) }
+    } catch (err) { setError(friendlyErrorMessage(err)) }
   }
 
   return (

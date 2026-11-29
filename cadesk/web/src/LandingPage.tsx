@@ -4,9 +4,10 @@ interface LandingPageProps {
   onStartTrial: () => void
   onSignIn: () => void
   onOpenTour: () => void
+  onOpenTestDrive: () => void
 }
 
-export function LandingPage({ onStartTrial, onSignIn, onOpenTour }: LandingPageProps) {
+export function LandingPage({ onStartTrial, onSignIn, onOpenTour, onOpenTestDrive }: LandingPageProps) {
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('annual')
 
   return (
@@ -19,7 +20,7 @@ export function LandingPage({ onStartTrial, onSignIn, onOpenTour }: LandingPageP
               CA
             </div>
             <div>
-              <span style={{ fontSize: '20px', fontWeight: 800, color: 'var(--text)', letterSpacing: '-0.5px' }}>CA Desk</span>
+              <span style={{ fontSize: '20px', fontWeight: 800, color: 'var(--text)', letterSpacing: '-0.5px' }}>CaDesk</span>
               <span style={{ fontSize: '10px', background: 'var(--accent-subtle)', color: 'var(--accent)', padding: '2px 6px', borderRadius: '4px', fontWeight: 700, marginLeft: '8px' }}>
                 ICAI &amp; NFRA READY
               </span>
@@ -82,7 +83,7 @@ export function LandingPage({ onStartTrial, onSignIn, onOpenTour }: LandingPageP
               🚀 Start 14-Day Free Trial (No Card Needed)
             </button>
             <button
-              onClick={onOpenTour}
+              onClick={onOpenTestDrive}
               style={{ padding: '14px 28px', background: 'var(--card)', color: 'var(--text)', border: '1px solid var(--border-subtle)', borderRadius: '8px', fontSize: '15px', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}
             >
               <span>🎮 3-Minute Interactive Test Drive</span>
@@ -162,7 +163,7 @@ export function LandingPage({ onStartTrial, onSignIn, onOpenTour }: LandingPageP
               icon: '🛡️',
               title: '6. ICAI AQMM v1.0 Maturity Desk',
               subtitle: '600-Point Quality Evaluation',
-              desc: 'Mandatory standard for firms auditing listed / public interest entities. Auto-evaluates points across Operations (190), HR (110), and Audit Execution (300) from CA Desk telemetry.',
+              desc: 'Mandatory standard for firms auditing listed / public interest entities. Auto-evaluates points across Operations (190), HR (110), and Audit Execution (300) from CaDesk telemetry.',
               points: ['Automated Level 1/2/3 grading', 'Dynamic gap analysis roadmap', '1-click peer review dossier']
             }
           ].map((moat, i) => (
@@ -209,7 +210,7 @@ export function LandingPage({ onStartTrial, onSignIn, onOpenTour }: LandingPageP
               style={{ padding: '8px 20px', border: 'none', borderRadius: '6px', fontSize: '13px', fontWeight: 600, background: billingCycle === 'annual' ? 'var(--accent)' : 'transparent', color: billingCycle === 'annual' ? '#fff' : 'var(--muted)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
             >
               <span>Annual Billing</span>
-              <span style={{ fontSize: '10px', background: 'var(--success)', color: '#fff', padding: '2px 6px', borderRadius: '10px', fontWeight: 700 }}>Save 20%</span>
+              <span style={{ fontSize: '10px', background: 'var(--success)', color: '#fff', padding: '2px 6px', borderRadius: '10px', fontWeight: 700 }}>Save ~17% · 2 Months Free</span>
             </button>
           </div>
 
@@ -341,15 +342,15 @@ export function LandingPage({ onStartTrial, onSignIn, onOpenTour }: LandingPageP
             {[
               {
                 q: 'Can we import real client data from Tally Prime and Busy?',
-                a: 'Yes. CA Desk includes a Universal Trial Balance Importer that accepts Tally Prime XML/CSV exports, Busy Accounting reports, SAP GL statements, or simple Excel copy-paste. Account heads are auto-categorized into Schedule III and Form 3CD in seconds.'
+                a: 'Yes. CaDesk includes a Universal Trial Balance Importer that accepts Tally Prime XML/CSV exports, Busy Accounting reports, SAP GL statements, or simple Excel copy-paste. Account heads are auto-categorized into Schedule III and Form 3CD in seconds.'
               },
               {
                 q: 'How does the 14-day free trial work?',
                 a: 'You get full, unrestricted access to the platform for 14 days without entering credit card details. You can even check our "Pre-load Sample CA Firm" option during signup to immediately test with 3 realistic audit clients.'
               },
               {
-                q: 'Is CA Desk compliant with ICAI and NFRA standards?',
-                a: '100%. CA Desk strictly implements ICAI SQC 1 (60-day archival locks), SA 210, SA 230 (Lead schedules A-Q), SA 505 (External Confirmations), SA 700/701 (Independent Auditor Reports with UDIN validation), and the new ICAI AQMM v1.0 600-point maturity framework.'
+                q: 'Is CaDesk compliant with ICAI and NFRA standards?',
+                a: '100%. CaDesk strictly implements ICAI SQC 1 (60-day archival locks), SA 210, SA 230 (Lead schedules A-Q), SA 505 (External Confirmations), SA 700/701 (Independent Auditor Reports with UDIN validation), and the new ICAI AQMM v1.0 600-point maturity framework.'
               },
               {
                 q: 'Will my firm get a GST tax invoice with input credit?',
@@ -367,7 +368,7 @@ export function LandingPage({ onStartTrial, onSignIn, onOpenTour }: LandingPageP
 
       {/* Call to Action Footer Banner */}
       <section style={{ padding: '60px 24px', background: '#16191d', color: '#fff', textAlign: 'center' }}>
-        <h3 style={{ fontSize: '32px', fontWeight: 800, margin: '0 0 14px 0' }}>
+        <h3 style={{ fontSize: '32px', fontWeight: 800, margin: '0 0 14px 0', color: '#ffffff' }}>
           Ready to Modernize Your CA Practice?
         </h3>
         <p style={{ fontSize: '16px', color: '#a0a6ae', margin: '0 0 28px 0' }}>
@@ -385,7 +386,7 @@ export function LandingPage({ onStartTrial, onSignIn, onOpenTour }: LandingPageP
       <footer style={{ borderTop: '1px solid #2b3038', background: '#0e1115', color: '#a0a6ae', padding: '32px 24px', fontSize: '12px' }}>
         <div style={{ maxWidth: '1280px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '14px' }}>
           <div>
-            © {new Date().getFullYear()} CA Desk Technologies Pvt Ltd. All rights reserved. Built for Indian Chartered Accountants.
+            © {new Date().getFullYear()} CaDesk Technologies Pvt Ltd. All rights reserved. Built for Indian Chartered Accountants.
           </div>
           <div style={{ display: 'flex', gap: '20px' }}>
             <a href="/legal/terms.html" style={{ color: '#a0a6ae' }}>Terms</a>

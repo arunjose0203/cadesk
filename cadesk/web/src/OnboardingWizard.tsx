@@ -1,16 +1,52 @@
-import { useState } from 'react'
-import { api, type AuthResult, setAccessToken, subscriptionApi } from './api'
+import { useState, type FormEvent } from 'react'
+import { api, friendlyErrorMessage, setAccessToken, subscriptionApi, type AuthResult } from './api'
 import { SIGNUP_ACCEPTED_KEY } from './legal/legal'
+import {
+  summarizeFieldErrors,
+  validateOnboardingStep1,
+  validateOnboardingStep2,
+  type FieldErrors,
+} from './onboardingValidation'
 
 interface OnboardingWizardProps {
   onSignedIn: (r: AuthResult) => void
   onCancel: () => void
+  onSignIn?: () => void
 }
 
-export function OnboardingWizard({ onSignedIn, onCancel }: OnboardingWizardProps) {
+const labelStyle = {
+  display: 'block',
+  fontSize: '12px',
+  fontWeight: 700,
+  color: 'var(--text-secondary)',
+  marginBottom: '4px',
+} as const
+
+function inputStyle(hasError: boolean, mono = false) {
+  return {
+    width: '100%',
+    padding: '8px 12px',
+    borderRadius: '6px',
+    border: hasError ? '1px solid #dc2626' : '1px solid var(--border-subtle)',
+    fontSize: '13px',
+    fontFamily: mono ? 'monospace' : 'inherit',
+  } as const
+}
+
+function FieldError({ message }: { message?: string }) {
+  if (!message) return null
+  return (
+    <div role="alert" style={{ color: '#b91c1c', fontSize: '11px', marginTop: '4px', fontWeight: 500 }}>
+      {message}
+    </div>
+  )
+}
+
+export function OnboardingWizard({ onSignedIn, onCancel, onSignIn }: OnboardingWizardProps) {
   const [step, setStep] = useState<1 | 2 | 3>(1)
   const [busy, setBusy] = useState<boolean>(false)
   const [error, setError] = useState<string | null>(null)
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [agreed, setAgreed] = useState<boolean>(false)
 
   // Step 1: Firm Info
@@ -19,7 +55,7 @@ export function OnboardingWizard({ onSignedIn, onCancel }: OnboardingWizardProps
   const [firmPan, setFirmPan] = useState<string>('')
   const [firmGstin, setFirmGstin] = useState<string>('')
   const [city, setCity] = useState<string>('')
-  const [state, setState] = useState<string>('Maharashtra')
+  const [state, setState] = useState<string>('')
 
   // Step 2: Managing Partner Info
   const [partnerName, setPartnerName] = useState<string>('')
@@ -30,28 +66,77 @@ export function OnboardingWizard({ onSignedIn, onCancel }: OnboardingWizardProps
   const [designation, setDesignation] = useState<string>('Senior Partner')
 
   // Step 3: Practice Setup & Demo Pre-loader
-  const [practiceSize, setPracticeSize] = useState<string>('MidFirm') // Solo, MidFirm, Large
+  const [practiceSize, setPracticeSize] = useState<string>('MidFirm')
   const [primaryFocus, setPrimaryFocus] = useState<string>('StatutoryAudit')
   const [seedDemoData, setSeedDemoData] = useState<boolean>(true)
 
-  async function handleCompleteRegistration(e: React.FormEvent) {
+  function clearFieldError(field: string) {
+    if (!fieldErrors[field]) return
+    setFieldErrors(prev => {
+      const next = { ...prev }
+      delete next[field]
+      return next
+    })
+  }
+
+  function handleStep1Next(e: FormEvent) {
     e.preventDefault()
+    const errs = validateOnboardingStep1({ firmName, frn, firmPan, firmGstin })
+    if (Object.keys(errs).length > 0) {
+      setFieldErrors(errs)
+      setError(summarizeFieldErrors(errs))
+      return
+    }
+    setFieldErrors({})
+    setError(null)
+    setStep(2)
+  }
+
+  function handleStep2Next(e: FormEvent) {
+    e.preventDefault()
+    const errs = validateOnboardingStep2({ partnerName, membershipNo, email, password })
+    if (Object.keys(errs).length > 0) {
+      setFieldErrors(errs)
+      setError(summarizeFieldErrors(errs))
+      return
+    }
+    setFieldErrors({})
+    setError(null)
+    setStep(3)
+  }
+
+  async function handleCompleteRegistration(e: FormEvent) {
+    e.preventDefault()
+    const step1Errs = validateOnboardingStep1({ firmName, frn, firmPan, firmGstin })
+    if (Object.keys(step1Errs).length > 0) {
+      setFieldErrors(step1Errs)
+      setError(summarizeFieldErrors(step1Errs))
+      setStep(1)
+      return
+    }
+    const step2Errs = validateOnboardingStep2({ partnerName, membershipNo, email, password })
+    if (Object.keys(step2Errs).length > 0) {
+      setFieldErrors(step2Errs)
+      setError(summarizeFieldErrors(step2Errs))
+      setStep(2)
+      return
+    }
+
     setBusy(true)
     setError(null)
 
     try {
-      // 1. Call standard signup API
       const signupPayload = {
         firmName: firmName.trim(),
         countryCode: 'IN',
         name: partnerName.trim(),
         email: email.trim().toLowerCase(),
-        password: password
+        password: password,
       }
 
       const res = await api<AuthResult>('/api/auth/signup', {
         method: 'POST',
-        body: JSON.stringify(signupPayload)
+        body: JSON.stringify(signupPayload),
       })
 
       if (res.status === 'ok' && res.accessToken) {
@@ -60,7 +145,6 @@ export function OnboardingWizard({ onSignedIn, onCancel }: OnboardingWizardProps
           try { sessionStorage.setItem(SIGNUP_ACCEPTED_KEY, '1') } catch { /* storage off */ }
         }
 
-        // 2. If user opted for demo firm pre-loader, seed realistic clients
         if (seedDemoData) {
           try {
             await subscriptionApi.seedDemoData()
@@ -74,7 +158,7 @@ export function OnboardingWizard({ onSignedIn, onCancel }: OnboardingWizardProps
         setError('Sign up succeeded but token was not returned. Please sign in.')
       }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Registration failed. Please check inputs.')
+      setError(friendlyErrorMessage(err, 'Registration failed. Please check your details and try again.'))
     } finally {
       setBusy(false)
     }
@@ -83,14 +167,25 @@ export function OnboardingWizard({ onSignedIn, onCancel }: OnboardingWizardProps
   return (
     <div style={{ maxWidth: '640px', margin: '40px auto', background: 'var(--card)', border: '1px solid var(--border)', borderRadius: '12px', boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.08)', overflow: 'hidden' }}>
       {/* Wizard Header */}
-      <div style={{ padding: '24px', background: '#16191d', color: '#fff' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+      <div style={{ padding: '24px', background: '#16191d', color: '#ffffff' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', gap: '12px' }}>
           <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '1px', textTransform: 'uppercase', color: '#5eead4' }}>
-            CA Desk • Firm Onboarding Wizard
+            CaDesk • Firm Onboarding Wizard
           </div>
-          <button onClick={onCancel} style={{ background: 'none', border: 'none', color: '#a0a6ae', fontSize: '18px', cursor: 'pointer' }}>✕</button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            {onSignIn && (
+              <button
+                type="button"
+                onClick={onSignIn}
+                style={{ background: 'none', border: '1px solid #334155', borderRadius: '6px', color: '#e2e8f0', fontSize: '12px', fontWeight: 600, padding: '4px 10px', cursor: 'pointer' }}
+              >
+                Already registered? Sign in
+              </button>
+            )}
+            <button type="button" onClick={onCancel} aria-label="Close signup wizard" style={{ background: 'none', border: 'none', color: '#a0a6ae', fontSize: '18px', cursor: 'pointer' }}>✕</button>
+          </div>
         </div>
-        <h2 style={{ fontSize: '20px', fontWeight: 700, margin: '0 0 6px 0' }}>
+        <h2 style={{ fontSize: '20px', fontWeight: 700, margin: '0 0 6px 0', color: '#ffffff' }}>
           {step === 1 && 'Step 1 of 3: Chartered Accountant Firm Profile'}
           {step === 2 && 'Step 2 of 3: Managing Partner & Signing Authority'}
           {step === 3 && 'Step 3 of 3: Practice Customization & Instant Demo Workspace'}
@@ -112,151 +207,164 @@ export function OnboardingWizard({ onSignedIn, onCancel }: OnboardingWizardProps
       {/* Wizard Body */}
       <div style={{ padding: '28px' }}>
         {error && (
-          <div style={{ padding: '12px 16px', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '6px', color: '#991b1b', fontSize: '13px', marginBottom: '20px' }}>
+          <div role="alert" style={{ padding: '12px 16px', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '6px', color: '#991b1b', fontSize: '13px', marginBottom: '20px' }}>
             ⚠️ {error}
           </div>
         )}
 
         {/* STEP 1 */}
         {step === 1 && (
-          <div>
+          <form onSubmit={handleStep1Next} noValidate>
             <div style={{ marginBottom: '16px' }}>
-              <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+              <label htmlFor="wizard-firm-name" style={labelStyle}>
                 Full Legal Name of CA Firm: *
               </label>
               <input
+                id="wizard-firm-name"
                 type="text"
                 required
                 value={firmName}
-                onChange={e => setFirmName(e.target.value)}
+                onChange={e => { setFirmName(e.target.value); clearFieldError('firmName') }}
                 placeholder="e.g. M/s K. S. Sharma &amp; Associates, Chartered Accountants"
-                style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                style={inputStyle(Boolean(fieldErrors.firmName))}
               />
+              <FieldError message={fieldErrors.firmName} />
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '16px' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                <label htmlFor="wizard-frn" style={labelStyle}>
                   ICAI Firm Registration No (FRN): *
                 </label>
                 <input
+                  id="wizard-frn"
                   type="text"
                   required
+                  maxLength={7}
                   value={frn}
-                  onChange={e => setFrn(e.target.value.toUpperCase())}
+                  onChange={e => { setFrn(e.target.value.toUpperCase()); clearFieldError('frn') }}
                   placeholder="e.g. 104523W or 012345N"
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', fontFamily: 'monospace' }}
+                  style={inputStyle(Boolean(fieldErrors.frn), true)}
                 />
+                <FieldError message={fieldErrors.frn} />
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                <label htmlFor="wizard-pan" style={labelStyle}>
                   Firm PAN (Permanent Account No): *
                 </label>
                 <input
+                  id="wizard-pan"
                   type="text"
                   required
                   maxLength={10}
                   value={firmPan}
-                  onChange={e => setFirmPan(e.target.value.toUpperCase())}
+                  onChange={e => { setFirmPan(e.target.value.toUpperCase()); clearFieldError('firmPan') }}
                   placeholder="e.g. AAAFR1234A"
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', fontFamily: 'monospace' }}
+                  style={inputStyle(Boolean(fieldErrors.firmPan), true)}
                 />
+                <FieldError message={fieldErrors.firmPan} />
               </div>
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '14px', marginBottom: '24px' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                <label htmlFor="wizard-city" style={labelStyle}>
                   City / Location:
                 </label>
                 <input
+                  id="wizard-city"
                   type="text"
                   value={city}
                   onChange={e => setCity(e.target.value)}
                   placeholder="e.g. Mumbai, New Delhi"
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                  style={inputStyle(false)}
                 />
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                <label htmlFor="wizard-state" style={labelStyle}>
                   State / Jurisdiction:
                 </label>
                 <input
+                  id="wizard-state"
                   type="text"
                   value={state}
                   onChange={e => setState(e.target.value)}
                   placeholder="e.g. Maharashtra"
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                  style={inputStyle(false)}
                 />
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                <label htmlFor="wizard-gstin" style={labelStyle}>
                   Firm GSTIN (Optional):
                 </label>
                 <input
+                  id="wizard-gstin"
                   type="text"
                   maxLength={15}
                   value={firmGstin}
-                  onChange={e => setFirmGstin(e.target.value.toUpperCase())}
+                  onChange={e => { setFirmGstin(e.target.value.toUpperCase()); clearFieldError('firmGstin') }}
                   placeholder="e.g. 27AAAFR1234A1Z5"
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', fontFamily: 'monospace' }}
+                  style={inputStyle(Boolean(fieldErrors.firmGstin), true)}
                 />
+                <FieldError message={fieldErrors.firmGstin} />
               </div>
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
               <button
-                type="button"
-                onClick={() => {
-                  if (!firmName.trim()) { alert('Please enter your firm name.'); return; }
-                  setStep(2)
-                }}
+                type="submit"
                 style={{ padding: '10px 24px', background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 700, fontSize: '13px', cursor: 'pointer' }}
               >
                 Next: Partner Identity →
               </button>
             </div>
-          </div>
+          </form>
         )}
 
         {/* STEP 2 */}
         {step === 2 && (
-          <div>
+          <form onSubmit={handleStep2Next} noValidate>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '14px', marginBottom: '16px' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                <label htmlFor="wizard-partner-name" style={labelStyle}>
                   Partner Full Name: *
                 </label>
                 <input
+                  id="wizard-partner-name"
                   type="text"
                   required
                   value={partnerName}
-                  onChange={e => setPartnerName(e.target.value)}
+                  onChange={e => { setPartnerName(e.target.value); clearFieldError('partnerName') }}
                   placeholder="e.g. CA Rajesh Kumar"
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                  style={inputStyle(Boolean(fieldErrors.partnerName))}
                 />
+                <FieldError message={fieldErrors.partnerName} />
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                <label htmlFor="wizard-membership-no" style={labelStyle}>
                   ICAI Membership Number: *
                 </label>
                 <input
+                  id="wizard-membership-no"
                   type="text"
                   required
+                  maxLength={6}
                   value={membershipNo}
-                  onChange={e => setMembershipNo(e.target.value)}
+                  onChange={e => { setMembershipNo(e.target.value); clearFieldError('membershipNo') }}
                   placeholder="e.g. 054321 (FCA / ACA)"
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                  style={inputStyle(Boolean(fieldErrors.membershipNo), true)}
                 />
+                <FieldError message={fieldErrors.membershipNo} />
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                <label htmlFor="wizard-designation" style={labelStyle}>
                   Partner Designation:
                 </label>
                 <select
+                  id="wizard-designation"
                   value={designation}
                   onChange={e => setDesignation(e.target.value)}
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                  style={inputStyle(false)}
                 >
                   <option value="Senior Partner">Senior Partner</option>
                   <option value="Managing Partner">Managing Partner</option>
@@ -267,43 +375,49 @@ export function OnboardingWizard({ onSignedIn, onCancel }: OnboardingWizardProps
             </div>
 
             <div style={{ marginBottom: '16px' }}>
-              <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+              <label htmlFor="wizard-email" style={labelStyle}>
                 Official Work Email Address: *
               </label>
               <input
+                id="wizard-email"
                 type="email"
                 required
                 value={email}
-                onChange={e => setEmail(e.target.value)}
+                onChange={e => { setEmail(e.target.value); clearFieldError('email') }}
                 placeholder="rajesh@yourfirm.in"
-                style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                style={inputStyle(Boolean(fieldErrors.email))}
               />
+              <FieldError message={fieldErrors.email} />
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '24px' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
-                  Account Password: *
+                <label htmlFor="wizard-password" style={labelStyle}>
+                  Account Password (Min. 10 characters): *
                 </label>
                 <input
+                  id="wizard-password"
                   type="password"
                   required
+                  minLength={10}
                   value={password}
-                  onChange={e => setPassword(e.target.value)}
-                  placeholder="••••••••••••"
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                  onChange={e => { setPassword(e.target.value); clearFieldError('password') }}
+                  placeholder="Min. 10 characters"
+                  style={inputStyle(Boolean(fieldErrors.password))}
                 />
+                <FieldError message={fieldErrors.password} />
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                <label htmlFor="wizard-mobile" style={labelStyle}>
                   Mobile (For OTP &amp; Alerts):
                 </label>
                 <input
+                  id="wizard-mobile"
                   type="tel"
                   value={mobile}
                   onChange={e => setMobile(e.target.value)}
                   placeholder="+91 98765 43210"
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                  style={inputStyle(false)}
                 />
               </div>
             </div>
@@ -311,33 +425,26 @@ export function OnboardingWizard({ onSignedIn, onCancel }: OnboardingWizardProps
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
               <button
                 type="button"
-                onClick={() => setStep(1)}
-                style={{ padding: '8px 18px', background: 'none', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '13px', fontWeight: 600, color: '#475569', cursor: 'pointer' }}
+                onClick={() => { setError(null); setFieldErrors({}); setStep(1) }}
+                style={{ padding: '8px 18px', background: 'none', border: '1px solid var(--border-subtle)', borderRadius: '6px', fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', cursor: 'pointer' }}
               >
                 ← Back
               </button>
               <button
-                type="button"
-                onClick={() => {
-                  if (!partnerName.trim() || !email.trim() || !password) {
-                    alert('Please enter your name, email, and password.')
-                    return
-                  }
-                  setStep(3)
-                }}
+                type="submit"
                 style={{ padding: '10px 24px', background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 700, fontSize: '13px', cursor: 'pointer' }}
               >
                 Next: Practice Customization →
               </button>
             </div>
-          </div>
+          </form>
         )}
 
         {/* STEP 3 */}
         {step === 3 && (
           <form onSubmit={handleCompleteRegistration}>
             <div style={{ marginBottom: '18px' }}>
-              <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '8px' }}>
+              <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '8px' }}>
                 Firm Scale &amp; Practice Structure:
               </label>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
@@ -359,13 +466,14 @@ export function OnboardingWizard({ onSignedIn, onCancel }: OnboardingWizardProps
             </div>
 
             <div style={{ marginBottom: '20px' }}>
-              <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '8px' }}>
+              <label htmlFor="wizard-primary-focus" style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '8px' }}>
                 Primary Practice Domain:
               </label>
               <select
+                id="wizard-primary-focus"
                 value={primaryFocus}
                 onChange={e => setPrimaryFocus(e.target.value)}
-                style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                style={inputStyle(false)}
               >
                 <option value="StatutoryAudit">Statutory Audit &amp; CARO 2020 Focus (Companies Act / ICAI)</option>
                 <option value="TaxPractice">Direct Tax, Form 3CD &amp; TDS Practice (Income Tax Act)</option>
@@ -406,7 +514,7 @@ export function OnboardingWizard({ onSignedIn, onCancel }: OnboardingWizardProps
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
               <button
                 type="button"
-                onClick={() => setStep(2)}
+                onClick={() => { setError(null); setStep(2) }}
                 style={{ padding: '8px 18px', background: 'none', border: '1px solid var(--border-subtle)', borderRadius: '6px', fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', cursor: 'pointer' }}
               >
                 ← Back
@@ -416,7 +524,7 @@ export function OnboardingWizard({ onSignedIn, onCancel }: OnboardingWizardProps
                 disabled={busy || !agreed}
                 style={{ padding: '10px 28px', background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 700, fontSize: '14px', cursor: 'pointer', opacity: busy || !agreed ? 0.6 : 1 }}
               >
-                {busy ? 'Creating Your CA Workspace...' : '🚀 Launch My 14-Day Free Trial'}
+                {busy ? 'Creating Your CaDesk Workspace...' : '🚀 Launch My 14-Day Free Trial'}
               </button>
             </div>
           </form>

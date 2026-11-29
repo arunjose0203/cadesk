@@ -16,6 +16,27 @@ export function errorMessage(err: unknown, fallback = 'Something went wrong.'): 
   return fallback
 }
 
+const NETWORK_ERROR_MSG = 'Unable to reach the server. Please check your connection and try again.'
+
+/** Converts API, validation, and network errors into a consistent user-facing message. */
+export function friendlyErrorMessage(err: unknown, fallback = 'Something went wrong. Please try again.'): string {
+  if (err instanceof ApiError) {
+    if (err.errors) {
+      const msgs = Object.values(err.errors).flat().filter(Boolean)
+      if (msgs.length) return msgs.join(' ')
+    }
+    return err.message || fallback
+  }
+  if (
+    err instanceof TypeError ||
+    (err instanceof Error && /failed to fetch|networkerror|load failed|connection refused/i.test(err.message))
+  ) {
+    return NETWORK_ERROR_MSG
+  }
+  if (err instanceof Error && err.message) return err.message
+  return fallback
+}
+
 export class ApiError extends Error {
   status: number
   errors?: Record<string, string[]>
@@ -57,14 +78,23 @@ export function refreshSession(): Promise<boolean> {
 }
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
-  let res = await raw(path, init, accessToken)
-  if (res.status === 401 && accessToken && !path.startsWith('/api/auth/')) {
-    if (await refreshSession()) res = await raw(path, init, accessToken)
-    else { accessToken = null; onSignedOut?.() }
+  let res: Response
+  try {
+    res = await raw(path, init, accessToken)
+    if (res.status === 401 && accessToken && !path.startsWith('/api/auth/')) {
+      if (await refreshSession()) res = await raw(path, init, accessToken)
+      else { accessToken = null; onSignedOut?.() }
+    }
+  } catch (err) {
+    if (err instanceof TypeError) throw new ApiError(0, NETWORK_ERROR_MSG)
+    throw err
   }
   if (res.status === 204) return undefined as T
   const body = await res.json().catch(() => null)
   if (!res.ok) {
+    if (!body && (res.status === 500 || res.status === 502 || res.status === 503 || res.status === 504)) {
+      throw new ApiError(res.status, NETWORK_ERROR_MSG)
+    }
     const errorId: string | undefined = typeof body?.errorId === 'string' ? body.errorId : undefined
     const title: string = body?.title ?? res.statusText
     if (res.status >= 500) {

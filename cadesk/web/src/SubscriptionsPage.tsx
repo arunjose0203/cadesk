@@ -275,7 +275,7 @@ export function SubscriptionsPage({ onDemoSeeded }: { onDemoSeeded?: () => void 
           }}
         >
           <span>Annual Billing</span>
-          <span style={{ fontSize: '11px', padding: '2px 6px', borderRadius: '10px', background: '#22c55e', color: '#fff' }}>SAVE 20%</span>
+          <span style={{ fontSize: '11px', padding: '2px 6px', borderRadius: '10px', background: '#22c55e', color: '#fff' }}>SAVE ~17% · 2 MONTHS FREE</span>
         </button>
       </div>
 
