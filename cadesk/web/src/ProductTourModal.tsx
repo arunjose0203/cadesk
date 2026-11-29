@@ -21,7 +21,7 @@ export function ProductTourModal({ isOpen, onClose, onStartTrial }: ProductTourM
 
   const tourSteps = [
     {
-      title: 'Workflow 1: Universal Trial Balance Importer',
+      title: 'Moat 1: Universal Trial Balance Importer',
       tag: '60-SECOND INGESTION',
       description: 'Ingest financial data directly from Tally Prime (XML/CSV), Busy, SAP, or copy-paste Excel sheets. Our fuzzy AI automatically maps accounts to Schedule III Division I/II, Form 3CD, and CARO 2020.',
       visual: (
@@ -51,7 +51,7 @@ export function ProductTourModal({ isOpen, onClose, onStartTrial }: ProductTourM
       )
     },
     {
-      title: 'Workflow 2: Forensic Bank Analyzer & Fraud Detection Engine',
+      title: 'Moat 2: Forensic Bank Analyzer & Fraud Detection Engine',
       tag: 'INDIAN BANK STATEMENTS',
       description: 'Ingest PDF, Excel, or CSV bank statements from SBI, HDFC, ICICI, Axis, PNB. The 7-rule statutory forensics engine cross-checks transactions against Trial Balance ledgers to catch fraud instantly.',
       visual: (
@@ -70,7 +70,7 @@ export function ProductTourModal({ isOpen, onClose, onStartTrial }: ProductTourM
       )
     },
     {
-      title: 'Workflow 3: SA 505 Automated External Confirmations Desk',
+      title: 'Moat 3: SA 505 Automated External Confirmations Desk',
       tag: 'THIRD-PARTY CIRCULARIZATION',
       description: 'Send tokenized, secure digital verification links to Debtors, Creditors, and Banks. Third parties click the link on mobile or desktop to confirm balances directly, with alternative procedures logged under SA 505.12.',
       visual: (
@@ -224,7 +224,7 @@ export function ProductTourModal({ isOpen, onClose, onStartTrial }: ProductTourM
                 onClick={() => setStep(prev => Math.min(tourSteps.length - 1, prev + 1))}
                 style={{ padding: '8px 20px', background: 'linear-gradient(135deg, #09152e 0%, #1d4ed8 100%)', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
               >
-                Next Workflow →
+                Next Moat →
               </button>
             ) : (
               <button
