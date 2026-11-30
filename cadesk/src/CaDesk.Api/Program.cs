@@ -5,6 +5,7 @@ using CaDesk.Api.Auth;
 using CaDesk.Api.Configuration;
 using CaDesk.Application.Configuration;
 using CaDesk.Api.Endpoints;
+using CaDesk.Api.Observability;
 using CaDesk.Api.Ops;
 using CaDesk.Api.Tenancy;
 using CaDesk.Api.Users;
@@ -16,6 +17,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.IdentityModel.Tokens;
+using Npgsql;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
 
 if (OpsCli.IsOpsCommand(args))
 {
@@ -35,6 +39,26 @@ if (OpsCli.IsOpsCommand(args))
 var builder = WebApplication.CreateBuilder(args);
 var config = builder.Configuration;
 var isDevOrTest = builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Testing");
+var metricsPort = config.GetValue("Observability:MetricsPort", isDevOrTest ? 0 : 9090);
+
+if (!isDevOrTest && metricsPort > 0)
+{
+    var currentUrls = config[WebHostDefaults.ServerUrlsKey];
+    if (string.IsNullOrWhiteSpace(currentUrls))
+        currentUrls = "http://+:8080";
+    if (!currentUrls.Contains($":{metricsPort}", StringComparison.Ordinal))
+    {
+        var mergedUrls = currentUrls.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Append($"http://+:{metricsPort}")
+            .ToArray();
+        builder.WebHost.UseUrls(mergedUrls);
+    }
+}
+
+if (!string.IsNullOrWhiteSpace(config["Sentry:Dsn"]))
+{
+    builder.WebHost.UseSentry(o => SentryConfig.Configure(o, config, builder.Environment));
+}
 
 // ---- structured logging: JSON formatting in Production / Container environments
 if (builder.Environment.IsProduction() || config.GetValue<string>("Logging:Console:FormatterName") == "json")
@@ -318,6 +342,23 @@ builder.Services.Configure<ForwardedHeadersOptions>(o =>
     }
 });
 
+// ---- observability (Sprint 75.1: OpenTelemetry Prometheus metrics + owner background collector)
+builder.Services.AddSingleton<PlatformMetrics>();
+if (!builder.Environment.IsEnvironment("Testing"))
+    builder.Services.AddHostedService<PlatformMetricsJob>();
+
+builder.Services.AddOpenTelemetry()
+    .ConfigureResource(r => r.AddService(
+        serviceName: "CaDesk.Api",
+        serviceVersion: typeof(Program).Assembly.GetName().Version?.ToString() ?? "1.0.0"))
+    .WithMetrics(m => m
+        .AddAspNetCoreInstrumentation()
+        .AddHttpClientInstrumentation()
+        .AddRuntimeInstrumentation()
+        .AddNpgsqlInstrumentation()
+        .AddMeter(PlatformMetrics.MeterName)
+        .AddPrometheusExporter());
+
 // ---- errors
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
@@ -328,6 +369,26 @@ if (app.Services.GetRequiredService<DatabaseOptions>().MigrateOnStartup)
     await app.Services.GetRequiredService<DbMigrator>().MigrateAsync();
 
 app.UseForwardedHeaders();
+if (metricsPort > 0)
+{
+    app.Use(async (context, next) =>
+    {
+        var isMetricsPath = context.Request.Path == "/metrics" || context.Request.Path == "/api/metrics";
+        if (context.Connection.LocalPort == metricsPort && context.Request.Path != "/metrics")
+        {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            return;
+        }
+        if (context.Connection.LocalPort != metricsPort && isMetricsPath)
+        {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            return;
+        }
+        await next();
+    });
+}
+app.UseOpenTelemetryPrometheusScrapingEndpoint(ctx =>
+    ctx.Request.Path == "/metrics" && SystemEndpoints.ShouldServePrometheusMetrics(ctx, metricsPort));
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseRateLimiter();

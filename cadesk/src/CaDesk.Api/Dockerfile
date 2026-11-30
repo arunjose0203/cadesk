@@ -50,13 +50,14 @@ RUN mkdir -p /keys /documents && \
 # Switch to non-root application user
 USER $APP_UID
 
-# Environment defaults
-ENV ASPNETCORE_URLS=http://+:8080 \
+# Environment defaults (8080 = API behind Caddy; 9090 = internal Prometheus metrics, never publicly routed)
+ENV ASPNETCORE_URLS=http://+:8080;http://+:9090 \
     ASPNETCORE_ENVIRONMENT=Production \
+    Observability__MetricsPort=9090 \
     DOTNET_EnableDiagnostics=0 \
     DOTNET_RUNNING_IN_CONTAINER=true
 
-EXPOSE 8080
+EXPOSE 8080 9090
 
 # Production Healthcheck using built-in liveness endpoint
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \

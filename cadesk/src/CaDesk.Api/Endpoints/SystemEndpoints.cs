@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Text;
+using CaDesk.Api.Observability;
 using CaDesk.Application.Documents;
-using CaDesk.Domain.Subscriptions;
 using CaDesk.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
@@ -12,9 +12,13 @@ namespace CaDesk.Api.Endpoints;
 public static class SystemEndpoints
 {
     private static readonly DateTime StartTimeUtc = DateTime.UtcNow;
+    private static readonly byte[] ProbePayload = Encoding.UTF8.GetBytes("cadesk-readiness-probe");
 
     internal static object UnhealthyCheck(string publicMessage) =>
         new { status = "Unhealthy", message = publicMessage };
+
+    internal static bool ShouldServePrometheusMetrics(HttpContext ctx, int configuredMetricsPort) =>
+        configuredMetricsPort <= 0 || ctx.Connection.LocalPort == configuredMetricsPort;
 
     public static IEndpointRouteBuilder MapSystemEndpoints(this IEndpointRouteBuilder app)
     {
@@ -65,9 +69,10 @@ public static class SystemEndpoints
         app.MapGet("/api/health/live", livenessHandler).AllowAnonymous();
 
         // 4. Kubernetes / Docker Readiness Probe: /health/ready and /api/health/ready
-        // Checks that database is reachable and critical dependencies are operational.
+        // Checks PostgreSQL connectivity, live file store write/read/delete probe, and ClamAV PING/PONG.
         var readinessHandler = async (IServiceProvider sp, CancellationToken ct) =>
         {
+            var probeSw = Stopwatch.StartNew();
             var checks = new Dictionary<string, object>();
             var isReady = true;
 
@@ -85,7 +90,7 @@ public static class SystemEndpoints
                 else
                 {
                     isReady = false;
-                    checks["database"] = new { status = "Unhealthy", message = "Cannot connect to database" };
+                    checks["database"] = UnhealthyCheck("Cannot connect to database");
                 }
             }
             catch (Exception ex)
@@ -96,13 +101,29 @@ public static class SystemEndpoints
                 checks["database"] = UnhealthyCheck("Database connectivity check failed.");
             }
 
-            // Check B: Storage / Document Vault accessibility
+            // Check B: Storage / Document Vault write/read/delete probe
             try
             {
                 var fileStore = sp.GetService<IFileStore>();
-                if (fileStore != null)
+                if (fileStore is null)
                 {
-                    checks["documentStorage"] = new { status = "Healthy", message = "FileStore operational" };
+                    isReady = false;
+                    checks["documentStorage"] = UnhealthyCheck("Document storage is not configured.");
+                }
+                else
+                {
+                    using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                    timeout.CancelAfter(TimeSpan.FromSeconds(5));
+                    var ok = await ProbeFileStoreAsync(fileStore, timeout.Token);
+                    if (ok)
+                    {
+                        checks["documentStorage"] = new { status = "Healthy", message = "FileStore write/read probe ok" };
+                    }
+                    else
+                    {
+                        isReady = false;
+                        checks["documentStorage"] = UnhealthyCheck("Document storage probe returned mismatched data.");
+                    }
                 }
             }
             catch (Exception ex)
@@ -113,13 +134,55 @@ public static class SystemEndpoints
                 checks["documentStorage"] = UnhealthyCheck("Document storage check failed.");
             }
 
+            // Check C: ClamAV daemon PING/PONG (when scanning is enabled)
+            var metrics = sp.GetService<PlatformMetrics>();
+            try
+            {
+                var scanner = sp.GetService<IVirusScanner>();
+                if (scanner is null)
+                {
+                    isReady = false;
+                    metrics?.SetClamAvUp(false);
+                    checks["clamav"] = UnhealthyCheck("Virus scanner is not configured.");
+                }
+                else if (!scanner.Enabled)
+                {
+                    metrics?.SetClamAvUp(true);
+                    checks["clamav"] = new { status = "Healthy", message = "Virus scanning disabled (Mode=None)" };
+                }
+                else
+                {
+                    var ping = await scanner.PingAsync(ct);
+                    if (ping.Outcome == ScanResult.Clean)
+                    {
+                        metrics?.SetClamAvUp(true);
+                        checks["clamav"] = new { status = "Healthy", message = "ClamAV PING/PONG ok" };
+                    }
+                    else
+                    {
+                        isReady = false;
+                        metrics?.SetClamAvUp(false);
+                        checks["clamav"] = UnhealthyCheck("Virus scanner did not respond to PING.");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                isReady = false;
+                metrics?.SetClamAvUp(false);
+                sp.GetService<ILoggerFactory>()?.CreateLogger("CaDesk.Readiness")
+                    .LogError(ex, "ClamAV readiness check failed.");
+                checks["clamav"] = UnhealthyCheck("Virus scanner readiness check failed.");
+            }
+
+            probeSw.Stop();
             var overallStatus = isReady ? "Healthy" : "Unhealthy";
             var result = new
             {
                 status = overallStatus,
                 check = "readiness",
                 timestamp = DateTime.UtcNow,
-                durationMs = Math.Round((DateTime.UtcNow - StartTimeUtc).TotalMilliseconds, 2),
+                durationMs = Math.Round(probeSw.Elapsed.TotalMilliseconds, 2),
                 checks
             };
 
@@ -131,76 +194,28 @@ public static class SystemEndpoints
         app.MapGet("/health/ready", readinessHandler).AllowAnonymous();
         app.MapGet("/api/health/ready", readinessHandler).AllowAnonymous();
 
-        // 5. Prometheus Metrics Endpoint: /metrics and /api/metrics
-        // Outputs standard Prometheus 0.0.4 exposition format for scraping by Prometheus / VictoriaMetrics.
-        var metricsHandler = async (IServiceProvider sp, HttpContext context, CancellationToken ct) =>
-        {
-            var now = DateTime.UtcNow;
-            var uptimeSeconds = (now - StartTimeUtc).TotalSeconds;
-            var process = Process.GetCurrentProcess();
-            var workingSetBytes = process.WorkingSet64;
-            var gcHeapBytes = GC.GetTotalMemory(false);
-            var gen0 = GC.CollectionCount(0);
-            var gen1 = GC.CollectionCount(1);
-            var gen2 = GC.CollectionCount(2);
-
-            var dbConnected = 0;
-
-            try
-            {
-                using var scope = sp.CreateScope();
-                var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-                if (await db.Database.CanConnectAsync(ct))
-                {
-                    dbConnected = 1;
-                }
-            }
-            catch
-            {
-                dbConnected = 0;
-            }
-
-            var sb = new StringBuilder();
-
-            // Uptime
-            sb.AppendLine("# HELP cadesk_uptime_seconds Total uptime of the CaDesk API process in seconds");
-            sb.AppendLine("# TYPE cadesk_uptime_seconds gauge");
-            sb.AppendLine($"cadesk_uptime_seconds {uptimeSeconds:F2}");
-
-            // Process Memory
-            sb.AppendLine("# HELP cadesk_memory_bytes Process working set memory in bytes");
-            sb.AppendLine("# TYPE cadesk_memory_bytes gauge");
-            sb.AppendLine($"cadesk_memory_bytes {workingSetBytes}");
-
-            // GC Heap
-            sb.AppendLine("# HELP cadesk_gc_heap_bytes Managed memory allocated in heap in bytes");
-            sb.AppendLine("# TYPE cadesk_gc_heap_bytes gauge");
-            sb.AppendLine($"cadesk_gc_heap_bytes {gcHeapBytes}");
-
-            // Garbage Collections
-            sb.AppendLine("# HELP cadesk_gc_collections_total Total garbage collection cycles by generation");
-            sb.AppendLine("# TYPE cadesk_gc_collections_total counter");
-            sb.AppendLine($"cadesk_gc_collections_total{{generation=\"0\"}} {gen0}");
-            sb.AppendLine($"cadesk_gc_collections_total{{generation=\"1\"}} {gen1}");
-            sb.AppendLine($"cadesk_gc_collections_total{{generation=\"2\"}} {gen2}");
-
-            // Active Threads
-            sb.AppendLine("# HELP cadesk_process_threads Current thread count");
-            sb.AppendLine("# TYPE cadesk_process_threads gauge");
-            sb.AppendLine($"cadesk_process_threads {process.Threads.Count}");
-
-            // Database status
-            sb.AppendLine("# HELP cadesk_database_up Indicates if the primary database is reachable (1 for up, 0 for down)");
-            sb.AppendLine("# TYPE cadesk_database_up gauge");
-            sb.AppendLine($"cadesk_database_up {dbConnected}");
-
-            context.Response.ContentType = "text/plain; version=0.0.4; charset=utf-8";
-            await context.Response.WriteAsync(sb.ToString(), ct);
-        };
-
-        app.MapGet("/metrics", metricsHandler).AllowAnonymous();
-        app.MapGet("/api/metrics", metricsHandler).AllowAnonymous();
-
         return app;
+    }
+
+    internal static async Task<bool> ProbeFileStoreAsync(IFileStore store, CancellationToken ct)
+    {
+        var probeKey = $"00000000000000000000000000000000/1970/01/{Guid.NewGuid():N}";
+        try
+        {
+            await using var writeStream = new MemoryStream(ProbePayload, writable: false);
+            await store.SaveAsync(probeKey, writeStream, ct);
+
+            await using var readStream = await store.OpenAsync(probeKey, ct);
+            if (readStream is null) return false;
+
+            using var ms = new MemoryStream();
+            await readStream.CopyToAsync(ms, ct);
+            return ms.ToArray().AsSpan().SequenceEqual(ProbePayload);
+        }
+        finally
+        {
+            try { await store.DeleteAsync(probeKey, CancellationToken.None); }
+            catch { /* best-effort probe cleanup */ }
+        }
     }
 }

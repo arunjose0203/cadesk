@@ -1,0 +1,13 @@
+route:
+  receiver: phone-webhook
+  group_by: ["alertname", "severity"]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+
+receivers:
+  # Point ALERT_WEBHOOK_URL at your phone alerting gateway (Pushover, Telegram bot, PagerDuty, ntfy, or Slack)
+  - name: phone-webhook
+    webhook_configs:
+      - url: "${ALERT_WEBHOOK_URL:-http://localhost:9999/alert-placeholder}"
+        send_resolved: true

@@ -172,4 +172,41 @@ public sealed class PlatformDb(DatabaseOptions options)
         await tx.CommitAsync(ct);
         return (true, deleted > 0);
     }
+
+    /// <summary>
+    /// Aggregate platform health/capacity counts computed as the owner role on a background timer (Sprint 75.1),
+    /// never on every Prometheus scrape. Contains zero tenant PII.
+    /// </summary>
+    public async Task<PlatformMetricsSnapshot> CollectMetricsAsync(CancellationToken ct = default)
+    {
+        await using var conn = new NpgsqlConnection(options.OwnerConnectionString);
+        await conn.OpenAsync(ct);
+
+        await using var cmd = new NpgsqlCommand("""
+            select
+              (select count(*)::bigint from firms where status in ('trial', 'active')) as active_firms,
+              (select count(*)::bigint from clients where deleted_at is null) as active_clients,
+              (select coalesce(extract(epoch from (now() - min(scheduled_at))), 0)::double precision
+                 from notifications
+                where status = 'queued' and scheduled_at <= now()) as outbox_oldest_age_seconds,
+              (select count(*)::bigint from pg_stat_activity where datname = current_database()) as db_active_connections,
+              (select current_setting('max_connections')::bigint) as db_max_connections
+            """, conn);
+
+        await using var reader = await cmd.ExecuteReaderAsync(ct);
+        await reader.ReadAsync(ct);
+        return new PlatformMetricsSnapshot(
+            ActiveFirms: reader.GetInt64(0),
+            ActiveClients: reader.GetInt64(1),
+            OutboxOldestAgeSeconds: Math.Max(0, reader.GetDouble(2)),
+            DbActiveConnections: reader.GetInt64(3),
+            DbMaxConnections: Math.Max(1, reader.GetInt64(4)));
+    }
 }
+
+public sealed record PlatformMetricsSnapshot(
+    long ActiveFirms,
+    long ActiveClients,
+    double OutboxOldestAgeSeconds,
+    long DbActiveConnections,
+    long DbMaxConnections);

@@ -1,0 +1,19 @@
+# ==============================================================================
+# CaDesk Prebuilt GHCR Image Override (Sprint 75.5)
+# Pulls immutable SHA-tagged images pushed by .github/workflows/release.yml.
+# Usage:
+#   CADESK_IMAGE_TAG=<commit-sha> docker compose -f docker-compose.prod.yml -f docker-compose.images.yml up -d
+# ==============================================================================
+
+services:
+  api:
+    image: ${CADESK_REGISTRY:-ghcr.io/arunjose0203}/cadesk-api:${CADESK_IMAGE_TAG:?Set CADESK_IMAGE_TAG}
+    pull_policy: always
+
+  web:
+    image: ${CADESK_REGISTRY:-ghcr.io/arunjose0203}/cadesk-web:${CADESK_IMAGE_TAG:?Set CADESK_IMAGE_TAG}
+    pull_policy: always
+
+  backup:
+    image: ${CADESK_REGISTRY:-ghcr.io/arunjose0203}/cadesk-backup:${CADESK_IMAGE_TAG:?Set CADESK_IMAGE_TAG}
+    pull_policy: always

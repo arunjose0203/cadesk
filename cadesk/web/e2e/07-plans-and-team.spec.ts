@@ -15,9 +15,15 @@ test('a Starter firm sees Growth desks locked', async ({ page }) => {
 test('the Starter plan allows three users, open invitations included', async ({ page }) => {
   await signUpFirm(page)
   await openDesk(page, 'users')
+  const createBtn = page.getByRole('button', { name: 'Create invite' })
+  await expect(createBtn).toBeEnabled()
   const invite = async (email: string) => {
     await page.getByPlaceholder('Email').fill(email)
-    await page.getByRole('button', { name: 'Create invite' }).click()
+    await Promise.all([
+      page.waitForResponse(r => r.url().includes('/api/invitations') && r.request().method() === 'POST'),
+      createBtn.click(),
+    ])
+    await expect(createBtn).toBeEnabled()
   }
   await invite(`a-${uniq()}@example.test`)
   await invite(`b-${uniq()}@example.test`)

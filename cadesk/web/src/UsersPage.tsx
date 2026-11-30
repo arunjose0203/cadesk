@@ -103,7 +103,7 @@ export default function UsersPage({ can, me }: Props) {
             <select disabled={busy} value={invite.roleId} onChange={e => setInvite({ ...invite, roleId: e.target.value })}>
               {roles.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
             </select>
-            <button disabled={busy} onClick={sendInvite}>{busy ? 'Creating…' : 'Create invite'}</button>
+            <button disabled={busy || !invite.roleId} onClick={sendInvite}>{busy ? 'Creating…' : 'Create invite'}</button>
           </div>
           {link && (
             <p className="small">

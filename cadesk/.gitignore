@@ -17,3 +17,6 @@ playwright-report/
 blob-report/
 # load test output
 deploy/load/summary.json
+# deploy state
+.deploy-state
+.deploy-history

@@ -11,7 +11,7 @@ import { buildNav, findDesk, TODAY_ICON, type NavItem, type Page } from './shell
 import { getPlanDesks, lockedPlan, PLAN_NAMES, type PlanDesks } from './shell/plan'
 import { PlanLocked } from './shell/PlanLocked'
 import { LegalGate } from './legal/LegalGate'
-import { startMonitoring } from './shell/monitor'
+import { setTelemetryFirm, startMonitoring } from './shell/monitor'
 import { ReportProblem } from './shell/ReportProblem'
 import { CommandPalette } from './shell/CommandPalette'
 import { TodayPage } from './shell/TodayPage'
@@ -195,11 +195,14 @@ function Workspace() {
 
   useEffect(() => {
     if (user) {
+      setTelemetryFirm(user.firmId)
       featuresApi.getFeatures()
         .then(res => setFeatures(res))
         .catch(() => setFeatures({}))
       getPlanDesks().then(setPlan).catch(() => setPlan(null))
       startMonitoring()
+    } else {
+      setTelemetryFirm(null)
     }
   }, [user])
 

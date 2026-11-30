@@ -67,6 +67,30 @@ public sealed class ClamAvScanner(ScanOptions options, ILogger<ClamAvScanner> lo
         }
     }
 
+    public async Task<ScanResult> PingAsync(CancellationToken ct)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(TimeSpan.FromSeconds(Math.Clamp(options.TimeoutSeconds, 1, 5)));
+        try
+        {
+            using var tcp = new TcpClient();
+            await tcp.ConnectAsync(options.Host, options.Port, timeout.Token);
+            await using var net = tcp.GetStream();
+            await net.WriteAsync("zPING\0"u8.ToArray(), timeout.Token);
+            await net.FlushAsync(timeout.Token);
+
+            var reply = (await ReadReplyAsync(net, timeout.Token)).Trim('\0', ' ', '\n', '\r');
+            return string.Equals(reply, "PONG", StringComparison.OrdinalIgnoreCase)
+                ? ScanResult.Ok()
+                : ScanResult.Failed("Virus scanner ping did not return PONG.");
+        }
+        catch (Exception ex) when (ex is SocketException or IOException or OperationCanceledException && !ct.IsCancellationRequested)
+        {
+            log.LogWarning("Virus scanner ping to {Host}:{Port} failed: {Message}", options.Host, options.Port, ex.Message);
+            return ScanResult.Failed("Virus scanner unreachable.");
+        }
+    }
+
     /// <summary>"stream: OK", "stream: Win.Test.EICAR_HDB-1 FOUND", "INSTREAM size limit exceeded. ERROR".</summary>
     internal static ScanResult Parse(string reply)
     {
@@ -102,4 +126,5 @@ public sealed class NoVirusScanner : IVirusScanner
 {
     public bool Enabled => false;
     public Task<ScanResult> ScanAsync(Stream content, CancellationToken ct) => Task.FromResult(ScanResult.Failed("Scanning is off."));
+    public Task<ScanResult> PingAsync(CancellationToken ct) => Task.FromResult(ScanResult.Ok());
 }

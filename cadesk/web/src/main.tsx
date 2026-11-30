@@ -3,6 +3,9 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 import PortalUpload from './PortalUpload.tsx'
+import { initSentry } from './shell/monitor'
+
+initSentry()
 
 // /upload/<token>: a client sending files with an upload link (no sign-in)
 const upload = location.pathname.match(/^\/upload\/([^/]+)$/)

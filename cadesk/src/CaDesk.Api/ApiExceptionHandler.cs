@@ -1,8 +1,10 @@
 using CaDesk.Api.Auth;
+using CaDesk.Api.Observability;
 using CaDesk.Application.Abstractions;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Sentry;
 
 namespace CaDesk.Api;
 
@@ -44,9 +46,22 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> log, IHostE
 
         if (result is null)
         {
-            // a reference the user can quote; the same id is in the log line
+            // a reference the user can quote; the same id is in the log line and Sentry/GlitchTip tag
             var errorId = ErrorReference(ctx);
-            log.LogError(ex, "Unhandled {Exception} on {Method} {Path} [error {ErrorId}]", ex.GetType().Name, ctx.Request.Method, ctx.Request.Path, errorId);
+            var firmId = ctx.User.FindFirst(AppClaims.FirmId)?.Value ?? "anonymous";
+            log.LogError(ex, "Unhandled {Exception} on {Method} {Path} [error {ErrorId}] [firm {FirmId}]",
+                ex.GetType().Name, ctx.Request.Method, ctx.Request.Path, errorId, firmId);
+
+            if (SentrySdk.IsEnabled)
+            {
+                SentrySdk.CaptureException(ex, scope =>
+                {
+                    scope.SetTag("error_id", errorId);
+                    scope.SetTag("firm_id", firmId);
+                    scope.SetExtra("scrubbed_path", PiiScrubber.Scrub(ctx.Request.Path.Value));
+                });
+            }
+
             result = Results.Problem(statusCode: StatusCodes.Status500InternalServerError,
                 title: "Something went wrong", detail: showDetail ? ex.ToString() : null,
                 extensions: new Dictionary<string, object?> { ["errorId"] = errorId });

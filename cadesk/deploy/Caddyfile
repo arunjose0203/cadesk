@@ -37,6 +37,12 @@
 		respond 404
 	}
 
+	# Never serve hidden source maps publicly (uploaded at build time to Sentry / GlitchTip)
+	@sourcemaps path *.map
+	handle @sourcemaps {
+		respond 404
+	}
+
 	# --------------------------------------------------------------------------
 	# API Gateway Routing
 	# --------------------------------------------------------------------------

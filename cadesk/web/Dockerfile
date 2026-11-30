@@ -13,9 +13,25 @@ WORKDIR /web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --prefer-offline --no-audit
 
-# Copy application source code and compile production bundle
+# Copy application source code and compile production bundle (hidden sourcemaps optionally uploaded, never shipped)
+ARG BUILD_ID=dev
+ARG VITE_SENTRY_DSN=
+ARG VITE_SENTRY_ENVIRONMENT=production
+ARG SENTRY_URL=
+ARG SENTRY_ORG=
+ARG SENTRY_PROJECT=
+ENV BUILD_ID=${BUILD_ID} \
+    VITE_BUILD_ID=${BUILD_ID} \
+    VITE_SENTRY_DSN=${VITE_SENTRY_DSN} \
+    VITE_SENTRY_ENVIRONMENT=${VITE_SENTRY_ENVIRONMENT} \
+    SENTRY_URL=${SENTRY_URL} \
+    SENTRY_ORG=${SENTRY_ORG} \
+    SENTRY_PROJECT=${SENTRY_PROJECT}
 COPY web/ ./
-RUN npm run build
+RUN --mount=type=secret,id=sentry_auth_token,required=false \
+    if [ -f /run/secrets/sentry_auth_token ]; then export SENTRY_AUTH_TOKEN="$(cat /run/secrets/sentry_auth_token)"; fi && \
+    npm run build && \
+    find /web/dist -name '*.map' -delete
 
 # ------------------------------------------------------------------------------
 # Stage 2: Serve with Hardened Caddy 2 Reverse Proxy & Web Server

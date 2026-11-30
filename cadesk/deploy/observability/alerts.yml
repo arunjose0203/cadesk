@@ -1,0 +1,107 @@
+groups:
+  - name: cadesk-production-alerts
+    rules:
+      # 1. 5xx error rate above 1% for 5 minutes
+      - alert: CaDeskHigh5xxRate
+        expr: |
+          (
+            sum(rate(http_server_request_duration_seconds_count{http_response_status_code=~"5.."}[5m]))
+            /
+            clamp_min(sum(rate(http_server_request_duration_seconds_count[5m])), 0.001)
+          ) > 0.01
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "CaDesk API 5xx error rate above 1%"
+          description: "More than 1% of API requests returned 5xx over the last 5 minutes."
+
+      # 2. p95 request latency above 1.5s
+      - alert: CaDeskHighLatencyP95
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum(rate(http_server_request_duration_seconds_bucket[5m])) by (le)
+          ) > 1.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "CaDesk API p95 latency above 1.5s"
+          description: "API p95 duration has exceeded 1.5 seconds for 5 minutes."
+
+      # 3. /health/ready down (database, file store, or ClamAV failed)
+      - alert: CaDeskReadinessDown
+        expr: probe_success{job="blackbox-ready"} == 0 or up{job="cadesk-api"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "CaDesk /health/ready probe is down"
+          description: "The readiness check or API scrape target has been failing for 2 minutes."
+
+      # 4. Backup heartbeat missed (also backed by external dead-man ping HEALTHCHECK_BACKUP_URL)
+      - alert: CaDeskMetricsCollectorStalled
+        expr: (time() - cadesk_metrics_last_collected_timestamp_seconds) > 300
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "CaDesk background platform metrics job stalled"
+          description: "Platform metrics have not updated in over 5 minutes; check API logs and DB connectivity."
+
+      # 5. Host disk usage above 80%
+      - alert: CaDeskDiskSpaceLow
+        expr: |
+          (
+            1 - (
+              node_filesystem_avail_bytes{mountpoint="/",fstype!~"tmpfs|overlay"}
+              / node_filesystem_size_bytes{mountpoint="/",fstype!~"tmpfs|overlay"}
+            )
+          ) > 0.80
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Disk usage above 80% on {{ $labels.instance }}"
+          description: "Root filesystem is more than 80% full."
+
+      # 6. TLS certificate expires in under 14 days
+      - alert: CaDeskTlsCertExpiringSoon
+        expr: (probe_ssl_earliest_cert_expiry{job="blackbox-ready"} - time()) < 14 * 86400
+        for: 1h
+        labels:
+          severity: critical
+        annotations:
+          summary: "TLS certificate expires within 14 days"
+          description: "Check Caddy ACME renewal logs immediately."
+
+      # 7. ClamAV daemon down
+      - alert: CaDeskClamAvDown
+        expr: cadesk_clamav_up == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "ClamAV virus scanner is down"
+          description: "ClamAV PING check is failing; document uploads will stay queued until resolved."
+
+      # 8. Notification outbox older than 30 minutes
+      - alert: CaDeskNotificationOutboxLag
+        expr: cadesk_notification_outbox_oldest_age_seconds > 1800
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Notification outbox backlog older than 30 minutes"
+          description: "Queued reminders have waited more than 30 minutes; check NotificationJob and SMTP/WhatsApp credentials."
+
+      # 9. PostgreSQL connections above 80% of max_connections
+      - alert: CaDeskDbConnectionsHigh
+        expr: (cadesk_db_connections_active / clamp_min(cadesk_db_connections_max, 1)) > 0.80
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "PostgreSQL connections above 80%"
+          description: "Active DB connections exceed 80% of max_connections."

@@ -37,6 +37,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         Environment.SetEnvironmentVariable("ConnectionStrings__Owner", OwnerCs);
         Environment.SetEnvironmentVariable("Jwt__SigningKey", "test-only-signing-key-32-chars-minimum-0123456789");
         Environment.SetEnvironmentVariable("RateLimits__AuthPerMinute", "100000");
+        Environment.SetEnvironmentVariable("Observability__MetricsPort", "0");
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -45,6 +46,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("ConnectionStrings:App", AppCs);
         builder.UseSetting("ConnectionStrings:Owner", OwnerCs);
         builder.UseSetting("Jwt:SigningKey", "test-only-signing-key-32-chars-minimum-0123456789");
+        builder.UseSetting("Observability:MetricsPort", "0");
         builder.ConfigureTestServices(s =>
         {
             s.AddSingleton<TimeProvider>(Clock);
@@ -141,6 +143,11 @@ public sealed class TestVirusScanner : CaDesk.Application.Documents.IVirusScanne
             ? CaDesk.Application.Documents.ScanResult.Found("Eicar-Test-Signature")
             : CaDesk.Application.Documents.ScanResult.Ok();
     }
+
+    public Task<CaDesk.Application.Documents.ScanResult> PingAsync(CancellationToken ct) =>
+        Task.FromResult(Down
+            ? CaDesk.Application.Documents.ScanResult.Failed("Test scanner is down.")
+            : CaDesk.Application.Documents.ScanResult.Ok());
 }
 
 public sealed record SignedUp(Guid FirmId, Guid UserId, string Email, string AccessToken, string RefreshToken);

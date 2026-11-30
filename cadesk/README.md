@@ -167,7 +167,15 @@ Change the role passwords in `deploy/db-init.sql` before the first start on a se
 ## Adding a migration
 
 Add the next file in `src/CaDesk.Infrastructure/Persistence/Migrations/`, e.g. `0002_users.sql`.
-Files run once each, in name order, as `cadesk_owner`. For every new firm-owned table:
+Files run once each, in name order, as `cadesk_owner`.
+
+**Zero-downtime & rollback rule (`Sprint 75.5` — expand, migrate, contract):**
+Every release's migrations must remain backwards-compatible with the **previous** release's running code so an instant rollback (`./deploy/deploy.sh --rollback`) never breaks queries:
+1. **Expand:** add new nullable columns, new tables, or new indexes without dropping or renaming columns that old code still reads/writes.
+2. **Migrate:** backfill data and deploy code that handles both old and new shapes.
+3. **Contract:** drop superseded columns, constraints, or tables only in a *subsequent* release after the old code is completely gone.
+
+For every new firm-owned table:
 
 ```sql
 alter table <t> enable row level security;

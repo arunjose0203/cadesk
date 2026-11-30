@@ -28,6 +28,8 @@ public interface IVirusScanner
 {
     bool Enabled { get; }
     Task<ScanResult> ScanAsync(Stream content, CancellationToken ct);
+    /// <summary>Lightweight readiness probe (e.g. ClamAV PING) without scanning a file.</summary>
+    Task<ScanResult> PingAsync(CancellationToken ct);
 }
 
 /// <summary>Records sensitive actions that aren't data changes (downloads), in the audit log.</summary>

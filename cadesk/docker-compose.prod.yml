@@ -138,6 +138,9 @@ services:
       Notifications__WhatsApp__Mode: ${WHATSAPP_MODE:-Log}
       Notifications__WhatsApp__VerifyToken: ${WHATSAPP_VERIFY_TOKEN:-}
       RateLimits__AuthPerMinute: ${RATE_LIMIT_AUTH_PER_MINUTE:-20}
+      Observability__MetricsPort: ${METRICS_PORT:-9090}
+      Sentry__Dsn: ${SENTRY_DSN:-}
+      Sentry__TracesSampleRate: ${SENTRY_TRACES_SAMPLE_RATE:-0.1}
       ForwardedHeaders__KnownNetworks__0: 172.16.0.0/12
       ForwardedHeaders__KnownNetworks__1: 10.0.0.0/8
     volumes:
