@@ -1,0 +1,63 @@
+# Render Free Tier Blueprint (0-cost Docker Web Service; bring your own Neon/Supabase DB + free SMTP)
+# Render free PostgreSQL expires after 30 days, so DB connection strings are intentionally externalized
+# (`sync: false`) to connect to lifetime-free Neon or Supabase.
+
+services:
+  - type: web
+    name: cadesk
+    runtime: docker
+    plan: free
+    dockerfilePath: ./cadesk/deploy/free/Dockerfile
+    dockerContext: ./cadesk
+    healthCheckPath: /health/ready
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: DataProtection__Storage
+        value: Postgres
+      - key: ForwardedHeaders__TrustProxyHeaders
+        value: "true"
+      - key: Observability__MetricsPort
+        value: "0"
+      - key: Observability__ExposeMetrics
+        value: "false"
+      - key: Database__MigrateOnStartup
+        value: "true"
+      - key: Jwt__SigningKey
+        generateValue: true
+      - key: ConnectionStrings__Owner
+        sync: false
+      - key: ConnectionStrings__App
+        sync: false
+      - key: Documents__Storage
+        value: S3
+      - key: Documents__S3__Endpoint
+        sync: false
+      - key: Documents__S3__Region
+        value: auto
+      - key: Documents__S3__Bucket
+        sync: false
+      - key: Documents__S3__AccessKey
+        sync: false
+      - key: Documents__S3__SecretKey
+        sync: false
+      - key: Documents__S3__Prefix
+        value: documents
+      - key: Documents__Scan__Mode
+        value: None
+      - key: Notifications__Email__Mode
+        value: Smtp
+      - key: Notifications__Email__Host
+        sync: false
+      - key: Notifications__Email__Port
+        value: "587"
+      - key: Notifications__Email__EnableSsl
+        value: "true"
+      - key: Notifications__Email__User
+        sync: false
+      - key: Notifications__Email__Password
+        sync: false
+      - key: Notifications__Email__FromAddress
+        sync: false
+      - key: Notifications__WhatsApp__Mode
+        value: Log

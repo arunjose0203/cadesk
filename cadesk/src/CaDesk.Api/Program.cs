@@ -15,6 +15,7 @@ using CaDesk.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.IdentityModel.Tokens;
 using Npgsql;
@@ -40,6 +41,7 @@ var builder = WebApplication.CreateBuilder(args);
 var config = builder.Configuration;
 var isDevOrTest = builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Testing");
 var metricsPort = config.GetValue("Observability:MetricsPort", isDevOrTest ? 0 : 9090);
+var exposeMetrics = config.GetValue("Observability:ExposeMetrics", isDevOrTest || metricsPort > 0);
 
 if (!isDevOrTest && metricsPort > 0)
 {
@@ -266,13 +268,27 @@ if (!builder.Environment.IsEnvironment("Testing"))
 }
 builder.Services.AddHostedService<CaDesk.Api.Audit.AuditPartitionJob>(); // keeps next months' audit partitions ready
 
-// ---- keys that protect MFA secrets: must survive restarts (mount this folder as a volume)
+// ---- keys that protect MFA & SecretStore secrets: persist in FileSystem (/keys volume) or PostgreSQL (stateless PaaS)
+var dpStorage = config["DataProtection:Storage"] ?? string.Empty;
 var dp = builder.Services.AddDataProtection().SetApplicationName("CaDesk");
-if (config["DataProtection:KeysPath"] is { Length: > 0 } keysPath)
+if (dpStorage.Equals("Postgres", StringComparison.OrdinalIgnoreCase))
+{
+    dp.Services.Configure<KeyManagementOptions>(o =>
+        o.XmlRepository = new PostgresDataProtectionKeyRepository(new DatabaseOptions
+        {
+            AppConnectionString = appConnectionString,
+            OwnerConnectionString = ownerConnectionString,
+        }));
+}
+else if (config["DataProtection:KeysPath"] is { Length: > 0 } keysPath)
+{
     dp.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+}
 else if (!builder.Environment.IsDevelopment() && !builder.Environment.IsEnvironment("Testing"))
+{
     throw new InvalidOperationException(
-        "DataProtection:KeysPath must be set outside Development, or MFA secrets become unreadable after a restart.");
+        "Set DataProtection:KeysPath (mounted volume) or DataProtection:Storage=Postgres outside Development, or MFA secrets become unreadable after a restart.");
+}
 
 // ---- authentication (JWT) + authorization
 var jwt = config.GetSection("Jwt").Get<JwtOptions>() ?? new JwtOptions();
@@ -325,12 +341,20 @@ builder.Services.AddRateLimiter(o =>
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(10) }));
 });
 
-// ---- behind Caddy: trust X-Forwarded-For / -Proto ONLY from the proxy networks listed in config
-// (e.g. the Docker network 172.16.0.0/12). Anyone else's X-Forwarded-For is ignored.
+// ---- behind Caddy or managed PaaS proxy: trust X-Forwarded-For / -Proto from known networks (or edge proxy when TrustProxyHeaders=true)
 var proxyNetworks = config.GetSection("ForwardedHeaders:KnownNetworks").Get<string[]>() ?? [];
+var trustProxyHeaders = config.GetValue("ForwardedHeaders:TrustProxyHeaders", false);
 builder.Services.Configure<ForwardedHeadersOptions>(o =>
 {
     o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    if (trustProxyHeaders)
+    {
+#pragma warning disable ASPDEPR005
+        o.KnownNetworks.Clear();
+#pragma warning restore ASPDEPR005
+        o.KnownProxies.Clear();
+        o.ForwardLimit = 2;
+    }
     foreach (var cidr in proxyNetworks)
     {
         var parts = cidr.Split('/');
@@ -369,7 +393,22 @@ if (app.Services.GetRequiredService<DatabaseOptions>().MigrateOnStartup)
     await app.Services.GetRequiredService<DbMigrator>().MigrateAsync();
 
 app.UseForwardedHeaders();
-if (metricsPort > 0)
+var wwwrootPath = Path.Combine(app.Environment.ContentRootPath, "wwwroot");
+var hasWwwroot = Directory.Exists(wwwrootPath);
+
+if (!exposeMetrics)
+{
+    app.Use(async (context, next) =>
+    {
+        if (context.Request.Path == "/metrics" || context.Request.Path == "/api/metrics")
+        {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            return;
+        }
+        await next();
+    });
+}
+else if (metricsPort > 0)
 {
     app.Use(async (context, next) =>
     {
@@ -387,26 +426,76 @@ if (metricsPort > 0)
         await next();
     });
 }
-app.UseOpenTelemetryPrometheusScrapingEndpoint(ctx =>
-    ctx.Request.Path == "/metrics" && SystemEndpoints.ShouldServePrometheusMetrics(ctx, metricsPort));
+if (exposeMetrics)
+{
+    app.UseOpenTelemetryPrometheusScrapingEndpoint(ctx =>
+        ctx.Request.Path == "/metrics" && SystemEndpoints.ShouldServePrometheusMetrics(ctx, metricsPort));
+}
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+if (hasWwwroot)
+{
+    app.Use(async (context, next) =>
+    {
+        if (context.Request.Path.Value?.EndsWith(".map", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            return;
+        }
+        await next();
+    });
+    app.UseDefaultFiles();
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        OnPrepareResponse = ctx =>
+        {
+            var path = ctx.Context.Request.Path.Value ?? string.Empty;
+            if (path.StartsWith("/assets/", StringComparison.OrdinalIgnoreCase))
+            {
+                ctx.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+            }
+            else if (path.EndsWith("index.html", StringComparison.OrdinalIgnoreCase) ||
+                     path.EndsWith("/sw.js", StringComparison.OrdinalIgnoreCase))
+            {
+                ctx.Context.Response.Headers.CacheControl = "no-cache, no-store, must-revalidate";
+            }
+        }
+    });
+}
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseMiddleware<TenantMiddleware>(); // after authentication, before authorization
 app.UseMiddleware<MfaSetupGate>();
 app.UseAuthorization();
 
-// ---- Sprint 73.3: enforce sandbox CSP on any API text/html response so rendered HTML cannot run scripts
+// ---- Sprint 73.3: enforce sandbox CSP on API text/html responses; SPA security headers when serving wwwroot
 app.Use(async (context, next) =>
 {
     context.Response.OnStarting(() =>
     {
         var ct = context.Response.ContentType;
+        var isApi = context.Request.Path.StartsWithSegments("/api");
         if (!string.IsNullOrEmpty(ct) && ct.StartsWith("text/html", StringComparison.OrdinalIgnoreCase))
         {
-            if (!context.Response.Headers.ContainsKey("Content-Security-Policy"))
-                context.Response.Headers.ContentSecurityPolicy = "default-src 'none'; sandbox";
+            if (isApi)
+            {
+                if (!context.Response.Headers.ContainsKey("Content-Security-Policy"))
+                    context.Response.Headers.ContentSecurityPolicy = "default-src 'none'; sandbox";
+            }
+            else if (hasWwwroot)
+            {
+                if (!context.Response.Headers.ContainsKey("Content-Security-Policy"))
+                    context.Response.Headers.ContentSecurityPolicy =
+                        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https:;";
+                if (!context.Response.Headers.ContainsKey("Cache-Control"))
+                    context.Response.Headers.CacheControl = "no-cache, no-store, must-revalidate";
+                if (!context.Response.Headers.ContainsKey("X-Frame-Options"))
+                    context.Response.Headers["X-Frame-Options"] = "DENY";
+                if (!context.Response.Headers.ContainsKey("Referrer-Policy"))
+                    context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+                if (!context.Response.Headers.ContainsKey("Permissions-Policy"))
+                    context.Response.Headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()";
+            }
             if (!context.Response.Headers.ContainsKey("X-Content-Type-Options"))
                 context.Response.Headers["X-Content-Type-Options"] = "nosniff";
         }
@@ -506,6 +595,12 @@ if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
     app.MapGet("/dev/emails", (string? to, DevEmailMailbox? mailbox) =>
         mailbox is null ? Results.Ok(Array.Empty<DevEmailMessage>()) : Results.Ok(mailbox.ForRecipient(to)))
         .AllowAnonymous();
+}
+
+if (hasWwwroot)
+{
+    app.Map("/api/{**rest}", () => Results.NotFound()).AllowAnonymous();
+    app.MapFallbackToFile("index.html").AllowAnonymous();
 }
 
 app.Run();
