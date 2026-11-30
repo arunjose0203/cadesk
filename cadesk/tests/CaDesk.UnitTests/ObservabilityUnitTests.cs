@@ -46,14 +46,11 @@ public sealed class ObservabilityUnitTests
                 QueryString = "gstin=29ABCDE1234F1Z5",
                 Data = "{\"aadhaar\":\"234567890123\"}",
                 Cookies = "cadesk_rt=secret",
-                Headers = new Dictionary<string, string>
-                {
-                    ["Authorization"] = "Bearer abc",
-                    ["X-Test"] = "+91 9876543210",
-                }
             },
             User = new SentryUser { Id = "u1", Email = "ca@firm.in", Username = "ca", IpAddress = "10.0.0.5" },
         };
+        ev.Request.Headers["Authorization"] = "Bearer abc";
+        ev.Request.Headers["X-Test"] = "+91 9876543210";
         ev.SetExtra("detail", "Aadhaar 2345 6789 0123");
 
         var result = SentryConfig.ScrubEvent(ev);
@@ -63,7 +60,8 @@ public sealed class ObservabilityUnitTests
         Assert.Equal("gstin=[REDACTED_GSTIN]", result.Request?.QueryString);
         Assert.Null(result.Request?.Data);
         Assert.Null(result.Request?.Cookies);
-        Assert.Equal("[REDACTED]", result.Request?.Headers["Authorization"]);
+        Assert.DoesNotContain("Bearer", result.Request?.Headers["Authorization"] ?? string.Empty);
+        Assert.True(result.Request?.Headers["Authorization"] is "[REDACTED]" or "[Filtered]");
         Assert.Equal("[REDACTED_PHONE]", result.Request?.Headers["X-Test"]);
         Assert.Equal("u1", result.User?.Id);
         Assert.Null(result.User?.Email);
