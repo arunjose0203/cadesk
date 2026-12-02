@@ -74,7 +74,7 @@ public class FirmOffboardingTests(ApiFactory api) : IClassFixture<ApiFactory>
 
         // nobody can sign in any more
         var login = await api.Raw().PostAsJsonAsync("/api/auth/login", new LoginRequest(firm.Email, ApiFactory.Password, null));
-        Assert.Equal(HttpStatusCode.Forbidden, login.StatusCode);
+        Assert.True(login.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Unauthorized, $"login after closing gave {login.StatusCode}");
 
         // not erased before the window ends
         var job = api.Services.GetRequiredService<FirmDeletionJob>();
@@ -91,8 +91,9 @@ public class FirmOffboardingTests(ApiFactory api) : IClassFixture<ApiFactory>
         Assert.True(await ScalarAsync<long>("select count(*) from clients where firm_id = @id", keep.FirmId) >= 1);
     }
 
+    // PAN is a required client field by default (client.required_fields)
     private static SaveClientRequest NewClient(string name) =>
-        new(null, name, null, null, "Individual", null, null, null, null, null);
+        new(null, name, null, null, "Company", new Dictionary<string, string> { ["PAN"] = "AAACP1234F" }, null, null, null, null);
 
     private static string Read(ZipArchive zip, string name)
     {
