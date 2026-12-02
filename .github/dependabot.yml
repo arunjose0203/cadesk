@@ -1,0 +1,31 @@
+# Sprint 76.6: weekly dependency updates. Security updates are raised as soon as an advisory is published.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /cadesk
+    schedule: { interval: weekly, day: monday, time: "04:30", timezone: Asia/Kolkata }
+    open-pull-requests-limit: 5
+    groups:
+      microsoft:
+        patterns: ["Microsoft.*", "System.*"]
+      opentelemetry:
+        patterns: ["OpenTelemetry*", "Npgsql.OpenTelemetry"]
+  - package-ecosystem: npm
+    directory: /cadesk/web
+    schedule: { interval: weekly, day: monday, time: "04:30", timezone: Asia/Kolkata }
+    open-pull-requests-limit: 5
+    groups:
+      dev-tools:
+        dependency-type: development
+  - package-ecosystem: docker
+    directory: /cadesk/src/CaDesk.Api
+    schedule: { interval: weekly }
+  - package-ecosystem: docker
+    directory: /cadesk/web
+    schedule: { interval: weekly }
+  - package-ecosystem: docker
+    directory: /cadesk/deploy/backup
+    schedule: { interval: weekly }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }

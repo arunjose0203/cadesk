@@ -68,11 +68,33 @@ jobs:
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ${{ env.REGISTRY }}/${{ steps.meta.outputs.owner }}/cadesk-${{ matrix.service }}:${{ github.sha }}
-          format: table
-          exit-code: '1'
+          format: json
+          output: trivy-${{ matrix.service }}.json
+          exit-code: '0'
           ignore-unfixed: true
           vuln-type: os,library
           severity: CRITICAL,HIGH
+
+      # One annotation + summary row per finding, so the CVE, package and fixed version are visible on the run page
+      # (job logs need admin rights); then fail the job if anything fixable is HIGH or CRITICAL.
+      - name: Report vulnerabilities
+        env:
+          REPORT: trivy-${{ matrix.service }}.json
+        run: |
+          jq -r '.Results[]? | .Target as $t | .Vulnerabilities[]? |
+                 "\(.Severity)\t\(.VulnerabilityID)\t\(.PkgName)\t\(.InstalledVersion)\t\(.FixedVersion)\t\($t)"' "$REPORT" > findings.tsv
+          count=$(wc -l < findings.tsv)
+          {
+            echo "### Trivy: ${{ matrix.service }} image ($count fixable HIGH/CRITICAL)"
+            echo
+            echo "| Severity | CVE | Package | Installed | Fixed in | Where |"
+            echo "| --- | --- | --- | --- | --- | --- |"
+            awk -F'\t' '{printf "| %s | %s | %s | %s | %s | %s |\n", $1, $2, $3, $4, $5, $6}' findings.tsv
+          } >> "$GITHUB_STEP_SUMMARY"
+          while IFS=$'\t' read -r sev id pkg inst fixed target; do
+            echo "::error title=${sev} ${id}::${pkg} ${inst} -> fixed in ${fixed} (${target})"
+          done < findings.tsv
+          test "$count" -eq 0
 
       - name: Push scanned image to GHCR
         uses: docker/build-push-action@v6

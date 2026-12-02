@@ -64,6 +64,109 @@ public sealed class PlatformDb(DatabaseOptions options)
         return ids;
     }
 
+    // ------------------------------------------------------------------ firm offboarding (Sprint 77.3)
+
+    /// <summary>Closed firms whose DPA deletion window has passed.</summary>
+    public async Task<IReadOnlyList<FirmDueForDeletion>> FirmsDueForDeletionAsync(DateTimeOffset now, CancellationToken ct = default)
+    {
+        await using var conn = new NpgsqlConnection(options.OwnerConnectionString);
+        await conn.OpenAsync(ct);
+        await using var cmd = new NpgsqlCommand("""
+            select id, name, closed_at, deletion_due_at from firms
+            where status = 'closed' and deletion_due_at is not null and deletion_due_at <= @now
+            order by deletion_due_at
+            """, conn);
+        cmd.Parameters.AddWithValue("now", now.UtcDateTime);
+        var list = new List<FirmDueForDeletion>();
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        while (await r.ReadAsync(ct))
+            list.Add(new FirmDueForDeletion(r.GetGuid(0), r.GetString(1),
+                r.IsDBNull(2) ? null : r.GetFieldValue<DateTimeOffset>(2),
+                r.GetFieldValue<DateTimeOffset>(3)));
+        return list;
+    }
+
+    /// <summary>Every stored-file key the firm owns (any firm table with a storage_key column).</summary>
+    public async Task<IReadOnlyList<string>> FirmStorageKeysAsync(Guid firmId, CancellationToken ct = default)
+    {
+        await using var conn = new NpgsqlConnection(options.OwnerConnectionString);
+        await conn.OpenAsync(ct);
+        var tables = new List<string>();
+        await using (var t = new NpgsqlCommand("""
+            select c.relname from pg_class c
+            join pg_namespace n on n.oid = c.relnamespace
+            where n.nspname = 'public' and c.relkind in ('r', 'p') and not c.relispartition
+              and exists (select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'firm_id' and not a.attisdropped)
+              and exists (select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'storage_key' and not a.attisdropped)
+            """, conn))
+        await using (var r = await t.ExecuteReaderAsync(ct))
+            while (await r.ReadAsync(ct)) tables.Add(r.GetString(0));
+
+        var keys = new List<string>();
+        foreach (var table in tables)
+        {
+            // table names come from pg_catalog, quoted as identifiers
+            await using var q = new NpgsqlCommand(
+                $"select storage_key from \"{table.Replace("\"", "\"\"")}\" where firm_id = @firm and storage_key is not null", conn);
+            q.Parameters.AddWithValue("firm", firmId);
+            await using var r = await q.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct)) keys.Add(r.GetString(0));
+        }
+        return keys;
+    }
+
+    /// <summary>Active partners' emails, for the deletion confirmation (read before the rows are deleted).</summary>
+    public async Task<IReadOnlyList<string>> PartnerEmailsAsync(Guid firmId, CancellationToken ct = default)
+    {
+        await using var conn = new NpgsqlConnection(options.OwnerConnectionString);
+        await conn.OpenAsync(ct);
+        await using var cmd = new NpgsqlCommand("""
+            select distinct u.email::text from users u
+            join user_roles ur on ur.user_id = u.id
+            join roles ro on ro.id = ur.role_id
+            where u.firm_id = @firm and ro.name = 'Partner'
+            order by 1
+            """, conn);
+        cmd.Parameters.AddWithValue("firm", firmId);
+        var emails = new List<string>();
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        while (await r.ReadAsync(ct)) emails.Add(r.GetString(0));
+        return emails;
+    }
+
+    /// <summary>
+    /// Deletes all of a closed firm's rows (purge_firm_data in 0077) and writes the deletion record, in one transaction.
+    /// Returns the per-table row counts as JSON.
+    /// </summary>
+    public async Task<string> PurgeFirmAsync(FirmDueForDeletion firm, int documentsDeleted, IReadOnlyList<string> notified, CancellationToken ct = default)
+    {
+        await using var conn = new NpgsqlConnection(options.OwnerConnectionString);
+        await conn.OpenAsync(ct);
+        await using var tx = await conn.BeginTransactionAsync(ct);
+        string deleted;
+        await using (var purge = new NpgsqlCommand("select purge_firm_data(@firm)::text", conn, tx))
+        {
+            purge.Parameters.AddWithValue("firm", firm.FirmId);
+            deleted = (string)(await purge.ExecuteScalarAsync(ct))!;
+        }
+        await using (var record = new NpgsqlCommand("""
+            insert into firm_deletions (deleted_firm_id, firm_name, closed_at, deletion_due_at, rows_deleted, documents_deleted, confirmation_sent_to)
+            values (@firm, @name, @closed, @due, @rows::jsonb, @docs, @sent)
+            """, conn, tx))
+        {
+            record.Parameters.AddWithValue("firm", firm.FirmId);
+            record.Parameters.AddWithValue("name", firm.Name);
+            record.Parameters.AddWithValue("closed", (object?)firm.ClosedAt?.UtcDateTime ?? DBNull.Value);
+            record.Parameters.AddWithValue("due", firm.DeletionDueAt.UtcDateTime);
+            record.Parameters.AddWithValue("rows", deleted);
+            record.Parameters.AddWithValue("docs", documentsDeleted);
+            record.Parameters.AddWithValue("sent", notified.ToArray());
+            await record.ExecuteNonQueryAsync(ct);
+        }
+        await tx.CommitAsync(ct);
+        return deleted;
+    }
+
     private static readonly HashSet<string> CommercialTiers = new(StringComparer.OrdinalIgnoreCase)
         { "STARTER", "GROWTH", "ENTERPRISE" };
 
@@ -210,3 +313,6 @@ public sealed record PlatformMetricsSnapshot(
     double OutboxOldestAgeSeconds,
     long DbActiveConnections,
     long DbMaxConnections);
+
+/// <summary>A closed firm whose deletion date has passed (Sprint 77.3).</summary>
+public sealed record FirmDueForDeletion(Guid FirmId, string Name, DateTimeOffset? ClosedAt, DateTimeOffset DeletionDueAt);

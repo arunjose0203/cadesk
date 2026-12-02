@@ -38,6 +38,16 @@ public sealed class TallyHttpGateway(HttpClient http)
         Converters = { new JsonStringEnumConverter() }
     };
 
+    /// <summary>CaDesk accepts the agent token only in this header (never in the URL or body).</summary>
+    public const string AgentTokenHeader = "X-CaDesk-Agent-Token";
+
+    private async Task<HttpResponseMessage> PostToCaDeskAsync<T>(BridgeConfig cfg, string url, T payload, CancellationToken ct)
+    {
+        using var req = new HttpRequestMessage(HttpMethod.Post, url) { Content = JsonContent.Create(payload, options: JsonOpts) };
+        req.Headers.Add(AgentTokenHeader, cfg.AgentToken);
+        return await http.SendAsync(req, ct);
+    }
+
     public async Task<string> PostTallyXmlAsync(string tallyHostUrl, string xmlEnvelope, CancellationToken ct)
     {
         using var content = new StringContent(xmlEnvelope, Encoding.UTF8, "application/xml");
@@ -48,8 +58,8 @@ public sealed class TallyHttpGateway(HttpClient http)
 
     public async Task SendHeartbeatAsync(BridgeConfig cfg, AgentSyncStatus status, string? error, CancellationToken ct)
     {
-        var payload = new { agentToken = cfg.AgentToken, status = status.ToString(), errorMessage = error };
-        using var res = await http.PostAsJsonAsync($"{cfg.ApiBaseUrl.TrimEnd('/')}/api/ledger-sync/agents/heartbeat", payload, JsonOpts, ct);
+        var payload = new { status = status.ToString(), errorMessage = error };
+        using var res = await PostToCaDeskAsync(cfg, $"{cfg.ApiBaseUrl.TrimEnd('/')}/api/ledger-sync/agents/heartbeat", payload, ct);
         res.EnsureSuccessStatusCode();
     }
 
@@ -62,7 +72,6 @@ public sealed class TallyHttpGateway(HttpClient http)
 
         var payload = new
         {
-            agentToken = cfg.AgentToken,
             vouchers = vouchers.Select(v => new
             {
                 voucherNumber = v.VoucherNumber,
@@ -80,7 +89,7 @@ public sealed class TallyHttpGateway(HttpClient http)
             }).ToList()
         };
 
-        using var res = await http.PostAsJsonAsync($"{cfg.ApiBaseUrl.TrimEnd('/')}/api/ledger-sync/vouchers/batch-sync", payload, JsonOpts, ct);
+        using var res = await PostToCaDeskAsync(cfg, $"{cfg.ApiBaseUrl.TrimEnd('/')}/api/ledger-sync/vouchers/batch-sync", payload, ct);
         res.EnsureSuccessStatusCode();
         return vouchers.Count;
     }
@@ -92,20 +101,23 @@ public sealed class TallyHttpGateway(HttpClient http)
 
         var payload = new
         {
-            agentToken = cfg.AgentToken,
             financialYear = cfg.FinancialYear,
             xmlContent = respXml,
             fileName = $"tally_tb_{cfg.FinancialYear}_{DateTime.UtcNow:yyyyMMdd}.xml"
         };
 
-        using var res = await http.PostAsJsonAsync($"{cfg.ApiBaseUrl.TrimEnd('/')}/api/ledger-sync/trial-balance/push", payload, JsonOpts, ct);
+        using var res = await PostToCaDeskAsync(cfg, $"{cfg.ApiBaseUrl.TrimEnd('/')}/api/ledger-sync/trial-balance/push", payload, ct);
         res.EnsureSuccessStatusCode();
     }
 
     public async Task<int> ProcessOutgoingQueueAsync(BridgeConfig cfg, CancellationToken ct)
     {
-        string url = $"{cfg.ApiBaseUrl.TrimEnd('/')}/api/ledger-sync/outgoing-vouchers/pending-queue?agentToken={Uri.EscapeDataString(cfg.AgentToken)}";
-        var queue = await http.GetFromJsonAsync<List<OutgoingQueueVoucher>>(url, JsonOpts, ct) ?? [];
+        string url = $"{cfg.ApiBaseUrl.TrimEnd('/')}/api/ledger-sync/outgoing-vouchers/pending-queue";
+        using var queueReq = new HttpRequestMessage(HttpMethod.Get, url);
+        queueReq.Headers.Add(AgentTokenHeader, cfg.AgentToken);
+        using var queueRes = await http.SendAsync(queueReq, ct);
+        queueRes.EnsureSuccessStatusCode();
+        var queue = await queueRes.Content.ReadFromJsonAsync<List<OutgoingQueueVoucher>>(JsonOpts, ct) ?? [];
         int processed = 0;
 
         foreach (var item in queue)
@@ -128,14 +140,13 @@ public sealed class TallyHttpGateway(HttpClient http)
             var statusReq = new
             {
                 voucherId = item.Id,
-                agentToken = cfg.AgentToken,
                 status = ok ? "PostedSuccessfully" : "FailedInErp",
                 erpVoucherNumber = erpVchNo,
                 erpResponseXml = tallyResp,
                 errorMessage = err
             };
 
-            using var repRes = await http.PostAsJsonAsync($"{cfg.ApiBaseUrl.TrimEnd('/')}/api/ledger-sync/outgoing-vouchers/report-status", statusReq, JsonOpts, ct);
+            using var repRes = await PostToCaDeskAsync(cfg, $"{cfg.ApiBaseUrl.TrimEnd('/')}/api/ledger-sync/outgoing-vouchers/report-status", statusReq, ct);
             repRes.EnsureSuccessStatusCode();
             processed++;
         }

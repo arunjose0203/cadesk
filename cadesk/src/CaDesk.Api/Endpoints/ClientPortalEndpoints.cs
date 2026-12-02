@@ -27,7 +27,8 @@ public static class ClientPortalEndpoints
     public static IEndpointRouteBuilder MapClientPortalEndpoints(this IEndpointRouteBuilder app)
     {
         // ---------------------------------------------------------------- External Portal Auth (Public / Client)
-        var portalAuth = app.MapGroup("/api/portal/auth").WithTags("Client Portal Auth").AllowAnonymous();
+        var portalAuth = app.MapGroup("/api/portal/auth").WithTags("Client Portal Auth").AllowAnonymous()
+            .RequireRateLimiting(AuthEndpoints.RateLimitPolicy); // 76.2: password guessing on the client portal
 
         portalAuth.MapPost("/login", async (PortalLoginRequest req, ClientPortalService portalSvc, TokenIssuer tokens, TenantContext tenant, IAppDbContext db, CancellationToken ct) =>
         {
@@ -61,8 +62,8 @@ public static class ClientPortalEndpoints
             var accessToken = tokens.Issue(
                 user.Id,
                 user.FirmId,
-                [user.Role, "client_portal"],
-                ["portal.access", "clients.read"],
+                [user.Role, CaDesk.Api.Tenancy.TenantMiddleware.ClientPortalRole],
+                ["portal.access"], // never a staff permission: TenantMiddleware also keeps this token on /api/portal
                 user.Name
             );
 
@@ -172,6 +173,24 @@ public static class ClientPortalEndpoints
             var updated = await svc.AddMessageAsync(id, "client", name, portalUserId, input, ct);
             return Results.Ok(updated);
         });
+
+        // ---------------------------------------------------------------- DPDP rights requests (Sprint 77.2)
+        // A client asks the firm to show, correct or erase their personal data, nominate someone, or raises a grievance.
+        portal.MapGet("/data-requests", async (ClaimsPrincipal cp, CaDesk.Application.Privacy.DataPrincipalRequestService svc, IAppDbContext db, CancellationToken ct) =>
+        {
+            var clientId = await ResolveClientIdAsync(cp, db, ct);
+            return Results.Ok(await svc.ListForClientAsync(clientId, ct));
+        });
+
+        portal.MapPost("/data-requests", async (CaDesk.Application.Privacy.PortalDataRequestInput input, ClaimsPrincipal cp,
+            CaDesk.Application.Privacy.DataPrincipalRequestService svc, IAppDbContext db, CancellationToken ct) =>
+        {
+            var portalUserId = GetUserId(cp);
+            var user = await db.ClientPortalUsers.AsNoTracking().FirstOrDefaultAsync(x => x.Id == portalUserId, ct);
+            if (user is null) return Results.Forbid();
+            var created = await svc.CreateFromPortalAsync(user.ClientId, user.Id, user.Name, user.Email, input, ct);
+            return Results.Created($"/api/portal/data-requests/{created.Id}", created);
+        }).RequireRateLimiting(DocumentEndpoints.PortalRateLimit);
 
         // ---------------------------------------------------------------- CA Firm Staff Service Desk Endpoints
         var staffPortal = app.MapGroup("/api/portal/users").WithTags("Staff Portal Management");

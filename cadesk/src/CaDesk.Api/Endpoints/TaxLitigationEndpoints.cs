@@ -36,7 +36,7 @@ public static class TaxLitigationEndpoints
             }
             catch (KeyNotFoundException ex)
             {
-                return Results.NotFound(new { error = ex.Message });
+                return Results.NotFound(new { error = ApiErrors.Safe(ex) });
             }
         }).RequirePermission(Perms.TaxLitigationManage);
 
@@ -56,7 +56,7 @@ public static class TaxLitigationEndpoints
             }
             catch (KeyNotFoundException ex)
             {
-                return Results.NotFound(new { error = ex.Message });
+                return Results.NotFound(new { error = ApiErrors.Safe(ex) });
             }
         }).RequirePermission(Perms.TaxLitigationManage);
 
@@ -76,7 +76,7 @@ public static class TaxLitigationEndpoints
             }
             catch (KeyNotFoundException ex)
             {
-                return Results.NotFound(new { error = ex.Message });
+                return Results.NotFound(new { error = ApiErrors.Safe(ex) });
             }
         }).RequirePermission(Perms.TaxLitigationManage);
 
@@ -96,7 +96,7 @@ public static class TaxLitigationEndpoints
             }
             catch (KeyNotFoundException ex)
             {
-                return Results.NotFound(new { error = ex.Message });
+                return Results.NotFound(new { error = ApiErrors.Safe(ex) });
             }
         }).RequirePermission(Perms.TaxLitigationManage);
 
@@ -116,7 +116,7 @@ public static class TaxLitigationEndpoints
             }
             catch (KeyNotFoundException ex)
             {
-                return Results.NotFound(new { error = ex.Message });
+                return Results.NotFound(new { error = ApiErrors.Safe(ex) });
             }
         }).RequirePermission(Perms.TaxLitigationCertify);
 
@@ -129,7 +129,7 @@ public static class TaxLitigationEndpoints
             }
             catch (KeyNotFoundException ex)
             {
-                return Results.NotFound(new { error = ex.Message });
+                return Results.NotFound(new { error = ApiErrors.Safe(ex) });
             }
         }).RequirePermission(Perms.TaxLitigationRead);
 

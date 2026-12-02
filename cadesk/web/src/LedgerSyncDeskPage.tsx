@@ -222,7 +222,9 @@ export function LedgerSyncDeskPage() {
     setErrorMsg(null)
     try {
       const res = await ledgerSyncApi.saveAgentConfig(agentForm)
-      setNotice(`Sync Agent "${res.agentName}" registered with token ${res.agentToken}`)
+      setNotice(res.agentToken
+        ? `Sync Agent "${res.agentName}" registered. Its token is shown only now: ${res.agentToken} (download the bridge bundle to get a fresh one later).`
+        : `Sync Agent "${res.agentName}" saved.`)
       setShowAgentModal(false)
       await loadAgents()
     } catch (err: unknown) {
@@ -294,6 +296,10 @@ export function LedgerSyncDeskPage() {
   const handleDownloadBridge = async (agentId: string, mode: 'ps1' | 'json' | 'preview') => {
     setDownloadingBridgeId(agentId)
     setErrorMsg(null)
+    if (!window.confirm('Downloading a bridge bundle issues a new agent token. The token in any bundle already installed will stop working. Continue?')) {
+      setDownloadingBridgeId(null)
+      return
+    }
     try {
       const bundle = await ledgerSyncApi.getBridgeBundle(agentId)
       if (mode === 'ps1') {
@@ -753,13 +759,19 @@ export function LedgerSyncDeskPage() {
                   </div>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => copyToClipboard(agent.agentToken)}
-                        className="inline-flex items-center gap-1 text-xs text-indigo-600 hover:text-indigo-800 font-medium"
-                      >
-                        📋 {copiedToken === agent.agentToken ? 'Copied Token!' : 'Copy Agent Token'}
-                      </button>
+                      {agent.agentToken ? (
+                        <button
+                          type="button"
+                          onClick={() => copyToClipboard(agent.agentToken)}
+                          className="inline-flex items-center gap-1 text-xs text-indigo-600 hover:text-indigo-800 font-medium"
+                        >
+                          📋 {copiedToken === agent.agentToken ? 'Copied Token!' : 'Copy Agent Token'}
+                        </button>
+                      ) : (
+                        <span className="text-xs text-gray-500" title="Tokens are stored only as a hash. Downloading a bridge bundle issues a new token.">
+                          🔒 Token hidden — download a bundle for a new one
+                        </span>
+                      )}
                     </div>
                     <button
                       type="button"

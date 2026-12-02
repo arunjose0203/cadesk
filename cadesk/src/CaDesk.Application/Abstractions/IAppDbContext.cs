@@ -208,6 +208,7 @@ public interface IAppDbContext
     DbSet<CaDesk.Domain.Subscriptions.FirmSubscription> FirmSubscriptions { get; }
     DbSet<CaDesk.Domain.Legal.LegalAcceptance> LegalAcceptances { get; }
     DbSet<CaDesk.Domain.Support.ProblemReport> ProblemReports { get; }
+    DbSet<CaDesk.Domain.Privacy.DataPrincipalRequest> DataPrincipalRequests { get; }
     DbSet<CaDesk.Domain.Subscriptions.SubscriptionInvoice> SubscriptionInvoices { get; }
     DbSet<CaDesk.Domain.Aqmm.AqmmAssessment> AqmmAssessments { get; }
     DbSet<CaDesk.Domain.Aqmm.AqmmResponse> AqmmResponses { get; }

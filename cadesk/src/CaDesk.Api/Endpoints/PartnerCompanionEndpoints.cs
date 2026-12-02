@@ -31,11 +31,11 @@ public static class PartnerCompanionEndpoints
             }
             catch (ArgumentException ex)
             {
-                return Results.BadRequest(new { error = ex.Message });
+                return Results.BadRequest(new { error = ApiErrors.Safe(ex) });
             }
             catch (InvalidOperationException ex)
             {
-                return Results.UnprocessableEntity(new { error = ex.Message });
+                return Results.UnprocessableEntity(new { error = ApiErrors.Safe(ex) });
             }
         }).RequirePermission(Perms.AuditSignoff);
 
@@ -74,7 +74,7 @@ public static class PartnerCompanionEndpoints
             }
             catch (ArgumentException ex)
             {
-                return Results.BadRequest(new { error = ex.Message });
+                return Results.BadRequest(new { error = ApiErrors.Safe(ex) });
             }
         }).RequireAuthorization(Policies.FirmMember);
 

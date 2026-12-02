@@ -44,6 +44,14 @@ jobs:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f deploy/db-init.sql
       - run: dotnet restore CaDesk.slnx
+      # 76.6: fail on any NuGet package (direct or transitive) with a known High/Critical advisory
+      - name: Vulnerable NuGet packages
+        run: |
+          dotnet list CaDesk.slnx package --vulnerable --include-transitive 2>&1 | tee vulnerable.txt
+          if grep -Eq '\b(High|Critical)\b' vulnerable.txt; then
+            echo "::error title=Vulnerable NuGet package::see the 'Vulnerable NuGet packages' step"
+            exit 1
+          fi
       - run: dotnet build CaDesk.slnx --no-restore -c Release
       # a fresh database every run: proves migrations 0001..latest apply cleanly and match the EF model (SchemaDriftTests)
       - name: Test (unit + integration + schema drift)
@@ -62,5 +70,8 @@ jobs:
           cache: npm
           cache-dependency-path: cadesk/web/package-lock.json
       - run: npm ci
+      # 76.6: runtime dependencies only; dev tools never ship in the image
+      - name: npm audit (production dependencies)
+        run: npm audit --omit=dev --audit-level=high
       - run: npm run lint
       - run: npm run build

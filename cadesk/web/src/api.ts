@@ -9772,7 +9772,8 @@ export const ledgerSyncApi = {
   getReconciliationSummary: (clientId: string, bankAccountId: string) =>
     api<ReconciliationSummaryDto>(`/api/ledger-sync/reconciliation/summary?clientId=${clientId}&bankAccountId=${bankAccountId}`),
   getBridgeBundle: (agentId: string) =>
-    api<WindowsTallyBridgeBundleDto>(`/api/ledger-sync/agents/${agentId}/bridge-bundle`),
+    // POST: each bundle carries a newly issued agent token; the previous token stops working
+    api<WindowsTallyBridgeBundleDto>(`/api/ledger-sync/agents/${agentId}/bridge-bundle`, { method: 'POST' }),
 }
 
 export interface WindowsTallyBridgeBundleDto {

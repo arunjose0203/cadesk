@@ -332,6 +332,7 @@ public static class StatutoryAuditEndpoints
             var details = await svc.GetPublicConfirmationByTokenAsync(token, ct);
             return Results.Ok(details);
         }).AllowAnonymous()
+            .RequireRateLimiting(RateLimitPolicies.Public)
             .RequireFeature(CaDesk.Domain.Features.FeatureKeys.Sa505Public);
 
         app.MapPost("/api/audit/confirmations/public/{token}/respond", async (
@@ -343,6 +344,7 @@ public static class StatutoryAuditEndpoints
             var res = await svc.SubmitPublicConfirmationResponseAsync(token, req, ct);
             return Results.Ok(res);
         }).AllowAnonymous()
+            .RequireRateLimiting(RateLimitPolicies.Public)
             .RequireFeature(CaDesk.Domain.Features.FeatureKeys.Sa505Public);
 
         // =========================================================================

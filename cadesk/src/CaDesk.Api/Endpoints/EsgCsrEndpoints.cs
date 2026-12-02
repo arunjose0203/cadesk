@@ -36,7 +36,7 @@ public static class EsgCsrEndpoints
             }
             catch (Exception ex)
             {
-                return Results.BadRequest(new { error = ex.Message });
+                return Results.BadRequest(new { error = ApiErrors.Safe(ex) });
             }
         }).RequirePermission(Perms.EsgCsrManage);
 
@@ -56,7 +56,7 @@ public static class EsgCsrEndpoints
             }
             catch (Exception ex)
             {
-                return Results.BadRequest(new { error = ex.Message });
+                return Results.BadRequest(new { error = ApiErrors.Safe(ex) });
             }
         }).RequirePermission(Perms.EsgCsrManage);
 
@@ -94,7 +94,7 @@ public static class EsgCsrEndpoints
             }
             catch (Exception ex)
             {
-                return Results.BadRequest(new { error = ex.Message });
+                return Results.BadRequest(new { error = ApiErrors.Safe(ex) });
             }
         }).RequirePermission(Perms.EsgCsrManage);
 
@@ -114,7 +114,7 @@ public static class EsgCsrEndpoints
             }
             catch (Exception ex)
             {
-                return Results.BadRequest(new { error = ex.Message });
+                return Results.BadRequest(new { error = ApiErrors.Safe(ex) });
             }
         }).RequirePermission(Perms.EsgCsrCertify);
 
@@ -127,7 +127,7 @@ public static class EsgCsrEndpoints
             }
             catch (Exception ex)
             {
-                return Results.BadRequest(new { error = ex.Message });
+                return Results.BadRequest(new { error = ApiErrors.Safe(ex) });
             }
         }).RequirePermission(Perms.EsgCsrCertify);
 
@@ -141,7 +141,7 @@ public static class EsgCsrEndpoints
             }
             catch (Exception ex)
             {
-                return Results.BadRequest(new { error = ex.Message });
+                return Results.BadRequest(new { error = ApiErrors.Safe(ex) });
             }
         }).RequirePermission(Perms.EsgCsrRead);
 

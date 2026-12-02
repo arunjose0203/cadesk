@@ -150,6 +150,8 @@ test('Competitive Parity Pack: Zerodha CG Importer -> ITR-2, ITR-7 Trust, Schedu
 
   await expect(page.getByRole('heading', { name: 'Vembanad Tally Bridge' })).toBeVisible()
 
+  // each bundle download issues a new agent token, so the desk asks first (76.3)
+  page.on('dialog', d => d.accept())
   const ps1DownloadPromise = page.waitForEvent('download')
   await page.getByRole('button', { name: /Windows Bridge \(\.ps1\)/i }).click()
   const ps1Download = await ps1DownloadPromise

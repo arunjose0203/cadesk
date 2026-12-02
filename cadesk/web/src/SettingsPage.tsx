@@ -8,6 +8,8 @@ import HolidaysEditor from './HolidaysEditor'
 import TemplatesEditor from './TemplatesEditor'
 import RemindersPanel from './RemindersPanel'
 import RetentionPanel from './RetentionPanel'
+import FirmDataPanel from './FirmDataPanel'
+import DataRequestsPanel from './DataRequestsPanel'
 
 export type SettingItem = {
   key: string; area: string; label: string; valueType: string; schema: Schema; sortOrder: number
@@ -125,6 +127,8 @@ export default function SettingsPage() {
       {area === 'tasks' && <TemplatesEditor />}
       {area === 'reminders' && <RemindersPanel />}
       {area === 'documents' && <RetentionPanel />}
+      {area === 'security' && <DataRequestsPanel />}
+      {area === 'security' && <FirmDataPanel />}
 
       {area === 'integrations' || area === 'einvoicing' ? (
         <section className="card">

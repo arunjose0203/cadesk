@@ -56,4 +56,19 @@ public static class StartupGuards
                 "Notifications:WhatsApp:VerifyToken must be configured when Notifications:WhatsApp:Mode is 'Cloud' outside Development/Testing.");
         }
     }
+
+    /// <summary>
+    /// Sprint 76.1: with WhatsApp Cloud on, the app secret is needed to check Meta's webhook signature.
+    /// Without it every delivery receipt would be refused, so refuse to start instead of failing quietly.
+    /// </summary>
+    public static void ValidateWhatsAppWebhook(bool isProductionLike, string? whatsAppMode, string? whatsAppAppSecret)
+    {
+        if (isProductionLike &&
+            string.Equals(whatsAppMode, "Cloud", StringComparison.OrdinalIgnoreCase) &&
+            (string.IsNullOrWhiteSpace(whatsAppAppSecret) || HasPlaceholder(whatsAppAppSecret)))
+        {
+            throw new InvalidOperationException(
+                "Notifications:WhatsApp:AppSecret must be configured when Notifications:WhatsApp:Mode is 'Cloud' outside Development/Testing (it verifies X-Hub-Signature-256).");
+        }
+    }
 }

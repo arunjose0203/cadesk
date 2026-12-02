@@ -7,6 +7,10 @@ namespace CaDesk.Api.Endpoints;
 
 public static class LedgerSyncEndpoints
 {
+    /// <summary>The agent token from its header; tokens in the body or query string are ignored.</summary>
+    private static string AgentToken(HttpRequest http) =>
+        http.Headers[LedgerSyncService.AgentTokenHeader].ToString();
+
     public static IEndpointRouteBuilder MapLedgerSyncEndpoints(this IEndpointRouteBuilder app)
     {
         var g = app.MapGroup("/api/ledger-sync")
@@ -14,9 +18,12 @@ public static class LedgerSyncEndpoints
             .RequireFeature(CaDesk.Domain.Features.FeatureKeys.LedgerSync)
             .RequirePlanDesk("ledger-sync");
 
+        // Local sync agents have no sign-in: they authenticate with the X-CaDesk-Agent-Token header only (76.3),
+        // and are rate-limited per IP (76.2).
         var agentGateway = app.MapGroup("/api/ledger-sync")
             .WithTags("Ledger Sync Agent Gateway")
-            .AllowAnonymous();
+            .AllowAnonymous()
+            .RequireRateLimiting(RateLimitPolicies.Agent);
 
         // 1. Agent Configurations (Firm management)
         g.MapGet("/agents", async ([FromQuery] Guid? clientId, ILedgerSyncService svc, CancellationToken ct) =>
@@ -31,7 +38,8 @@ public static class LedgerSyncEndpoints
             return res is null ? Results.NotFound() : Results.Ok(res);
         }).RequirePermission(Perms.LedgerSyncRead);
 
-        g.MapGet("/agents/{id:guid}/bridge-bundle", async (Guid id, HttpRequest httpReq, ILedgerSyncService svc, CancellationToken ct) =>
+        // POST: downloading a bundle issues a new agent token (only its hash is stored), so the old one stops working
+        g.MapPost("/agents/{id:guid}/bridge-bundle", async (Guid id, HttpRequest httpReq, ILedgerSyncService svc, CancellationToken ct) =>
         {
             string baseUrl = $"{httpReq.Scheme}://{httpReq.Host}";
             var bundle = await svc.BuildWindowsBridgeBundleAsync(id, baseUrl, ct);
@@ -47,7 +55,7 @@ public static class LedgerSyncEndpoints
             }
             catch (KeyNotFoundException ex)
             {
-                return Results.NotFound(new { error = ex.Message });
+                return Results.NotFound(new { error = ApiErrors.Safe(ex) });
             }
         }).RequirePermission(Perms.LedgerSyncManage);
 
@@ -58,18 +66,18 @@ public static class LedgerSyncEndpoints
         }).RequirePermission(Perms.LedgerSyncManage);
 
         // 2. Agent Heartbeat & Diagnostics (Called by local sync agent)
-        agentGateway.MapPost("/agents/heartbeat", async ([FromBody] AgentHeartbeatRequest req, ILedgerSyncService svc, CancellationToken ct) =>
+        agentGateway.MapPost("/agents/heartbeat", async ([FromBody] AgentHeartbeatRequest req, HttpRequest http, ILedgerSyncService svc, CancellationToken ct) =>
         {
-            var ok = await svc.RecordAgentHeartbeatAsync(req, ct);
+            var ok = await svc.RecordAgentHeartbeatAsync(req with { AgentToken = AgentToken(http) }, ct);
             return ok ? Results.Ok(new { success = true }) : Results.Unauthorized();
         }).AllowAnonymous();
 
         // 3. Inbound Voucher Sync & Live Tally Trial Balance Push (Called by local sync agent)
-        agentGateway.MapPost("/vouchers/batch-sync", async ([FromBody] BatchSyncVouchersRequest req, ILedgerSyncService svc, CancellationToken ct) =>
+        agentGateway.MapPost("/vouchers/batch-sync", async ([FromBody] BatchSyncVouchersRequest req, HttpRequest http, ILedgerSyncService svc, CancellationToken ct) =>
         {
             try
             {
-                var res = await svc.BatchSyncVouchersAsync(req, ct);
+                var res = await svc.BatchSyncVouchersAsync(req with { AgentToken = AgentToken(http) }, ct);
                 return Results.Ok(res);
             }
             catch (UnauthorizedAccessException)
@@ -78,15 +86,15 @@ public static class LedgerSyncEndpoints
             }
             catch (Exception ex)
             {
-                return Results.BadRequest(new { error = ex.Message });
+                return Results.BadRequest(new { error = ApiErrors.Safe(ex) });
             }
         }).AllowAnonymous();
 
-        agentGateway.MapPost("/trial-balance/push", async ([FromBody] PushAgentTrialBalanceRequest req, ILedgerSyncService svc, CancellationToken ct) =>
+        agentGateway.MapPost("/trial-balance/push", async ([FromBody] PushAgentTrialBalanceRequest req, HttpRequest http, ILedgerSyncService svc, CancellationToken ct) =>
         {
             try
             {
-                var res = await svc.PushAgentTrialBalanceAsync(req, ct);
+                var res = await svc.PushAgentTrialBalanceAsync(req with { AgentToken = AgentToken(http) }, ct);
                 return Results.Ok(res);
             }
             catch (UnauthorizedAccessException)
@@ -95,7 +103,7 @@ public static class LedgerSyncEndpoints
             }
             catch (Exception ex)
             {
-                return Results.BadRequest(new { error = ex.Message });
+                return Results.BadRequest(new { error = ApiErrors.Safe(ex) });
             }
         }).AllowAnonymous();
 
@@ -115,7 +123,7 @@ public static class LedgerSyncEndpoints
             }
             catch (KeyNotFoundException ex)
             {
-                return Results.NotFound(new { error = ex.Message });
+                return Results.NotFound(new { error = ApiErrors.Safe(ex) });
             }
         }).RequirePermission(Perms.LedgerSyncManage);
 
@@ -128,7 +136,7 @@ public static class LedgerSyncEndpoints
             }
             catch (KeyNotFoundException ex)
             {
-                return Results.NotFound(new { error = ex.Message });
+                return Results.NotFound(new { error = ApiErrors.Safe(ex) });
             }
         }).RequirePermission(Perms.LedgerSyncPost);
 
@@ -139,11 +147,11 @@ public static class LedgerSyncEndpoints
         }).RequirePermission(Perms.LedgerSyncRead);
 
         // Agent polling for queued outgoing vouchers
-        agentGateway.MapGet("/outgoing-vouchers/pending-queue", async ([FromQuery] string agentToken, ILedgerSyncService svc, CancellationToken ct) =>
+        agentGateway.MapGet("/outgoing-vouchers/pending-queue", async (HttpRequest http, ILedgerSyncService svc, CancellationToken ct) =>
         {
             try
             {
-                var res = await svc.GetPendingOutgoingQueueForAgentAsync(agentToken, ct);
+                var res = await svc.GetPendingOutgoingQueueForAgentAsync(AgentToken(http), ct);
                 return Results.Ok(res);
             }
             catch (UnauthorizedAccessException)
@@ -153,11 +161,11 @@ public static class LedgerSyncEndpoints
         }).AllowAnonymous();
 
         // Agent reports posted voucher status
-        agentGateway.MapPost("/outgoing-vouchers/report-status", async ([FromBody] ReportOutgoingVoucherStatusRequest req, ILedgerSyncService svc, CancellationToken ct) =>
+        agentGateway.MapPost("/outgoing-vouchers/report-status", async ([FromBody] ReportOutgoingVoucherStatusRequest req, HttpRequest http, ILedgerSyncService svc, CancellationToken ct) =>
         {
             try
             {
-                var ok = await svc.ReportOutgoingVoucherStatusAsync(req, ct);
+                var ok = await svc.ReportOutgoingVoucherStatusAsync(req with { AgentToken = AgentToken(http) }, ct);
                 return ok ? Results.Ok(new { success = true }) : Results.NotFound();
             }
             catch (UnauthorizedAccessException)
@@ -176,11 +184,11 @@ public static class LedgerSyncEndpoints
             }
             catch (KeyNotFoundException ex)
             {
-                return Results.NotFound(new { error = ex.Message });
+                return Results.NotFound(new { error = ApiErrors.Safe(ex) });
             }
             catch (Exception ex)
             {
-                return Results.BadRequest(new { error = ex.Message });
+                return Results.BadRequest(new { error = ApiErrors.Safe(ex) });
             }
         }).RequirePermission(Perms.LedgerSyncManage);
 
@@ -199,11 +207,11 @@ public static class LedgerSyncEndpoints
             }
             catch (KeyNotFoundException ex)
             {
-                return Results.NotFound(new { error = ex.Message });
+                return Results.NotFound(new { error = ApiErrors.Safe(ex) });
             }
             catch (Exception ex)
             {
-                return Results.BadRequest(new { error = ex.Message });
+                return Results.BadRequest(new { error = ApiErrors.Safe(ex) });
             }
         }).RequirePermission(Perms.LedgerSyncManage);
 
@@ -216,7 +224,7 @@ public static class LedgerSyncEndpoints
             }
             catch (Exception ex)
             {
-                return Results.BadRequest(new { error = ex.Message });
+                return Results.BadRequest(new { error = ApiErrors.Safe(ex) });
             }
         }).RequirePermission(Perms.LedgerSyncRead);
 

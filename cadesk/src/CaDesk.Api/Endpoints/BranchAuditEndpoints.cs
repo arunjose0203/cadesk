@@ -118,7 +118,8 @@ public static class BranchAuditEndpoints
         }).RequirePermission(Perms.BranchAuditManage);
 
         // 11. External Branch Auditor Portal - Fetch Branch info
-        var portal = app.MapGroup("/api/branchaudit/portal").WithTags("External Branch Auditor Portal").AllowAnonymous();
+        var portal = app.MapGroup("/api/branchaudit/portal").WithTags("External Branch Auditor Portal").AllowAnonymous()
+            .RequireRateLimiting(DocumentEndpoints.PortalRateLimit);
 
         portal.MapGet("/branch", async (
             string token,

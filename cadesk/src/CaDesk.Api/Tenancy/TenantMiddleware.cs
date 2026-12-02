@@ -14,6 +14,16 @@ namespace CaDesk.Api.Tenancy;
 /// </summary>
 public sealed class TenantMiddleware(RequestDelegate next)
 {
+    /// <summary>Role on tokens issued to a firm's clients by the client portal login.</summary>
+    public const string ClientPortalRole = "client_portal";
+
+    /// <summary>
+    /// Routes a client-portal token may call: the client's own portal API. Everything else (staff desks, firm
+    /// settings, the staff side of the portal under /api/portal/users) belongs to the firm's own users.
+    /// </summary>
+    public static bool IsClientPortalPath(PathString path) =>
+        path.StartsWithSegments("/api/portal") && !path.StartsWithSegments("/api/portal/users");
+
     public async Task InvokeAsync(HttpContext ctx, ITenantSetter tenant, RequestContext request)
     {
         request.Ip = ctx.Connection.RemoteIpAddress; // for the audit log (real client IP behind the proxy)
@@ -25,6 +35,17 @@ public sealed class TenantMiddleware(RequestDelegate next)
             {
                 await Results.Problem(statusCode: StatusCodes.Status403Forbidden,
                         title: "No firm in token", detail: "This token is not linked to a firm.")
+                    .ExecuteAsync(ctx);
+                return;
+            }
+
+            // A firm's client signed in to the client portal must never reach staff routes, whatever permissions
+            // the token carries (it shares the firm id, so RLS alone would let it read the whole firm).
+            if (ctx.User.HasClaim(AppClaims.Role, ClientPortalRole) && !IsClientPortalPath(ctx.Request.Path))
+            {
+                await Results.Problem(statusCode: StatusCodes.Status403Forbidden,
+                        title: "Not available in the client portal",
+                        detail: "Client portal sign-in can only be used for the client portal.")
                     .ExecuteAsync(ctx);
                 return;
             }

@@ -36,7 +36,7 @@ public static class IbcCirpEndpoints
             }
             catch (Exception ex)
             {
-                return Results.BadRequest(new { error = ex.Message });
+                return Results.BadRequest(new { error = ApiErrors.Safe(ex) });
             }
         }).RequirePermission(Perms.IbcCirpManage);
 
@@ -56,7 +56,7 @@ public static class IbcCirpEndpoints
             }
             catch (Exception ex)
             {
-                return Results.BadRequest(new { error = ex.Message });
+                return Results.BadRequest(new { error = ApiErrors.Safe(ex) });
             }
         }).RequirePermission(Perms.IbcCirpManage);
 
@@ -76,7 +76,7 @@ public static class IbcCirpEndpoints
             }
             catch (Exception ex)
             {
-                return Results.BadRequest(new { error = ex.Message });
+                return Results.BadRequest(new { error = ApiErrors.Safe(ex) });
             }
         }).RequirePermission(Perms.IbcCirpManage);
 
@@ -96,7 +96,7 @@ public static class IbcCirpEndpoints
             }
             catch (Exception ex)
             {
-                return Results.BadRequest(new { error = ex.Message });
+                return Results.BadRequest(new { error = ApiErrors.Safe(ex) });
             }
         }).RequirePermission(Perms.IbcCirpManage);
 
@@ -116,7 +116,7 @@ public static class IbcCirpEndpoints
             }
             catch (Exception ex)
             {
-                return Results.BadRequest(new { error = ex.Message });
+                return Results.BadRequest(new { error = ApiErrors.Safe(ex) });
             }
         }).RequirePermission(Perms.IbcCirpManage);
 
@@ -136,7 +136,7 @@ public static class IbcCirpEndpoints
             }
             catch (Exception ex)
             {
-                return Results.BadRequest(new { error = ex.Message });
+                return Results.BadRequest(new { error = ApiErrors.Safe(ex) });
             }
         }).RequirePermission(Perms.IbcCirpRead);
 

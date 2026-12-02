@@ -134,6 +134,30 @@ public sealed class TransactionalEmailSender(
         return SendInternalAsync(toEmail, subject, body, url, token: null, ct);
     }
 
+    /// <summary>Sprint 77.3: sent to every partner when the firm's account is closed.</summary>
+    public Task SendFirmClosedAsync(string toEmail, string firmName, DateTime deletionDueAt, CancellationToken ct)
+    {
+        var subject = $"Your CaDesk account for {firmName} has been closed";
+        var body =
+            $"The CaDesk account for {firmName} was closed and nobody in the firm can sign in any more.\n\n" +
+            $"All of the firm's data and documents will be permanently deleted on {deletionDueAt:dd MMM yyyy} (UTC).\n" +
+            "If you have not downloaded the firm's data export yet, or the account was closed by mistake, " +
+            "reply to this email or contact CaDesk support before that date.";
+        return SendInternalAsync(toEmail, subject, body, actionUrl: null, token: null, ct);
+    }
+
+    /// <summary>Sprint 77.3: confirmation that a closed firm's data has been erased.</summary>
+    public Task SendFirmDeletedAsync(string toEmail, string firmName, DateTime deletedAt, int documents, CancellationToken ct)
+    {
+        var subject = $"{firmName}: your data has been deleted from CaDesk";
+        var body =
+            $"As promised when the account was closed, CaDesk deleted all data belonging to {firmName} " +
+            $"on {deletedAt:dd MMM yyyy HH:mm} (UTC), including {documents} stored document file(s).\n\n" +
+            "Encrypted backups that still contain the data expire on their normal schedule and are not restored.\n" +
+            "Records the law requires you to keep must be kept from the export you downloaded.";
+        return SendInternalAsync(toEmail, subject, body, actionUrl: null, token: null, ct);
+    }
+
     private async Task SendInternalAsync(string toEmail, string subject, string body, string? actionUrl, string? token, CancellationToken ct)
     {
         var id = Guid.CreateVersion7();

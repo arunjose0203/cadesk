@@ -265,3 +265,98 @@ Staging mirrors production on a smaller Mumbai VM (`2 vCPU / 4 GB`) using the ex
 - **Isolation:** separate domain (`staging.cadesk.in`), separate PostgreSQL passwords, separate `JWT_SIGNING_KEY`, separate S3 buckets, and test-mode email/Razorpay credentials (never reuse production secrets or real client data).
 - **Automated deploy:** every push to `main` builds, Trivy-scans, and deploys to staging when `STAGING_HOST` and `STAGING_SSH_KEY` are set in GitHub Actions.
 - **Verification gate:** run `E2E_BASE_URL=https://staging.cadesk.in npm run e2e` against staging before promoting the same `<sha>` to production with `./deploy/deploy.sh <sha>`.
+
+---
+
+## 10. Personal-Data Breach Response (`Sprint 77.5`)
+
+A breach is any unauthorised access to, disclosure, change or loss of personal data CaDesk holds: a cross-firm
+leak (Section 7), a stolen backup or laptop, leaked credentials, a compromised server, or an email sent to the
+wrong person in bulk. **When in doubt, treat it as a breach and start the clock.** Confirm the current legal
+duties with the lawyer: the DPDP Rules 2025 come into force in phases.
+
+### 10.1 Who decides
+
+| Role | Who (fill in) | Does |
+| --- | --- | --- |
+| Incident lead | `[NAME / PHONE]` | Owns the timeline, decides "breach or not", signs off notices |
+| Technical lead | `[NAME / PHONE]` | Contains, preserves evidence, finds scope and root cause |
+| Legal / grievance officer | `[NAME / EMAIL]` | Board, CERT-In and firm notices; the same person as in `privacy.html` |
+| Backup for each | `[NAME]` | Takes over if the first person can't be reached within 30 minutes |
+
+### 10.2 Clock
+
+| By | Do |
+| --- | --- |
+| **0 h** (noticed) | Open an incident note (time-stamped, append-only): what was seen, by whom, when |
+| **+30 min** | Contain: stop the leak without destroying evidence (`docker compose stop web`, rotate the exposed secret, suspend the firm or user). Snapshot the server disk and copy logs off it |
+| **+6 h** | **CERT-In report** (cyber incidents, CERT-In Directions of 28 Apr 2022): incident@cert-in.org.in with the form from cert-in.org.in. Send what is known; update later |
+| **+72 h** | Detailed report to the **Data Protection Board** (DPDP Rules) and the affected **firms** (they are the data fiduciaries for their clients' data; CaDesk is their processor and must tell them without delay) |
+| As soon as known | CaDesk's own users whose data was affected: what happened, what data, what we did, what they should do, whom to contact |
+| **+7 days** | Post-incident review: root cause, the regression test that now catches it, runbook changes |
+
+Keep logs for 180 days (CERT-In): Loki retention is set in `deploy/observability/loki-config.yml`.
+
+### 10.3 Find the scope
+
+```sql
+-- as cadesk_owner: who did what, from where, in the window
+select at, firm_id, actor_id, entity, entity_id, action, ip from audit_logs
+ where at between '<from>' and '<to>' order by at;
+select at, firm_id, email, succeeded, reason, ip from login_events
+ where at between '<from>' and '<to>' order by at;
+```
+Plus Loki: search the `E-` error references, the firm ids and the IP addresses from the queries above.
+List: affected firms, kinds of data (names, PAN, Aadhaar, bank details, documents), number of people, time window.
+
+### 10.4 Message templates
+
+**To an affected firm (processor → fiduciary):**
+> Subject: Security incident affecting your CaDesk account
+>
+> On `<date/time IST>` we found `<what happened, one sentence>`. It affected `<kinds of data>` for `<n>` of your
+> clients between `<from>` and `<to>`. We have `<containment step>` and `<fix>`. As data fiduciary you may need to
+> inform the affected clients and the Data Protection Board; the details you need are attached. Contact
+> `<incident lead, phone, email>` with any questions. We will send the full report by `<date>`.
+
+**To CERT-In:** use their incident reporting form; attach the timeline, affected systems (IPs, hostnames),
+indicators (IPs, file hashes) and steps taken.
+
+### 10.5 After containment
+
+- Rotate every secret that could have been read (Section 5), sign everyone out (rotating `JWT_SIGNING_KEY` does this).
+- If a backup was exposed, rotate `BACKUP_ENCRYPTION_KEY` / `BACKUP_KEYS_ENCRYPTION_KEY` and re-encrypt the off-site copies.
+- Add a failing test for the cause before the fix ships (as in Section 7).
+- Hold a **tabletop exercise** twice a year with this section: walk a made-up incident through 10.2 and time it.
+
+---
+
+## 11. Firm Export, Closure and Erasure (`Sprint 77.3`)
+
+- **Export:** a partner downloads everything from Settings → Security → *Your firm's data* (`GET /api/firm/export`):
+  one JSON-lines file per firm table plus every stored document. Passwords, MFA secrets and tokens are left out.
+- **Close:** the partner types the firm name (`POST /api/firm/close`). Sign-in stops at once and every partner is
+  emailed. `firms.deletion_due_at` is set `Offboarding:DeletionDays` ahead (default 90, the DPA window).
+- **Undo a closure** (inside the window, after checking the request is genuine):
+  ```sql
+  update firms set status = 'active', closed_at = null, deletion_due_at = null, closure_reason = null where id = '<firm-id>';
+  ```
+- **Erasure:** `FirmDeletionJob` runs hourly. For each closed firm past its date it deletes every row with that
+  `firm_id` (`purge_firm_data()`), then its stored files, records proof in `firm_deletions`, and emails the partners.
+  Set `Offboarding__PurgeEnabled=false` to pause it (for example during a restore drill: a restored database
+  could otherwise erase a firm early). Check what happened:
+  ```sql
+  select deleted_at, firm_name, documents_deleted, rows_deleted from firm_deletions order by deleted_at desc;
+  ```
+- Backups taken before the erasure still contain the firm until they rotate out (monthly copies are kept
+  365 days, see `backup-db.sh`). Never restore a deleted firm's data from them; after restoring an older backup,
+  re-run the erasure for every firm listed in `firm_deletions` (copy that table out before the restore).
+
+---
+
+## 12. Tally/Busy Sync-Agent Tokens (`Sprint 76.3`)
+
+Agent tokens are stored only as a SHA-256 hash and are accepted only in the `X-CaDesk-Agent-Token` header.
+The plain token is shown once when the agent is registered. **Downloading a bridge bundle issues a new token**
+and the previous one stops working, so a lost or leaked token is fixed by downloading a fresh bundle and
+reinstalling it on the firm's Windows machine.

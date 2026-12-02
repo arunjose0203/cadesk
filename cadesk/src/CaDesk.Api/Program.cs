@@ -92,6 +92,7 @@ StartupGuards.Validate(
     emailMode: startupEmailOptions.Mode,
     whatsAppMode: startupWaOptions.Mode,
     whatsAppVerifyToken: config["Notifications:WhatsApp:VerifyToken"]);
+StartupGuards.ValidateWhatsAppWebhook(!isDevOrTest, startupWaOptions.Mode, config["Notifications:WhatsApp:AppSecret"]);
 
 builder.Services.AddInfrastructure(new DatabaseOptions
 {
@@ -201,6 +202,7 @@ builder.Services.AddScoped<CaDesk.Application.Subscriptions.SubscriptionService>
 builder.Services.AddScoped<CaDesk.Application.Subscriptions.PlanAccessService>();
 builder.Services.AddScoped<CaDesk.Application.Legal.LegalService>();
 builder.Services.AddScoped<CaDesk.Application.Support.ProblemReportService>();
+builder.Services.AddScoped<CaDesk.Application.Privacy.DataPrincipalRequestService>(); // 77.2: DPDP rights requests
 builder.Services.AddScoped<CaDesk.Application.Aqmm.AqmmService>();
 builder.Services.AddScoped<CaDesk.Application.Notifications.CommunicationGatewayService>();
 builder.Services.AddScoped<CaDesk.Application.SecurityCompliance.SecurityComplianceService>();
@@ -260,11 +262,14 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<SecretStore>();
 builder.Services.AddScoped<ISecretStore>(sp => sp.GetRequiredService<SecretStore>());
 builder.Services.AddScoped<CaDesk.Api.Audit.AuditQueryService>();
+builder.Services.AddScoped<CaDesk.Api.Firms.FirmDataService>();          // 77.3: export + close account
+builder.Services.AddSingleton<CaDesk.Api.Firms.FirmDeletionJob>();       // 77.3: erases closed firms after the DPA window
 if (!builder.Environment.IsEnvironment("Testing"))
 {
     builder.Services.AddHostedService<CaDesk.Api.Compliance.DeadlineJob>();   // daily: next deadlines, extensions
     builder.Services.AddHostedService<CaDesk.Api.Notifications.NotificationJob>(); // every 5 min: reminders
     builder.Services.AddHostedService<CaDesk.Api.Documents.DocumentJob>();         // every 10 min: waiting scans, trash
+    builder.Services.AddHostedService(sp => sp.GetRequiredService<CaDesk.Api.Firms.FirmDeletionJob>()); // hourly: closed firms past the DPA window
 }
 builder.Services.AddHostedService<CaDesk.Api.Audit.AuditPartitionJob>(); // keeps next months' audit partitions ready
 
@@ -339,6 +344,30 @@ builder.Services.AddRateLimiter(o =>
     o.AddPolicy(ProblemReportEndpoints.RateLimitPolicy, ctx => RateLimitPartition.GetFixedWindowLimiter(
         ctx.User.FindFirst(AppClaims.Subject)?.Value ?? ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(10) }));
+
+    // 76.2: every route that works without a sign-in has a limit (per client IP)
+    static string Ip(HttpContext ctx) => ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+    var publicPerMinute = config.GetValue("RateLimits:PublicPerMinute", 30);
+    o.AddPolicy(RateLimitPolicies.Public, ctx => RateLimitPartition.GetFixedWindowLimiter(Ip(ctx),
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = publicPerMinute, Window = TimeSpan.FromMinutes(1) }));
+    var otpPer10Minutes = config.GetValue("RateLimits:OtpPer10Minutes", 5);
+    o.AddPolicy(RateLimitPolicies.Otp, ctx => RateLimitPartition.GetFixedWindowLimiter(Ip(ctx),
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = otpPer10Minutes, Window = TimeSpan.FromMinutes(10) }));
+    var webhookPerMinute = config.GetValue("RateLimits:WebhookPerMinute", 300);
+    o.AddPolicy(RateLimitPolicies.Webhook, ctx => RateLimitPartition.GetFixedWindowLimiter(Ip(ctx),
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = webhookPerMinute, Window = TimeSpan.FromMinutes(1) }));
+    var agentPerMinute = config.GetValue("RateLimits:AgentPerMinute", 120);
+    o.AddPolicy(RateLimitPolicies.Agent, ctx => RateLimitPartition.GetFixedWindowLimiter(Ip(ctx),
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = agentPerMinute, Window = TimeSpan.FromMinutes(1) }));
+
+    // 76.2: one shared limit per signed-in user across the whole API, so a stolen token or a runaway
+    // script can't hammer the database. Anonymous traffic is covered by the per-route policies above.
+    var perUserPerMinute = config.GetValue("RateLimits:PerUserPerMinute", 600);
+    o.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(ctx =>
+        ctx.User.FindFirst(AppClaims.Subject)?.Value is { Length: > 0 } userId
+            ? RateLimitPartition.GetFixedWindowLimiter("user:" + userId,
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = perUserPerMinute, Window = TimeSpan.FromMinutes(1) })
+            : RateLimitPartition.GetNoLimiter("anonymous"));
 });
 
 // ---- behind Caddy or managed PaaS proxy: trust X-Forwarded-For / -Proto from known networks (or edge proxy when TrustProxyHeaders=true)
@@ -462,8 +491,8 @@ if (hasWwwroot)
         }
     });
 }
-app.UseRateLimiter();
 app.UseAuthentication();
+app.UseRateLimiter(); // after authentication, so per-user limits see the signed-in user
 app.UseMiddleware<TenantMiddleware>(); // after authentication, before authorization
 app.UseMiddleware<MfaSetupGate>();
 app.UseAuthorization();
@@ -540,6 +569,8 @@ app.MapDocumentEndpoints();
 app.MapBillingEndpoints();
 app.MapOnlinePaymentEndpoints();
 app.MapLegalEndpoints();
+app.MapFirmEndpoints();
+app.MapDataRequestEndpoints();
 app.MapProblemReportEndpoints();
 app.MapTimesheetEndpoints();
 app.MapDscEndpoints();

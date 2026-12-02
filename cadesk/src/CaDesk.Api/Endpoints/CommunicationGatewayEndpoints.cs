@@ -40,6 +40,7 @@ public static class CommunicationGatewayEndpoints
         g.MapPost("/portal/otp", async ([FromBody] SendPortalOtpRequest req, CommunicationGatewayService svc, CancellationToken ct) =>
             Results.Ok(await svc.SendPortalOtpAsync(req, ct)))
             .AllowAnonymous()
+            .RequireRateLimiting(RateLimitPolicies.Otp)
             .RequireFeature(CaDesk.Domain.Features.FeatureKeys.PortalOtp);
 
         // Invoice Delivery Dispatch
@@ -61,14 +62,28 @@ public static class CommunicationGatewayEndpoints
             }
             return Results.StatusCode(403);
         }).AllowAnonymous()
+            .RequireRateLimiting(RateLimitPolicies.Webhook)
             .RequireFeature(CaDesk.Domain.Features.FeatureKeys.WhatsAppWebhook);
 
-        g.MapPost("/webhook/whatsapp", async ([FromBody] object payload, CommunicationGatewayService svc, CancellationToken ct) =>
+        // 76.1: only deliveries signed by Meta with our app secret are processed (X-Hub-Signature-256 over the raw body)
+        g.MapPost("/webhook/whatsapp", async (HttpRequest request, IConfiguration config, CommunicationGatewayService svc, CancellationToken ct) =>
         {
-            var json = System.Text.Json.JsonSerializer.Serialize(payload);
+            using var buffer = new MemoryStream();
+            await request.Body.CopyToAsync(buffer, ct);
+            var raw = buffer.ToArray();
+            if (!CaDesk.Api.Notifications.WhatsAppWebhookSignature.IsValid(
+                    config["Notifications:WhatsApp:AppSecret"],
+                    request.Headers[CaDesk.Api.Notifications.WhatsAppWebhookSignature.Header].ToString(),
+                    raw))
+            {
+                return Results.Unauthorized();
+            }
+
+            var json = System.Text.Encoding.UTF8.GetString(raw);
             var ok = await svc.ProcessWhatsAppWebhookAsync(json, ct);
             return Results.Ok(new { status = ok ? "processed" : "ignored" });
         }).AllowAnonymous()
+            .RequireRateLimiting(RateLimitPolicies.Webhook)
             .RequireFeature(CaDesk.Domain.Features.FeatureKeys.WhatsAppWebhook);
 
         return app;

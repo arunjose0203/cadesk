@@ -13,6 +13,16 @@ namespace CaDesk.Application.LedgerSync;
 
 public class LedgerSyncService : ILedgerSyncService
 {
+    /// <summary>Local sync agents authenticate with this header only (never the query string or body).</summary>
+    public const string AgentTokenHeader = "X-CaDesk-Agent-Token";
+
+    /// <summary>Agent tokens are stored as a SHA-256 hash; the plain token is shown once (on create / bundle download).</summary>
+    public static string HashAgentToken(string token) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token.Trim()))).ToLowerInvariant();
+
+    private static string NewAgentToken() =>
+        "ca_sync_" + Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
+
     private readonly IAppDbContext _db;
     private readonly ITenantContext _tenant;
     private readonly TrialBalanceService? _trialBalance;
@@ -55,6 +65,7 @@ public class LedgerSyncService : ILedgerSyncService
             ?? throw new KeyNotFoundException("Client not found");
 
         ErpSyncAgentConfig entity;
+        string? issuedToken = null;
         if (req.Id.HasValue && req.Id.Value != Guid.Empty)
         {
             entity = await _db.ErpSyncAgentConfigs.Include(x => x.Client).FirstOrDefaultAsync(x => x.Id == req.Id.Value, ct)
@@ -62,13 +73,13 @@ public class LedgerSyncService : ILedgerSyncService
         }
         else
         {
-            string token = "ca_sync_" + Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
+            issuedToken = NewAgentToken();
             entity = new ErpSyncAgentConfig
             {
                 Id = Guid.NewGuid(),
                 FirmId = _tenant.FirmId,
                 ClientId = req.ClientId,
-                AgentToken = token,
+                AgentToken = HashAgentToken(issuedToken),
                 SyncStatus = AgentSyncStatus.Offline
             };
             _db.ErpSyncAgentConfigs.Add(entity);
@@ -85,7 +96,8 @@ public class LedgerSyncService : ILedgerSyncService
         entity.UpdatedAt = DateTime.UtcNow;
 
         await _db.SaveChangesAsync(ct);
-        return ToAgentConfigDto(entity, client.Name, client.Code);
+        // the plain token is returned only in the create response; afterwards only its hash exists
+        return ToAgentConfigDto(entity, client.Name, client.Code) with { AgentToken = issuedToken ?? "" };
     }
 
     public async Task<bool> DeleteAgentConfigAsync(Guid id, CancellationToken ct = default)
@@ -550,7 +562,7 @@ public class LedgerSyncService : ILedgerSyncService
             ClientName: clientName,
             ClientCode: clientCode,
             AgentName: c.AgentName,
-            AgentToken: c.AgentToken,
+            AgentToken: "", // never returned after creation (76.3)
             ErpType: c.ErpType,
             HostUrl: c.HostUrl,
             CompanyName: c.CompanyName,
@@ -598,8 +610,14 @@ public class LedgerSyncService : ILedgerSyncService
 
     public async Task<WindowsTallyBridgeBundleDto?> BuildWindowsBridgeBundleAsync(Guid agentId, string apiBaseUrl, CancellationToken ct = default)
     {
-        var agent = await _db.ErpSyncAgentConfigs.AsNoTracking().FirstOrDefaultAsync(x => x.Id == agentId, ct);
+        var agent = await _db.ErpSyncAgentConfigs.FirstOrDefaultAsync(x => x.Id == agentId, ct);
         if (agent is null) return null;
+
+        // Only the hash is stored, so a bundle carries a freshly issued token; the previous token stops working.
+        string plainToken = NewAgentToken();
+        agent.AgentToken = HashAgentToken(plainToken);
+        agent.UpdatedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync(ct);
 
         string cleanApiUrl = apiBaseUrl.TrimEnd('/');
         string cleanTallyUrl = string.IsNullOrWhiteSpace(agent.HostUrl) ? "http://localhost:9000" : agent.HostUrl.TrimEnd('/');
@@ -613,7 +631,7 @@ public class LedgerSyncService : ILedgerSyncService
         var cfgObj = new
         {
             apiBaseUrl = cleanApiUrl,
-            agentToken = agent.AgentToken,
+            agentToken = plainToken,
             tallyHostUrl = cleanTallyUrl,
             companyName = agent.CompanyName,
             financialYear = "2025-26",
@@ -638,7 +656,7 @@ public class LedgerSyncService : ILedgerSyncService
 #>
 param(
   [string]$CaDeskUrl = "{{cleanApiUrl}}",
-  [string]$AgentToken = "{{agent.AgentToken}}",
+  [string]$AgentToken = "{{plainToken}}",
   [string]$TallyUrl = "{{cleanTallyUrl}}",
   [string]$CompanyName = "{{agent.CompanyName.Replace("\"", "`\"")}}",
   [string]$FinancialYear = "2025-26",
@@ -647,6 +665,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+$AgentHeaders = @{ "X-CaDesk-Agent-Token" = $AgentToken }
 
 function Get-FyWindow([string]$fy) {
   $parts = $fy.Split("-")
@@ -661,8 +680,8 @@ function Invoke-TallyXml([string]$xmlBody) {
 }
 
 function Send-CaDeskHeartbeat([string]$status, [string]$errMsg = $null) {
-  $body = @{ agentToken = $AgentToken; status = $status; errorMessage = $errMsg } | ConvertTo-Json
-  Invoke-RestMethod -Uri "$CaDeskUrl/api/ledger-sync/agents/heartbeat" -Method Post -Body $body -ContentType "application/json" | Out-Null
+  $body = @{ status = $status; errorMessage = $errMsg } | ConvertTo-Json
+  Invoke-RestMethod -Uri "$CaDeskUrl/api/ledger-sync/agents/heartbeat" -Method Post -Headers $AgentHeaders -Body $body -ContentType "application/json" | Out-Null
 }
 
 function Parse-TallyVouchers([string]$xmlText) {
@@ -714,28 +733,28 @@ do {
     $vchResp = Invoke-TallyXml $vchReqXml
     $parsedVouchers = Parse-TallyVouchers $vchResp
     if ($parsedVouchers.Count -gt 0) {
-      $batchBody = @{ agentToken = $AgentToken; vouchers = $parsedVouchers } | ConvertTo-Json -Depth 6
-      Invoke-RestMethod -Uri "$CaDeskUrl/api/ledger-sync/vouchers/batch-sync" -Method Post -Body $batchBody -ContentType "application/json" | Out-Null
+      $batchBody = @{ vouchers = $parsedVouchers } | ConvertTo-Json -Depth 6
+      Invoke-RestMethod -Uri "$CaDeskUrl/api/ledger-sync/vouchers/batch-sync" -Method Post -Headers $AgentHeaders -Body $batchBody -ContentType "application/json" | Out-Null
     }
 
     # 2. Pull Trial Balance -> Schedule III / 3CD / Fixed Assets Sync
     $tbReqXml = "<ENVELOPE><HEADER><TALLYREQUEST>Export Data</TALLYREQUEST></HEADER><BODY><EXPORTDATA><REQUESTDESC><REPORTNAME>Trial Balance</REPORTNAME><STATICVARIABLES><SVCURRENTCOMPANY>{{escapedCompany}}</SVCURRENTCOMPANY><SVFROMDATE>$($win.From)</SVFROMDATE><SVTODATE>$($win.To)</SVTODATE><EXPLODEFLAG>Yes</EXPLODEFLAG><SVEXPORTFORMAT>`$`$SysName:XML</SVEXPORTFORMAT></STATICVARIABLES></REQUESTDESC></EXPORTDATA></BODY></ENVELOPE>"
     $tbResp = Invoke-TallyXml $tbReqXml
-    $tbBody = @{ agentToken = $AgentToken; financialYear = $FinancialYear; xmlContent = $tbResp; fileName = "tally_tb_$FinancialYear.xml" } | ConvertTo-Json
-    Invoke-RestMethod -Uri "$CaDeskUrl/api/ledger-sync/trial-balance/push" -Method Post -Body $tbBody -ContentType "application/json" | Out-Null
+    $tbBody = @{ financialYear = $FinancialYear; xmlContent = $tbResp; fileName = "tally_tb_$FinancialYear.xml" } | ConvertTo-Json
+    Invoke-RestMethod -Uri "$CaDeskUrl/api/ledger-sync/trial-balance/push" -Method Post -Headers $AgentHeaders -Body $tbBody -ContentType "application/json" | Out-Null
 
     # 3. Post Pending Audit Adjustments back to Tally
-    $queue = Invoke-RestMethod -Uri "$CaDeskUrl/api/ledger-sync/outgoing-vouchers/pending-queue?agentToken=$([uri]::EscapeDataString($AgentToken))" -Method Get
+    $queue = Invoke-RestMethod -Uri "$CaDeskUrl/api/ledger-sync/outgoing-vouchers/pending-queue" -Method Get -Headers $AgentHeaders
     foreach ($item in $queue) {
       $tResp = Invoke-TallyXml $item.generatedXmlPayload
       $createdOk = ($tResp -match "<CREATED>1</CREATED>") -and -not ($tResp -match "<ERRORS>[1-9]")
       $rep = @{
-        voucherId = $item.id; agentToken = $AgentToken;
+        voucherId = $item.id;
         status = if ($createdOk) { "PostedSuccessfully" } else { "FailedInErp" };
         erpVoucherNumber = $item.referenceNumber; erpResponseXml = $tResp;
         errorMessage = if ($createdOk) { $null } else { "Tally import reported an error" }
       } | ConvertTo-Json
-      Invoke-RestMethod -Uri "$CaDeskUrl/api/ledger-sync/outgoing-vouchers/report-status" -Method Post -Body $rep -ContentType "application/json" | Out-Null
+      Invoke-RestMethod -Uri "$CaDeskUrl/api/ledger-sync/outgoing-vouchers/report-status" -Method Post -Headers $AgentHeaders -Body $rep -ContentType "application/json" | Out-Null
     }
 
     Send-CaDeskHeartbeat "Connected"
@@ -749,7 +768,7 @@ do {
 } while (-not $RunOnce)
 """;
 
-        string cliCmd = $"dotnet run --project tools/CaDesk.TallyBridge -- --url \"{cleanApiUrl}\" --token \"{agent.AgentToken}\" --tally \"{cleanTallyUrl}\" --company \"{agent.CompanyName}\"";
+        string cliCmd = $"dotnet run --project tools/CaDesk.TallyBridge -- --url \"{cleanApiUrl}\" --token \"{plainToken}\" --tally \"{cleanTallyUrl}\" --company \"{agent.CompanyName}\"";
 
         return new WindowsTallyBridgeBundleDto(
             AgentId: agent.Id,
@@ -773,7 +792,7 @@ do {
         if (string.IsNullOrWhiteSpace(agentToken))
             return null;
 
-        string token = agentToken.Trim();
+        string token = HashAgentToken(agentToken);
         if (!_tenant.HasTenant)
         {
             var found = (await _db.Database.SqlQuery<AgentTokenLookup>($"""
@@ -793,7 +812,11 @@ do {
         if (_featureFlags is not null && !await _featureFlags.IsEnabledAsync(FeatureKeys.LedgerSync, ct))
             throw new BusinessRuleException($"Feature module '{FeatureKeys.LedgerSync}' is not enabled for this firm.", 404);
 
-        return await _db.ErpSyncAgentConfigs.FirstOrDefaultAsync(x => x.AgentToken == token && x.IsActive, ct);
+        var agent = await _db.ErpSyncAgentConfigs.FirstOrDefaultAsync(x => x.AgentToken == token && x.IsActive, ct);
+        if (agent is null) return null;
+        // constant-time confirmation of the stored hash
+        return CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(agent.AgentToken), Encoding.ASCII.GetBytes(token))
+            ? agent : null;
     }
 
     public sealed class AgentTokenLookup

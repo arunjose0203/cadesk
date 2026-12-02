@@ -30,7 +30,7 @@ public static class ConnectedBankingEndpoints
             }
             catch (ArgumentException ex)
             {
-                return Results.BadRequest(new { error = ex.Message });
+                return Results.BadRequest(new { error = ApiErrors.Safe(ex) });
             }
         }).RequireAuthorization(Policies.FirmMember);
 
@@ -44,7 +44,7 @@ public static class ConnectedBankingEndpoints
             }
             catch (Exception ex)
             {
-                return Results.BadRequest(new { error = ex.Message });
+                return Results.BadRequest(new { error = ApiErrors.Safe(ex) });
             }
         }).RequireAuthorization(Policies.FirmMember);
 
@@ -64,7 +64,7 @@ public static class ConnectedBankingEndpoints
             }
             catch (ArgumentException ex)
             {
-                return Results.BadRequest(new { error = ex.Message });
+                return Results.BadRequest(new { error = ApiErrors.Safe(ex) });
             }
         }).RequirePermission(Perms.BankingPayoutCreate);
 
@@ -79,7 +79,7 @@ public static class ConnectedBankingEndpoints
             }
             catch (InvalidOperationException ex)
             {
-                return Results.BadRequest(new { error = ex.Message });
+                return Results.BadRequest(new { error = ApiErrors.Safe(ex) });
             }
         }).RequirePermission(Perms.BankingPayoutCreate);
 
@@ -94,11 +94,11 @@ public static class ConnectedBankingEndpoints
             }
             catch (InvalidOperationException ex)
             {
-                return Results.UnprocessableEntity(new { error = ex.Message });
+                return Results.UnprocessableEntity(new { error = ApiErrors.Safe(ex) });
             }
             catch (Exception ex)
             {
-                return Results.BadRequest(new { error = ex.Message });
+                return Results.BadRequest(new { error = ApiErrors.Safe(ex) });
             }
         }).RequirePermission(Perms.BankingPayoutApprove);
 
@@ -113,7 +113,7 @@ public static class ConnectedBankingEndpoints
             }
             catch (Exception ex)
             {
-                return Results.BadRequest(new { error = ex.Message });
+                return Results.BadRequest(new { error = ApiErrors.Safe(ex) });
             }
         }).RequirePermission(Perms.BankingPayoutApprove);
 
@@ -128,7 +128,7 @@ public static class ConnectedBankingEndpoints
             }
             catch (Exception ex)
             {
-                return Results.BadRequest(new { error = ex.Message });
+                return Results.BadRequest(new { error = ApiErrors.Safe(ex) });
             }
         }).RequireAuthorization(Policies.FirmMember);
 

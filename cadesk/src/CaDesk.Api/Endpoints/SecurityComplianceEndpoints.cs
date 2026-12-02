@@ -46,7 +46,8 @@ public static class SecurityComplianceEndpoints
         // Public / RFP Trust Center Overview
         g.MapGet("/trust-center/overview", async (SecurityComplianceService svc, CancellationToken ct) =>
             Results.Ok(await svc.GetTrustCenterOverviewAsync(ct)))
-            .AllowAnonymous();
+            .AllowAnonymous()
+            .RequireRateLimiting(RateLimitPolicies.Public);
 
         return app;
     }

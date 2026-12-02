@@ -137,7 +137,12 @@ services:
       Notifications__Email__SesRegion: ${SES_REGION:-ap-south-1}
       Notifications__WhatsApp__Mode: ${WHATSAPP_MODE:-Log}
       Notifications__WhatsApp__VerifyToken: ${WHATSAPP_VERIFY_TOKEN:-}
+      Notifications__WhatsApp__AppSecret: ${WHATSAPP_APP_SECRET:-}
       RateLimits__AuthPerMinute: ${RATE_LIMIT_AUTH_PER_MINUTE:-20}
+      RateLimits__PublicPerMinute: ${RATE_LIMIT_PUBLIC_PER_MINUTE:-30}
+      RateLimits__OtpPer10Minutes: ${RATE_LIMIT_OTP_PER_10_MINUTES:-5}
+      RateLimits__AgentPerMinute: ${RATE_LIMIT_AGENT_PER_MINUTE:-120}
+      RateLimits__PerUserPerMinute: ${RATE_LIMIT_PER_USER_PER_MINUTE:-600}
       Observability__MetricsPort: ${METRICS_PORT:-9090}
       Sentry__Dsn: ${SENTRY_DSN:-}
       Sentry__TracesSampleRate: ${SENTRY_TRACES_SAMPLE_RATE:-0.1}

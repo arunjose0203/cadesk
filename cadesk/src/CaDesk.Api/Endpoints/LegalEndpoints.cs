@@ -12,7 +12,8 @@ public static class LegalEndpoints
         var g = app.MapGroup("/api/legal").WithTags("Legal");
 
         // public: the current versions, for the sign-up page
-        g.MapGet("/documents", () => Results.Ok(LegalService.Published())).AllowAnonymous();
+        g.MapGet("/documents", () => Results.Ok(LegalService.Published())).AllowAnonymous()
+            .RequireRateLimiting(RateLimitPolicies.Public);
 
         g.MapGet("/status", async (HttpContext http, LegalService svc, CancellationToken ct) =>
                 Results.Ok(await svc.StatusAsync(ManagesFirm(http), ct)))

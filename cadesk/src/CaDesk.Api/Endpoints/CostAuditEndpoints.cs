@@ -145,7 +145,7 @@ public static class CostAuditEndpoints
             }
             catch (ArgumentException ex)
             {
-                return Results.BadRequest(new { error = ex.Message });
+                return Results.BadRequest(new { error = ApiErrors.Safe(ex) });
             }
         }).RequirePermission(Perms.CostAuditCertify);
 

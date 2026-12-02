@@ -37,6 +37,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         Environment.SetEnvironmentVariable("ConnectionStrings__Owner", OwnerCs);
         Environment.SetEnvironmentVariable("Jwt__SigningKey", "test-only-signing-key-32-chars-minimum-0123456789");
         Environment.SetEnvironmentVariable("RateLimits__AuthPerMinute", "100000");
+        // the suite makes many calls from one "IP" and as few users; RateLimitTests checks the limits themselves
+        foreach (var key in new[] { "PortalPerMinute", "PublicPerMinute", "OtpPer10Minutes", "WebhookPerMinute", "AgentPerMinute", "PerUserPerMinute" })
+            Environment.SetEnvironmentVariable("RateLimits__" + key, "100000");
         Environment.SetEnvironmentVariable("Observability__MetricsPort", "0");
     }
 

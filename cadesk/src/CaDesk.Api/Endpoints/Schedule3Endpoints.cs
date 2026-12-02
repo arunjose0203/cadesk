@@ -109,7 +109,7 @@ public static class Schedule3Endpoints
             }
             catch (KeyNotFoundException ex)
             {
-                return Results.NotFound(new { error = ex.Message });
+                return Results.NotFound(new { error = ApiErrors.Safe(ex) });
             }
         }).RequirePermission(Perms.Schedule3Read);
 

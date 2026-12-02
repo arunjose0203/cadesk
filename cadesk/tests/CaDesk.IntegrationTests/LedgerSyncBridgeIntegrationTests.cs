@@ -43,34 +43,62 @@ public class LedgerSyncBridgeIntegrationTests(ApiFactory api) : IClassFixture<Ap
             SyncBankFeeds: true));
         Assert.Equal(HttpStatusCode.OK, agentCreate.StatusCode);
         var agent = (await agentCreate.Content.ReadFromJsonAsync<ErpSyncAgentConfigDto>())!;
-        Assert.StartsWith("ca_sync_", agent.AgentToken);
+        Assert.StartsWith("ca_sync_", agent.AgentToken); // shown once, on create
+        var firstToken = agent.AgentToken;
 
-        // 2. Partner downloads pre-configured Windows PowerShell Bridge & .NET appsettings bundle
-        var bundleRes = await http.GetAsync($"/api/ledger-sync/agents/{agent.Id}/bridge-bundle");
+        // 76.3: lists never return the token (only its hash is stored)
+        var listed = await http.GetFromJsonAsync<List<ErpSyncAgentConfigDto>>($"/api/ledger-sync/agents?clientId={client.Id}");
+        Assert.All(listed!, a => Assert.Equal("", a.AgentToken));
+
+        // 2. Partner downloads pre-configured Windows PowerShell Bridge & .NET appsettings bundle (issues a new token)
+        var bundleRes = await http.PostAsync($"/api/ledger-sync/agents/{agent.Id}/bridge-bundle", null);
         Assert.Equal(HttpStatusCode.OK, bundleRes.StatusCode);
         var bundle = (await bundleRes.Content.ReadFromJsonAsync<WindowsTallyBridgeBundleDto>())!;
         Assert.EndsWith(".ps1", bundle.ScriptFileName);
-        Assert.Contains(agent.AgentToken, bundle.PowerShellScript);
+        string agentToken;
+        using (var cfg = JsonDocument.Parse(bundle.AppSettingsJson))
+            agentToken = cfg.RootElement.GetProperty("agentToken").GetString()!;
+        Assert.StartsWith("ca_sync_", agentToken);
+        Assert.NotEqual(firstToken, agentToken);
+        Assert.Contains(agentToken, bundle.PowerShellScript);
+        Assert.Contains("X-CaDesk-Agent-Token", bundle.PowerShellScript);
+        Assert.DoesNotContain("?agentToken=", bundle.PowerShellScript);
         Assert.Contains("http://localhost:9000", bundle.PowerShellScript);
         Assert.Contains("/api/ledger-sync/trial-balance/push", bundle.PowerShellScript);
-        using (JsonDocument.Parse(bundle.AppSettingsJson)) { }
 
-        // 3. Unauthenticated local Windows agent (NO JWT Bearer header) connects using AgentToken only
+        // the stored value is the hash, never the token itself
+        await using (var conn = new Npgsql.NpgsqlConnection(ApiFactory.OwnerCs))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new Npgsql.NpgsqlCommand("select agent_token from erp_sync_agent_configs where id = @id", conn);
+            cmd.Parameters.AddWithValue("id", agent.Id);
+            var stored = (string)(await cmd.ExecuteScalarAsync())!;
+            Assert.Equal(LedgerSyncService.HashAgentToken(agentToken), stored);
+            Assert.DoesNotContain("ca_sync_", stored);
+        }
+
+        // 3. Unauthenticated local Windows agent (NO JWT Bearer header) connects with the agent-token header only
         using var anonClient = api.CreateClient();
+        anonClient.DefaultRequestHeaders.Add(LedgerSyncService.AgentTokenHeader, agentToken);
 
-        // Reject invalid token with 401
-        var badHb = await anonClient.PostAsJsonAsync("/api/ledger-sync/agents/heartbeat",
-            new AgentHeartbeatRequest("ca_sync_invalid_token_xyz", AgentSyncStatus.Connected, null));
-        Assert.Equal(HttpStatusCode.Unauthorized, badHb.StatusCode);
+        // Reject an invalid token, the token rotated out by the bundle, and a token sent only in the body
+        foreach (var (header, bodyToken) in new[] { ("ca_sync_invalid_token_xyz", ""), (firstToken, ""), ((string?)null, agentToken) })
+        {
+            using var badClient = api.CreateClient();
+            if (header is not null) badClient.DefaultRequestHeaders.Add(LedgerSyncService.AgentTokenHeader, header);
+            var badHb = await badClient.PostAsJsonAsync("/api/ledger-sync/agents/heartbeat",
+                new AgentHeartbeatRequest(bodyToken, AgentSyncStatus.Connected, null));
+            Assert.Equal(HttpStatusCode.Unauthorized, badHb.StatusCode);
+        }
 
         // Valid heartbeat
         var hbRes = await anonClient.PostAsJsonAsync("/api/ledger-sync/agents/heartbeat",
-            new AgentHeartbeatRequest(agent.AgentToken, AgentSyncStatus.Connected, null));
+            new AgentHeartbeatRequest("", AgentSyncStatus.Connected, null));
         Assert.Equal(HttpStatusCode.OK, hbRes.StatusCode);
 
         // Push Daybook vouchers parsed from Tally port 9000
         var vchSyncRes = await anonClient.PostAsJsonAsync("/api/ledger-sync/vouchers/batch-sync", new BatchSyncVouchersRequest(
-            AgentToken: agent.AgentToken,
+            AgentToken: "",
             Vouchers:
             [
                 new BatchSyncVouchersItem("PMT/001", "guid-001", ErpVoucherType.Payment, new DateOnly(2025, 11, 10), new DateOnly(2025, 11, 10), 125_000m, "Malabar Cardamom Suppliers", "SBI Cash Credit A/c", "NEFT Cardamom lot", "NEFT991", new DateOnly(2025, 11, 10), "Malabar Cardamom"),
@@ -90,7 +118,7 @@ public class LedgerSyncBridgeIntegrationTests(ApiFactory api) : IClassFixture<Ap
         </ENVELOPE>
         """;
         var tbPushRes = await anonClient.PostAsJsonAsync("/api/ledger-sync/trial-balance/push",
-            new PushAgentTrialBalanceRequest(agent.AgentToken, "2025-26", tallyTbXml, "live_tally_tb.xml"));
+            new PushAgentTrialBalanceRequest("", "2025-26", tallyTbXml, "live_tally_tb.xml"));
         Assert.Equal(HttpStatusCode.OK, tbPushRes.StatusCode);
         var tbImport = (await tbPushRes.Content.ReadFromJsonAsync<TrialBalanceImportDto>())!;
         Assert.Equal(2, tbImport.TotalLedgersCount);
@@ -114,14 +142,14 @@ public class LedgerSyncBridgeIntegrationTests(ApiFactory api) : IClassFixture<Ap
         var authOut = await http.PostAsync($"/api/ledger-sync/outgoing-vouchers/{outVch.Id}/authorize", null);
         Assert.Equal(HttpStatusCode.OK, authOut.StatusCode);
 
-        var queueRes = await anonClient.GetAsync($"/api/ledger-sync/outgoing-vouchers/pending-queue?agentToken={Uri.EscapeDataString(agent.AgentToken)}");
+        var queueRes = await anonClient.GetAsync("/api/ledger-sync/outgoing-vouchers/pending-queue");
         Assert.Equal(HttpStatusCode.OK, queueRes.StatusCode);
         var queue = (await queueRes.Content.ReadFromJsonAsync<List<ErpOutgoingVoucherDto>>())!;
         Assert.Single(queue);
         Assert.Contains("<TALLYREQUEST>Import Data</TALLYREQUEST>", queue[0].GeneratedXmlPayload);
 
         var reportRes = await anonClient.PostAsJsonAsync("/api/ledger-sync/outgoing-vouchers/report-status",
-            new ReportOutgoingVoucherStatusRequest(queue[0].Id, agent.AgentToken, OutgoingVoucherStatus.PostedSuccessfully, "JRN/9001", "<RESPONSE><CREATED>1</CREATED></RESPONSE>", null));
+            new ReportOutgoingVoucherStatusRequest(queue[0].Id, "", OutgoingVoucherStatus.PostedSuccessfully, "JRN/9001", "<RESPONSE><CREATED>1</CREATED></RESPONSE>", null));
         Assert.Equal(HttpStatusCode.OK, reportRes.StatusCode);
 
         var verifyList = await http.GetFromJsonAsync<List<ErpOutgoingVoucherDto>>($"/api/ledger-sync/outgoing-vouchers?clientId={client.Id}");

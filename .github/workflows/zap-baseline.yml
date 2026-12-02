@@ -1,0 +1,28 @@
+name: OWASP ZAP baseline (staging)
+
+# Sprint 76.6: passive scan of the staging site. Run by hand after a staging deploy, and weekly.
+# Set the repository variable STAGING_URL (for example https://staging.cadesk.in) to enable it.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "30 21 * * 0" # Monday 03:00 IST
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  zap:
+    if: vars.STAGING_URL != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: ZAP baseline scan
+        uses: zaproxy/action-baseline@v0.14.0
+        with:
+          target: ${{ vars.STAGING_URL }}
+          rules_file_name: .zap/rules.tsv
+          cmd_options: "-a"
+          allow_issue_writing: true
+          issue_title: "ZAP baseline findings (staging)"

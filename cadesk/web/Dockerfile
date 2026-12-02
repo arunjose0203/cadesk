@@ -39,12 +39,22 @@ RUN --mount=type=secret,id=sentry_auth_token,required=false \
 # makes the release pipeline's Trivy scan (CRITICAL/HIGH, fixed only) fail.
 # ------------------------------------------------------------------------------
 FROM golang:1-alpine AS caddy-build
-RUN apk add --no-cache git && \
-    go install github.com/caddyserver/xcaddy/cmd/xcaddy@latest
+RUN apk add --no-cache git
 WORKDIR /caddy
-# xcaddy builds the latest Caddy release with this (latest) Go toolchain
-RUN CGO_ENABLED=0 xcaddy build --output /usr/bin/caddy && \
-    /usr/bin/caddy version
+# Latest Caddy release + the standard modules, built with this (latest) Go toolchain. The golang.org/x modules
+# (crypto, net, text, ...) are raised to their newest releases: they keep stable APIs and are where most fixable
+# CVEs land before Caddy's next release. Other dependencies stay at the versions Caddy pins.
+RUN go mod init cadesk/caddy && \
+    printf '%s\n' 'package main' 'import (' '  caddycmd "github.com/caddyserver/caddy/v2/cmd"' \
+      '  _ "github.com/caddyserver/caddy/v2/modules/standard"' ')' 'func main() { caddycmd.Main() }' > main.go && \
+    go get github.com/caddyserver/caddy/v2@latest && go mod tidy && \
+    cp go.mod go.mod.pinned && cp go.sum go.sum.pinned && \
+    { ( for m in $(go list -m all | awk '/^golang.org\/x\//{print $1}'); do go get "$m@latest" || exit 1; done && \
+        go mod tidy && CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /usr/bin/caddy . ) || \
+      { echo "golang.org/x upgrade did not build; using the versions Caddy pins" && \
+        cp go.mod.pinned go.mod && cp go.sum.pinned go.sum && \
+        CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /usr/bin/caddy . ; } ; } && \
+    /usr/bin/caddy version && /usr/bin/caddy list-modules | grep -q '^http.handlers.file_server$'
 
 # ------------------------------------------------------------------------------
 # Stage 3: Serve with Hardened Caddy 2 Reverse Proxy & Web Server
