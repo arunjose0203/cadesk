@@ -240,6 +240,9 @@ function Workspace() {
     setNotice(reason ?? null)
     navigatePublic('auth')
   }
+  // Latest signOut for the idle timer, so its listeners aren't re-registered on every render.
+  const signOutRef = useRef(signOut)
+  useEffect(() => { signOutRef.current = signOut })
 
   // Sign out after the firm's inactivity limit (security.session_timeout_min). The server enforces it too.
   const timeoutMinutes = user?.sessionTimeoutMinutes
@@ -248,7 +251,7 @@ function Workspace() {
     const reset = () => {
       window.clearTimeout(idleTimer.current)
       idleTimer.current = window.setTimeout(
-        () => signOut('You were signed out after a period of inactivity.'), timeoutMinutes * 60_000)
+        () => signOutRef.current('You were signed out after a period of inactivity.'), timeoutMinutes * 60_000)
     }
     const events = ['mousemove', 'keydown', 'click', 'scroll', 'touchstart'] as const
     events.forEach(e => window.addEventListener(e, reset, { passive: true }))

@@ -34,9 +34,25 @@ RUN --mount=type=secret,id=sentry_auth_token,required=false \
     find /web/dist -name '*.map' -delete
 
 # ------------------------------------------------------------------------------
-# Stage 2: Serve with Hardened Caddy 2 Reverse Proxy & Web Server
+# Stage 2: Rebuild Caddy with the current Go toolchain and patched dependencies.
+# The stock caddy:2-alpine binary often lags on Go stdlib / module CVE fixes, which
+# makes the release pipeline's Trivy scan (CRITICAL/HIGH, fixed only) fail.
+# ------------------------------------------------------------------------------
+FROM golang:1-alpine AS caddy-build
+RUN apk add --no-cache git && \
+    go install github.com/caddyserver/xcaddy/cmd/xcaddy@latest
+WORKDIR /caddy
+# xcaddy builds the latest Caddy release with this (latest) Go toolchain
+RUN CGO_ENABLED=0 xcaddy build --output /usr/bin/caddy && \
+    /usr/bin/caddy version
+
+# ------------------------------------------------------------------------------
+# Stage 3: Serve with Hardened Caddy 2 Reverse Proxy & Web Server
 # ------------------------------------------------------------------------------
 FROM caddy:2-alpine
+# Pick up Alpine security fixes released after the base image was published
+RUN apk upgrade --no-cache
+COPY --from=caddy-build /usr/bin/caddy /usr/bin/caddy
 WORKDIR /srv
 
 # Copy compiled SPA static assets
