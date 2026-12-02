@@ -14,6 +14,7 @@ import {
   type CreateLdcRequest
 } from './api'
 import { TdsRpuExportTab } from './tds/TdsRpuExportTab'
+import { NilTdsDeclarationsTab } from './tds/NilTdsDeclarationsTab'
 import { TdsForm16ImportTab } from './tds/TdsForm16ImportTab'
 import {
   COUNTRY_27Q_CODES,
@@ -23,7 +24,7 @@ import {
 } from './tds/tdsHelpers'
 
 export const TdsPage: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'deductions' | 'challans' | 'ldc' | 'calculator' | 'returns' | 'import'>('deductions')
+  const [activeTab, setActiveTab] = useState<'deductions' | 'challans' | 'ldc' | 'calculator' | 'returns' | 'import' | 'declarations'>('deductions')
   const [summary, setSummary] = useState<TdsSummaryDto | null>(null)
   const [clients, setClients] = useState<Client[]>([])
   const [deductions, setDeductions] = useState<TdsDeductionDto[]>([])
@@ -515,6 +516,20 @@ export const TdsPage: React.FC = () => {
         >
           Form 16 / 16A Import
         </button>
+        <button
+          onClick={() => setActiveTab('declarations')}
+          style={{
+            padding: '10px 20px',
+            background: 'none',
+            border: 'none',
+            borderBottom: activeTab === 'declarations' ? '2px solid var(--accent)' : '2px solid transparent',
+            color: activeTab === 'declarations' ? 'var(--accent)' : 'var(--muted)',
+            fontWeight: activeTab === 'declarations' ? 600 : 500,
+            cursor: 'pointer'
+          }}
+        >
+          Form 121 / 15G / 15H
+        </button>
       </div>
 
       {/* Tab 1: Deductions Register */}
@@ -895,6 +910,16 @@ export const TdsPage: React.FC = () => {
           financialYear={selectedFy}
           quarter={selectedQuarter}
           onImported={loadData}
+          onNotify={handleNotify}
+        />
+      )}
+
+      {/* Tab 7: Nil-TDS declarations (Form 121; 15G / 15H before tax year 2026-27) */}
+      {activeTab === 'declarations' && (
+        <NilTdsDeclarationsTab
+          clients={clients}
+          selectedClientId={selectedClientId}
+          onSelectClient={setSelectedClientId}
           onNotify={handleNotify}
         />
       )}

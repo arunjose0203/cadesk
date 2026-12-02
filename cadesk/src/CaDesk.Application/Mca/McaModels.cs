@@ -32,7 +32,9 @@ public sealed record CreateCompanyRequest(
     DateOnly IncorporationDate,
     string? CompanyStatus,
     DateOnly? LastAgmDate,
-    int? FinancialYearEndMonth
+    int? FinancialYearEndMonth,
+    // for an LLP: latest turnover (small-LLP status, audit, Form 11 certificate)
+    decimal? AnnualTurnover = null
 );
 
 public sealed record DirectorDinDto(
@@ -139,8 +141,19 @@ public sealed record CalculateMcaLateFeeRequest(
     string FormType,
     DateOnly DueDate,
     DateOnly FilingDate,
-    decimal? PaidUpCapital
+    decimal? PaidUpCapital,
+    // LLP forms: turnover decides small-LLP status; PaidUpCapital is the contribution
+    decimal? LlpTurnover = null
 );
+
+public sealed record GenerateLlpFilingsRequest(int FinancialYearStart, decimal? Turnover);
+
+public sealed record LlpAnnualFilingsResult(
+    Guid CompanyId,
+    string Llpin,
+    string FinancialYear,
+    CaDesk.Domain.Mca.LlpAnnualCompliance Compliance,
+    IReadOnlyList<McaFilingDto> Filings);
 
 public sealed record McaLateFeeCalculationResult(
     string FormType,

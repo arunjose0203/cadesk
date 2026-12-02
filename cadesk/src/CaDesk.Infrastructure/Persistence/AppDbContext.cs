@@ -240,6 +240,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
     public DbSet<CaDesk.Domain.Legal.LegalAcceptance> LegalAcceptances => Set<CaDesk.Domain.Legal.LegalAcceptance>();
     public DbSet<CaDesk.Domain.Support.ProblemReport> ProblemReports => Set<CaDesk.Domain.Support.ProblemReport>();
     public DbSet<CaDesk.Domain.Privacy.DataPrincipalRequest> DataPrincipalRequests => Set<CaDesk.Domain.Privacy.DataPrincipalRequest>();
+    public DbSet<CaDesk.Domain.Tds.NilTdsDeclaration> NilTdsDeclarations => Set<CaDesk.Domain.Tds.NilTdsDeclaration>();
+    public DbSet<CaDesk.Domain.Tax.UpdatedReturnCase> UpdatedReturnCases => Set<CaDesk.Domain.Tax.UpdatedReturnCase>();
+    public DbSet<CaDesk.Domain.Tax.NpoAuditAssessment> NpoAuditAssessments => Set<CaDesk.Domain.Tax.NpoAuditAssessment>();
     public DbSet<CaDesk.Domain.Office.LeaveBalance> LeaveBalances => Set<CaDesk.Domain.Office.LeaveBalance>();
     public DbSet<CaDesk.Domain.Office.LeaveRequest> LeaveRequests => Set<CaDesk.Domain.Office.LeaveRequest>();
     public DbSet<CaDesk.Domain.Office.OfficeExpense> OfficeExpenses => Set<CaDesk.Domain.Office.OfficeExpense>();
@@ -1548,6 +1551,17 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
         b.Entity<CaDesk.Domain.Legal.LegalAcceptance>(e => e.ToTable("legal_acceptances"));
         b.Entity<CaDesk.Domain.Support.ProblemReport>(e => e.ToTable("problem_reports"));
         b.Entity<CaDesk.Domain.Privacy.DataPrincipalRequest>(e => e.ToTable("data_principal_requests"));
+        b.Entity<CaDesk.Domain.Tds.NilTdsDeclaration>(e => e.ToTable("nil_tds_declarations"));
+        b.Entity<CaDesk.Domain.Tax.UpdatedReturnCase>(e =>
+        {
+            e.ToTable("updated_return_cases");
+            e.Property(x => x.InputsJson).HasColumnType("jsonb");
+        });
+        b.Entity<CaDesk.Domain.Tax.NpoAuditAssessment>(e =>
+        {
+            e.ToTable("npo_audit_assessments");
+            e.Property(x => x.InputsJson).HasColumnType("jsonb");
+        });
         b.Entity<CaDesk.Domain.Office.LeaveBalance>(e => e.ToTable("leave_balances"));
         b.Entity<CaDesk.Domain.Office.LeaveRequest>(e => e.ToTable("leave_requests"));
         b.Entity<CaDesk.Domain.Office.OfficeExpense>(e => e.ToTable("office_expenses"));

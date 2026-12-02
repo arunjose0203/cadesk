@@ -15,13 +15,15 @@ import { PdfActions } from './pdf/PdfActions'
 import { BusinessTaxDeskTab } from './tax/BusinessTaxDeskTab'
 import { PersonalExtendedTaxTab } from './tax/PersonalExtendedTaxTab'
 import { TrustTaxTab } from './tax/TrustTaxTab'
+import { UpdatedReturnTab } from './tax/UpdatedReturnTab'
+import { NpoAuditTab } from './tax/NpoAuditTab'
 import { buildTaxComputationPdfBlocks, buildTaxComputationPreviewPdfBlocks } from './tax/taxComputationPdf'
 
 const fmtInr = (n: number) =>
   new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(n)
 
 export function TaxPage() {
-  const [activeTab, setActiveTab] = useState<'calculator' | 'extended' | 'business' | 'trust' | 'history'>('calculator')
+  const [activeTab, setActiveTab] = useState<'calculator' | 'extended' | 'business' | 'trust' | 'updated' | 'npo' | 'history'>('calculator')
   const [clients, setClients] = useState<Client[]>([])
   const [computations, setComputations] = useState<TaxComputationDto[]>([])
   const [loading, setLoading] = useState(false)
@@ -322,6 +324,34 @@ export function TaxPage() {
             }}
           >
             Trust / NGO (ITR-7)
+          </button>
+          <button
+            onClick={() => setActiveTab('npo')}
+            style={{
+              padding: '8px 16px',
+              borderRadius: '6px',
+              background: activeTab === 'npo' ? 'var(--accent)' : 'var(--card-subtle)',
+              color: activeTab === 'npo' ? '#fff' : 'var(--text-secondary)',
+              fontWeight: 500,
+              border: activeTab === 'npo' ? '1px solid var(--accent)' : '1px solid var(--border)',
+              cursor: 'pointer'
+            }}
+          >
+            Trust Audit (10B / 10BB / 112)
+          </button>
+          <button
+            onClick={() => setActiveTab('updated')}
+            style={{
+              padding: '8px 16px',
+              borderRadius: '6px',
+              background: activeTab === 'updated' ? 'var(--accent)' : 'var(--card-subtle)',
+              color: activeTab === 'updated' ? '#fff' : 'var(--text-secondary)',
+              fontWeight: 500,
+              border: activeTab === 'updated' ? '1px solid var(--accent)' : '1px solid var(--border)',
+              cursor: 'pointer'
+            }}
+          >
+            Updated Return (ITR-U)
           </button>
           <button
             onClick={() => setActiveTab('history')}
@@ -836,6 +866,10 @@ export function TaxPage() {
           onSuccess={setSuccessMsg}
         />
       )}
+
+      {activeTab === 'npo' && <NpoAuditTab clients={clients} onError={setError} onSuccess={setSuccessMsg} />}
+
+      {activeTab === 'updated' && <UpdatedReturnTab clients={clients} onError={setError} onSuccess={setSuccessMsg} />}
 
       {/* Tab 3: Saved Computations Records */}
       {activeTab === 'history' && (

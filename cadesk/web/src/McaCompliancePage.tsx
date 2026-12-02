@@ -15,9 +15,10 @@ import {
   type CreateFilingRequest,
   type CreateResolutionRequest
 } from './api'
+import { LlpComplianceTab } from './mca/LlpComplianceTab'
 
 export const McaCompliancePage: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'companies' | 'directors' | 'filings' | 'resolutions' | 'calculator'>('companies')
+  const [activeTab, setActiveTab] = useState<'companies' | 'directors' | 'filings' | 'resolutions' | 'calculator' | 'llp'>('companies')
   const [summary, setSummary] = useState<McaComplianceSummaryDto | null>(null)
   const [clients, setClients] = useState<Client[]>([])
   const [companies, setCompanies] = useState<CompanyMasterDto[]>([])
@@ -449,6 +450,20 @@ export const McaCompliancePage: React.FC = () => {
         >
           Section 403 Fee Simulator
         </button>
+        <button
+          onClick={() => setActiveTab('llp')}
+          style={{
+            padding: '10px 20px',
+            background: 'none',
+            border: 'none',
+            borderBottom: activeTab === 'llp' ? '2px solid var(--accent)' : '2px solid transparent',
+            color: activeTab === 'llp' ? 'var(--accent)' : 'var(--muted)',
+            fontWeight: activeTab === 'llp' ? 600 : 500,
+            cursor: 'pointer'
+          }}
+        >
+          LLP Form 8 / 11
+        </button>
       </div>
 
       {/* Tab 1: Companies */}
@@ -750,6 +765,10 @@ export const McaCompliancePage: React.FC = () => {
       )}
 
       {/* Tab 5: Fee Simulator */}
+      {activeTab === 'llp' && (
+        <LlpComplianceTab companies={companies} onChanged={loadData} onError={setError} onSuccess={setSuccess} />
+      )}
+
       {activeTab === 'calculator' && (
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
           <div style={{ backgroundColor: 'var(--card)', padding: '24px', borderRadius: '8px', border: '1px solid var(--border)' }}>
@@ -778,6 +797,8 @@ export const McaCompliancePage: React.FC = () => {
                   <option value="ADT-1">ADT-1 (Auditor Appointment - Slab Multipliers)</option>
                   <option value="DPT-3">DPT-3 (Return of Deposits - Slab Multipliers)</option>
                   <option value="MSME-1">MSME-1 (Half Yearly Return - Slab Multipliers)</option>
+                  <option value="LLP-11">LLP Form 11 (Annual Return - multiples of normal fee)</option>
+                  <option value="LLP-8">LLP Form 8 (Account &amp; Solvency - multiples of normal fee)</option>
                 </select>
               </div>
 
@@ -895,12 +916,12 @@ export const McaCompliancePage: React.FC = () => {
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div>
-                  <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>CIN (21 characters):</label>
+                  <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>{companyForm.companyClass === 'LLP' ? 'LLPIN (e.g. AAB-1234):' : 'CIN (21 characters):'}</label>
                   <input
                     type="text"
                     required
                     value={companyForm.cin}
-                    placeholder="e.g. U72200MH2021PTC123456"
+                    placeholder={companyForm.companyClass === 'LLP' ? 'e.g. AAB-1234' : 'e.g. U72200MH2021PTC123456'}
                     onChange={(e) => setCompanyForm(prev => ({ ...prev, cin: e.target.value.toUpperCase() }))}
                     style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-subtle)' }}
                   />

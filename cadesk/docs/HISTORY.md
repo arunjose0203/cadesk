@@ -1395,3 +1395,36 @@ API:
 - `GET /api/foreign-remittance/fla/returns/{id}/report-html` (`fema.fla.certify`)
 - `POST /api/foreign-remittance/evaluate-mfn` (`fema.firms.manage`)
 - `POST /api/foreign-remittance/evaluate-pe` (`fema.firms.manage`)
+
+## Nil-TDS declarations, ITR-U, trust audit report and LLP annual filings (2 Dec 2026)
+
+- **Form 121 / 15G / 15H register** (TDS → "Form 121 / 15G / 15H"): for a payer client (bank, company), records the
+  declarations it receives. Form 121 (Income-tax Act 2025, s.393(6), Rule 211) from tax year 2026-27; Forms 15G / 15H
+  (s.197A, Rule 29C) before that. Refuses companies, firms, non-residents, a missing PAN and any tax payable; below 60,
+  warns when the income covered exceeds the basic exemption limit. Allots the UIN (G / H + 9 digits for 15G / 15H,
+  10 digits for Form 121, per payer TAN and year) and the statement due date (15G / 15H quarterly: 15 Jul, 15 Oct,
+  15 Jan, 30 Apr; Form 121: 7th of the next month). CSV export per payer and year; check the column layout against the
+  current e-filing utility before uploading.
+- **Updated return (ITR-U)** (Tax → "Updated Return (ITR-U)"): s.139(8A) / s.140B (1961 Act), s.263(6) / s.267
+  (2025 Act). 48-month window, additional tax 25 / 50 / 60 / 70% of tax and interest still payable, a further 10%
+  when filed after a reassessment notice (Finance Act 2026, from 1 Mar 2026), the bars (search, survey, assessment
+  pending or done, already filed, loss returns), and the earliest date (after the revised-return deadline). Cases
+  move draft → tax paid → filed (acknowledgement number required).
+- **Trust audit report** (Tax → "Trust Audit (10B / 10BB / 112)"): Form 10B or 10BB up to tax year 2025-26 (Rules
+  16CC / 17B), Form 112 (s.348) from 2026-27 with the small / large NPO test; due 30 September; 85% application
+  shortfall; tax at 30% on anonymous donations above the higher of ₹1 lakh or 5% of donations.
+- **LLP Form 11 / Form 8** (ROC / MCA → "LLP"): LLPs can now be added with their LLPIN (`AAB-1234`); before this,
+  the company master rejected every LLPIN as an invalid CIN. Creates Form 11 (due 30 May) and Form 8 (due 30 Oct)
+  for a year, with the normal fee by contribution, small-LLP status, audit (turnover over ₹40 lakh or contribution
+  over ₹25 lakh) and the CS certificate test for Form 11. Late fees use the LLP additional-fee table (small LLPs:
+  1x to 15x, others 1x to 30x, then ₹10 / ₹20 a day beyond 360 days).
+
+Tables: `nil_tds_declarations`, `updated_return_cases`, `npo_audit_assessments` (migration 0079, RLS per firm);
+`company_master.annual_turnover`.
+
+API:
+- `POST /api/tds/declarations/check`, `GET|POST /api/tds/declarations`, `POST /api/tds/declarations/reported`,
+  `GET /api/tds/declarations/pending-statements`, `GET /api/tds/declarations/export`
+- `POST /api/tax/updated-returns/calculate`, `GET|POST /api/tax/updated-returns`, `PUT /api/tax/updated-returns/{id}/status`
+- `POST /api/tax/npo-audit/evaluate`, `GET|POST /api/tax/npo-audit`, `PUT /api/tax/npo-audit/{id}/status`
+- `POST /api/mca/companies/{id}/llp-annual-filings` (`mca.manage`)

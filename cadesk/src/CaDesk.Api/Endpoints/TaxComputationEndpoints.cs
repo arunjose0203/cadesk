@@ -163,6 +163,44 @@ public static class TaxComputationEndpoints
             return await svc.DeleteAsync(id, ct) ? Results.NoContent() : Results.NotFound();
         }).RequirePermission(Perms.ComputationsRun);
 
+        // ---- Updated return (ITR-U): 48-month window, 25/50/60/70% additional tax (+10% after a reassessment notice)
+        g.MapPost("/updated-returns/calculate", (CaDesk.Domain.Tax.UpdatedReturnInput input, UpdatedReturnService svc) =>
+            Results.Ok(svc.Calculate(input)))
+            .RequirePermission(Perms.ComputationsRun);
+
+        g.MapGet("/updated-returns", async (Guid? clientId, UpdatedReturnService svc, CancellationToken ct) =>
+            Results.Ok(await svc.ListAsync(clientId, ct)))
+            .RequirePermission(Perms.ComputationsRun);
+
+        g.MapPost("/updated-returns", async (SaveUpdatedReturnRequest req, UpdatedReturnService svc, CancellationToken ct) =>
+        {
+            var saved = await svc.SaveAsync(req, ct);
+            return Results.Created($"/api/tax/updated-returns/{saved.Id}", saved);
+        }).RequirePermission(Perms.ComputationsRun);
+
+        g.MapPut("/updated-returns/{id:guid}/status", async (Guid id, UpdateCaseStatusRequest req, UpdatedReturnService svc, CancellationToken ct) =>
+            Results.Ok(await svc.UpdateStatusAsync(id, req, ct)))
+            .RequirePermission(Perms.ComputationsRun);
+
+        // ---- Trust / NPO audit report: Form 10B / 10BB (to tax year 2025-26) or Form 112 (from 2026-27)
+        g.MapPost("/npo-audit/evaluate", (CaDesk.Domain.Tax.NpoAuditInput input, NpoAuditService svc) =>
+            Results.Ok(svc.Evaluate(input)))
+            .RequirePermission(Perms.ComputationsRun);
+
+        g.MapGet("/npo-audit", async (Guid? clientId, NpoAuditService svc, CancellationToken ct) =>
+            Results.Ok(await svc.ListAsync(clientId, ct)))
+            .RequirePermission(Perms.ComputationsRun);
+
+        g.MapPost("/npo-audit", async (SaveNpoAuditRequest req, NpoAuditService svc, CancellationToken ct) =>
+        {
+            var saved = await svc.SaveAsync(req, ct);
+            return Results.Created($"/api/tax/npo-audit/{saved.Id}", saved);
+        }).RequirePermission(Perms.ComputationsRun);
+
+        g.MapPut("/npo-audit/{id:guid}/status", async (Guid id, UpdateCaseStatusRequest req, NpoAuditService svc, CancellationToken ct) =>
+            Results.Ok(await svc.UpdateStatusAsync(id, req, ct)))
+            .RequirePermission(Perms.ComputationsRun);
+
         return app;
     }
 }

@@ -82,6 +82,11 @@ public static class McaComplianceEndpoints
             return Results.Ok(result);
         }).RequirePermission(Perms.McaRead);
 
+        // LLP: this year's Form 11 (30 May) and Form 8 (30 October), with small-LLP, audit and certificate checks
+        g.MapPost("/companies/{id:guid}/llp-annual-filings", async (Guid id, GenerateLlpFilingsRequest req, IMcaComplianceService svc, CancellationToken ct) =>
+            Results.Ok(await svc.GenerateLlpAnnualFilingsAsync(id, req, ct)))
+            .RequirePermission(Perms.McaManage);
+
         return app;
     }
 }

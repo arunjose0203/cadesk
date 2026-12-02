@@ -29,6 +29,11 @@ keys in PostgreSQL + no `:latest` + placeholder secrets (80.4), README split int
 warnings fail CI (79.4). Also fixed, not in this roadmap: **client-portal tokens carried `clients.read` and could
 call staff routes** (a client could list every client of the firm); portal tokens are now confined to `/api/portal`.
 
+Also added on 2 Dec (domain gaps, not in this roadmap; details in `docs/HISTORY.md`): Form 121 / 15G / 15H register
+for payer clients, updated return (ITR-U) calculator and case tracker, trust audit report planner (Form 10B / 10BB,
+Form 112 from tax year 2026-27), and LLP Form 11 / Form 8 with LLP fees. **LLPs could not be added before**: the
+company master rejected every LLPIN as an invalid CIN.
+
 ## 1. Short answer
 
 CaDesk is not ready for paying firms yet. It is also not ready for the pilot firms' real client data until Sprint 73 is done.

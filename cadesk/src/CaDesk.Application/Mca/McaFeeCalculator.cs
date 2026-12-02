@@ -14,10 +14,15 @@ public static class McaFeeCalculator
     public static bool IsValidDin(string? din) =>
         !string.IsNullOrWhiteSpace(din) && DinRegex.IsMatch(din.Trim());
 
+    public static bool IsLlpForm(string formType) => formType is LlpCompliance.Form8 or LlpCompliance.Form11;
+
+    /// <summary>Normal fee. For LLP Forms 8 and 11 <paramref name="paidUpCapital"/> is the LLP's contribution.</summary>
     public static decimal DetermineStandardNormalFee(string formType, decimal paidUpCapital)
     {
         if (formType.StartsWith("DIR-3_KYC", StringComparison.OrdinalIgnoreCase))
             return 0m;
+        if (IsLlpForm(formType))
+            return LlpCompliance.NormalFee(paidUpCapital);
 
         if (paidUpCapital < 100_000m) return 200m;
         if (paidUpCapital < 500_000m) return 300m;
@@ -30,10 +35,32 @@ public static class McaFeeCalculator
         string formType,
         DateOnly dueDate,
         DateOnly filingDate,
-        decimal? paidUpCapital = null)
+        decimal? paidUpCapital = null,
+        decimal? llpTurnover = null)
     {
         var capital = paidUpCapital ?? 100_000m;
         var normalFee = DetermineStandardNormalFee(formType, capital);
+
+        // LLP Forms 8 and 11: multiples of the normal fee by delay, lower for a small LLP (LLP Rules, from 1 April 2022)
+        if (IsLlpForm(formType))
+        {
+            var days = Math.Max(0, filingDate.DayNumber - dueDate.DayNumber);
+            var small = llpTurnover is { } turnover && LlpCompliance.IsSmallLlp(capital, turnover);
+            var fee = LlpCompliance.AdditionalFee(normalFee, days, small);
+            var basis = llpTurnover is null ? " Turnover not given, so the LLP is treated as not small." : "";
+            return new McaLateFeeCalculationResult(
+                FormType: formType,
+                DueDate: dueDate,
+                FilingDate: filingDate,
+                DaysDelayed: days,
+                NormalFee: normalFee,
+                LateFee: fee.AdditionalFee,
+                TotalFee: normalFee + fee.AdditionalFee,
+                LegalProvisionDescription: days == 0
+                    ? "Filed on or before the due date: normal fee only (LLP Rules, 2009)."
+                    : $"LLP Rules, 2009 (additional fee from 1 April 2022): {fee.Slab}, {days} days late.{basis}"
+            );
+        }
 
         if (filingDate <= dueDate)
         {

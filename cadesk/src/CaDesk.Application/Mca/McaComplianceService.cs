@@ -97,7 +97,14 @@ public sealed class McaComplianceService(IAppDbContext db, ITenantContext tenant
     public async Task<CompanyMasterDto> CreateCompanyAsync(CreateCompanyRequest req, CancellationToken ct = default)
     {
         var cin = (req.Cin ?? "").Trim().ToUpperInvariant();
-        if (!McaFeeCalculator.IsValidCin(cin))
+        var isLlp = string.Equals(req.CompanyClass, CompanyClass.Llp, StringComparison.OrdinalIgnoreCase);
+        if (isLlp)
+        {
+            // an LLP is identified by its LLPIN (e.g. AAB-1234), not a CIN
+            if (!LlpCompliance.IsValidLlpin(cin))
+                throw new ArgumentException("Invalid LLPIN. It has three letters, a hyphen and four digits (e.g. AAB-1234).", nameof(req.Cin));
+        }
+        else if (!McaFeeCalculator.IsValidCin(cin))
             throw new ArgumentException("Invalid CIN. CIN must be a valid 21-character alphanumeric code (e.g. U72200MH2020PTC123456).", nameof(req.Cin));
 
         var name = (req.CompanyName ?? "").Trim();
@@ -118,7 +125,8 @@ public sealed class McaComplianceService(IAppDbContext db, ITenantContext tenant
             IncorporationDate = req.IncorporationDate,
             CompanyStatus = req.CompanyStatus ?? CompanyStatus.Active,
             LastAgmDate = req.LastAgmDate,
-            FinancialYearEndMonth = req.FinancialYearEndMonth ?? 3
+            FinancialYearEndMonth = req.FinancialYearEndMonth ?? 3,
+            AnnualTurnover = req.AnnualTurnover
         };
 
         db.Companies.Add(entity);
@@ -290,7 +298,7 @@ public sealed class McaComplianceService(IAppDbContext db, ITenantContext tenant
 
         if (req.FilingDate.HasValue)
         {
-            var calc = McaFeeCalculator.CalculateLateFee(req.FormType, req.DueDate, req.FilingDate.Value, company.PaidUpCapital);
+            var calc = McaFeeCalculator.CalculateLateFee(req.FormType, req.DueDate, req.FilingDate.Value, company.PaidUpCapital, company.AnnualTurnover);
             normalFee = calc.NormalFee;
             lateFee = calc.LateFee;
             daysDelayed = calc.DaysDelayed;
@@ -424,7 +432,64 @@ public sealed class McaComplianceService(IAppDbContext db, ITenantContext tenant
             req.FormType,
             req.DueDate,
             req.FilingDate,
-            req.PaidUpCapital
+            req.PaidUpCapital,
+            req.LlpTurnover
         );
+    }
+
+    public async Task<LlpAnnualFilingsResult> GenerateLlpAnnualFilingsAsync(Guid companyId, GenerateLlpFilingsRequest req, CancellationToken ct = default)
+    {
+        var company = await db.Companies.FirstOrDefaultAsync(c => c.Id == companyId, ct)
+            ?? throw new KeyNotFoundException("LLP not found.");
+        if (company.CompanyClass != CompanyClass.Llp)
+            throw new BusinessRuleException("Forms 8 and 11 are for LLPs; this entity is not an LLP.");
+        if (req.FinancialYearStart is < 2010 or > 2100)
+            throw new ArgumentException("Financial year is not valid.", nameof(req.FinancialYearStart));
+
+        if (req.Turnover is { } turnover)
+        {
+            company.AnnualTurnover = turnover;
+            company.UpdatedAt = DateTime.UtcNow;
+        }
+
+        var fy = $"{req.FinancialYearStart}-{(req.FinancialYearStart + 1) % 100:D2}";
+        var compliance = LlpCompliance.Annual(req.FinancialYearStart, company.PaidUpCapital, company.AnnualTurnover ?? decimal.MaxValue);
+        var existing = await db.McaFilings
+            .Where(f => f.CompanyId == companyId && f.FinancialYear == fy && (f.FormType == McaFormType.Llp11 || f.FormType == McaFormType.Llp8))
+            .ToListAsync(ct);
+
+        foreach (var (form, due) in new[] { (McaFormType.Llp11, compliance.Form11DueDate), (McaFormType.Llp8, compliance.Form8DueDate) })
+        {
+            if (existing.Any(f => f.FormType == form)) continue;
+            var filing = new McaAnnualFiling
+            {
+                FirmId = tenant.FirmId,
+                CompanyId = companyId,
+                FinancialYear = fy,
+                FormType = form,
+                DueDate = due,
+                Status = McaFilingStatus.Pending,
+                NormalFee = compliance.NormalFeePerForm,
+                TotalFee = compliance.NormalFeePerForm,
+                Remarks = form == McaFormType.Llp11
+                    ? (compliance.Form11NeedsCsCertificate ? "Annual return. Needs a practising CS certificate." : "Annual return.")
+                    : (compliance.AuditRequired ? "Statement of account and solvency. Accounts must be audited." : "Statement of account and solvency."),
+            };
+            db.McaFilings.Add(filing);
+            existing.Add(filing);
+        }
+        await db.SaveChangesAsync(ct);
+
+        var notes = company.AnnualTurnover is null
+            ? compliance.Notes.Prepend("Turnover not given: assumed above every limit (not a small LLP; audit and CS certificate shown as needed). Enter the turnover to refine.").ToList()
+            : compliance.Notes.ToList();
+        var result = compliance with { Notes = notes };
+        var dtos = existing.OrderBy(f => f.DueDate).Select(f => new McaFilingDto(
+            Id: f.Id, CompanyId: f.CompanyId, CompanyName: company.CompanyName, FinancialYear: f.FinancialYear, FormType: f.FormType,
+            DueDate: f.DueDate, FilingDate: f.FilingDate, Srn: f.Srn, Status: f.Status, NormalFee: f.NormalFee, LateFee: f.LateFee,
+            TotalFee: f.TotalFee, Remarks: f.Remarks,
+            DaysDelayed: f.FilingDate is { } d && d > f.DueDate ? d.DayNumber - f.DueDate.DayNumber : 0,
+            CreatedAt: f.CreatedAt)).ToList();
+        return new LlpAnnualFilingsResult(company.Id, company.Cin, fy, result, dtos);
     }
 }

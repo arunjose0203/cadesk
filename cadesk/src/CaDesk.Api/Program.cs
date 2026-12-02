@@ -203,6 +203,9 @@ builder.Services.AddScoped<CaDesk.Application.Subscriptions.PlanAccessService>()
 builder.Services.AddScoped<CaDesk.Application.Legal.LegalService>();
 builder.Services.AddScoped<CaDesk.Application.Support.ProblemReportService>();
 builder.Services.AddScoped<CaDesk.Application.Privacy.DataPrincipalRequestService>(); // 77.2: DPDP rights requests
+builder.Services.AddScoped<CaDesk.Application.Tds.NilTdsDeclarationService>();    // Form 121 / 15G / 15H register
+builder.Services.AddScoped<CaDesk.Application.Tax.UpdatedReturnService>();        // ITR-U
+builder.Services.AddScoped<CaDesk.Application.Tax.NpoAuditService>();             // Form 10B / 10BB / 112
 builder.Services.AddScoped<CaDesk.Application.Aqmm.AqmmService>();
 builder.Services.AddScoped<CaDesk.Application.Notifications.CommunicationGatewayService>();
 builder.Services.AddScoped<CaDesk.Application.SecurityCompliance.SecurityComplianceService>();

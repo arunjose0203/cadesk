@@ -5,6 +5,8 @@ using CaDesk.Domain.Users;
 
 namespace CaDesk.Api.Endpoints;
 
+public sealed record MarkDeclarationsReportedRequest(IReadOnlyList<Guid> Ids, DateOnly ReportedOn);
+
 public static class TdsEndpoints
 {
     public static IEndpointRouteBuilder MapTdsEndpoints(this IEndpointRouteBuilder app)
@@ -100,6 +102,36 @@ public static class TdsEndpoints
             var res = await svc.ImportForm16Async(req, userId, ct);
             return Results.Ok(res);
         }).RequirePermission(Perms.TdsManage);
+
+        // ---- Nil-TDS declarations: Form 121 (from tax year 2026-27), Forms 15G / 15H before that
+        g.MapPost("/declarations/check", (NilTdsDeclarationRequest req, NilTdsDeclarationService svc) =>
+            Results.Ok(svc.Check(req)))
+            .RequirePermission(Perms.TdsRead);
+
+        g.MapGet("/declarations", async (Guid? clientId, int? taxYear, NilTdsDeclarationService svc, CancellationToken ct) =>
+            Results.Ok(await svc.ListAsync(clientId, taxYear, ct)))
+            .RequirePermission(Perms.TdsRead);
+
+        g.MapPost("/declarations", async (NilTdsDeclarationRequest req, NilTdsDeclarationService svc, CancellationToken ct) =>
+        {
+            var created = await svc.CreateAsync(req, ct);
+            return Results.Created($"/api/tds/declarations/{created.Id}", created);
+        }).RequirePermission(Perms.TdsManage);
+
+        g.MapPost("/declarations/reported", async (MarkDeclarationsReportedRequest req, NilTdsDeclarationService svc, CancellationToken ct) =>
+            Results.Ok(new { updated = await svc.MarkReportedAsync(req.Ids, req.ReportedOn, ct) }))
+            .RequirePermission(Perms.TdsManage);
+
+        g.MapGet("/declarations/pending-statements", async (NilTdsDeclarationService svc, CancellationToken ct) =>
+            Results.Ok(await svc.PendingStatementsAsync(ct)))
+            .RequirePermission(Perms.TdsRead);
+
+        g.MapGet("/declarations/export", async (Guid clientId, int taxYear, string? form, NilTdsDeclarationService svc, CancellationToken ct) =>
+        {
+            var csv = await svc.ExportCsvAsync(clientId, taxYear, form, ct);
+            return Results.File(System.Text.Encoding.UTF8.GetBytes(csv), "text/csv; charset=utf-8",
+                $"declarations-{(string.IsNullOrWhiteSpace(form) ? "all" : form)}-{taxYear}-{(taxYear + 1) % 100:D2}.csv");
+        }).RequirePermission(Perms.TdsRead);
 
         return app;
     }

@@ -65,10 +65,14 @@ public static class McaFormType
     public const string Dir12 = "DIR-12";
     public const string Mgt14 = "MGT-14";
     public const string Chg1 = "CHG-1";
+    /// <summary>LLP annual return (LLP Act 2008, s.35).</summary>
+    public const string Llp11 = LlpCompliance.Form11;
+    /// <summary>LLP statement of account and solvency (LLP Act 2008, s.34).</summary>
+    public const string Llp8 = LlpCompliance.Form8;
 
     public static readonly string[] All =
     [
-        Aoc4, Aoc4Xbrl, Aoc4Cfs, Mgt7, Mgt7A, Adt1, Dpt3, Msme1, Dir12, Mgt14, Chg1
+        Aoc4, Aoc4Xbrl, Aoc4Cfs, Mgt7, Mgt7A, Adt1, Dpt3, Msme1, Dir12, Mgt14, Chg1, Llp11, Llp8
     ];
 }
 
@@ -123,6 +127,8 @@ public class CompanyMaster : ITenantOwned
     public string CompanyStatus { get; set; } = Mca.CompanyStatus.Active;
     public DateOnly? LastAgmDate { get; set; }
     public int FinancialYearEndMonth { get; set; } = 3;
+    /// <summary>Turnover of the latest year; for an LLP it decides small-LLP status, audit and certification.</summary>
+    public decimal? AnnualTurnover { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public Guid? CreatedBy { get; set; }

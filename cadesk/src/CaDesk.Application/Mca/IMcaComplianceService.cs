@@ -37,4 +37,7 @@ public interface IMcaComplianceService
     Task<BoardResolutionDto> CreateResolutionAsync(CreateResolutionRequest req, CancellationToken ct = default);
 
     McaLateFeeCalculationResult CalculateLateFee(CalculateMcaLateFeeRequest req);
+
+    /// <summary>LLP: works out Form 11 / Form 8 for the year and adds the two filings (if not already there).</summary>
+    Task<LlpAnnualFilingsResult> GenerateLlpAnnualFilingsAsync(Guid companyId, GenerateLlpFilingsRequest req, CancellationToken ct = default);
 }
