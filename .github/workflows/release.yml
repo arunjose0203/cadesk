@@ -45,7 +45,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build local image for Trivy scan
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: cadesk
           file: ${{ matrix.dockerfile }}
@@ -97,7 +97,7 @@ jobs:
           test "$count" -eq 0
 
       - name: Push scanned image to GHCR
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: cadesk
           file: ${{ matrix.dockerfile }}
