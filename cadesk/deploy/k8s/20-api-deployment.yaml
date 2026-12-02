@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: api
-          image: cadesk-api:latest
+          image: ghcr.io/arunjose0203/cadesk-api # tag set by kustomization.yaml (a commit SHA, never :latest)
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
@@ -29,6 +29,10 @@ spec:
                 name: cadesk-config
             - secretRef:
                 name: cadesk-secrets
+          env:
+            # background jobs run in exactly one pod: cadesk-worker (25-worker-deployment.yaml)
+            - name: BackgroundJobs__Enabled
+              value: "false"
           resources:
             requests:
               cpu: 250m
@@ -53,14 +57,9 @@ spec:
             timeoutSeconds: 5
             failureThreshold: 3
           volumeMounts:
-            - name: dpkeys
-              mountPath: /keys
             - name: documents
               mountPath: /documents
       volumes:
-        - name: dpkeys
-          persistentVolumeClaim:
-            claimName: cadesk-dpkeys-pvc
         - name: documents
           persistentVolumeClaim:
             claimName: cadesk-documents-pvc
@@ -78,17 +77,6 @@ spec:
       name: http
   selector:
     app: cadesk-api
----
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: cadesk-dpkeys-pvc
-  namespace: cadesk-prod
-spec:
-  accessModes: ["ReadWriteOnce"]
-  resources:
-    requests:
-      storage: 1Gi
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim

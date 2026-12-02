@@ -19,7 +19,7 @@ spec:
           restartPolicy: OnFailure
           containers:
             - name: backup
-              image: cadesk-backup:latest
+              image: ghcr.io/arunjose0203/cadesk-backup # tag set by kustomization.yaml
               command: ["/scripts/backup-db.sh"]
               env:
                 - name: DB_HOST

@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: web
-          image: cadesk-web:latest
+          image: ghcr.io/arunjose0203/cadesk-web # tag set by kustomization.yaml
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 80

@@ -2,6 +2,33 @@
 
 Written 29 Nov 2026 after reading the code at commit `757f1ab`. This follows `ROADMAP-COMMERCIAL.md` (Sprints 65–72).
 
+## 0. Status on 2 Dec 2026
+
+Measured against the developer-day estimates in §5 (37.25 days, the pilot buffer left out): **about 58% done**
+(it was about 37% on 30 Nov). Code work alone is about 67% done; the work that needs a server, a CA, a lawyer
+or the owner is about 4% done, and that is now what stands between CaDesk and paying firms.
+
+| Sprint | Done | What is left |
+| --- | --- | --- |
+| 73 Pilot gate | 75% | Production VM live (73.10), restore drill on a fresh VM (73.4), e2e in CI (73.9) |
+| 74 Account recovery | 87% | k6 load test on a production-size VM (74.5) |
+| 75 Monitoring | 81% | Staging VM, alerts fired once on staging, rollback rehearsal |
+| 76 Security II | 67% | SA 505 / portal OTP / WhatsApp no-login flows (76.1); Firm A/B smoke tests for the 12 desks in H9 (76.5); first ZAP run (needs staging) |
+| 77 Data protection | 83% | Lawyer sign-off on legal pages (77.1); log masking beyond Sentry (77.4); tabletop exercise |
+| 78 Getting paid | 28% | Self-serve Razorpay purchase (78.1), GST invoice PDF + email (78.2), trial reminders, operator console (78.4) |
+| 79 Only sell what's real | 20% | Decision per simulated desk, wording audit, nav trim, api.ts split, schema refresh plan, FVU/ITD/GSTN validation |
+| 80 Resilience | 34% | Turn PITR on and test it, second restore drill, pg_stat_statements + k6 at 2x, accessibility pass, go/no-go |
+
+Done on 2 Dec (code, not yet merged): rate limits on every anonymous route plus a per-user limit (76.2), hashed
+header-only agent tokens (76.3), no raw exception text to clients (76.4), WhatsApp webhook signature check (76.1),
+RLS coverage test and migration 0076 fixing 16 tables whose policies errored instead of returning no rows (76.5),
+Dependabot + NuGet/npm vulnerability gates + ZAP workflow (76.6), DPDP request queue for portal and staff (77.2),
+firm export ZIP + account closure + erasure after 90 days (77.3), breach runbook (77.5), trial/period read-only
+gate behind `Subscriptions:EnforceExpiry` (78.3), PITR with pgBackRest (80.1, opt-in), k8s single worker +
+keys in PostgreSQL + no `:latest` + placeholder secrets (80.4), README split into `docs/HISTORY.md` and lint
+warnings fail CI (79.4). Also fixed, not in this roadmap: **client-portal tokens carried `clients.read` and could
+call staff routes** (a client could list every client of the firm); portal tokens are now confined to `/api/portal`.
+
 ## 1. Short answer
 
 CaDesk is not ready for paying firms yet. It is also not ready for the pilot firms' real client data until Sprint 73 is done.

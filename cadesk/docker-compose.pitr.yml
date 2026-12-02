@@ -1,0 +1,54 @@
+# Sprint 80.1: point-in-time recovery. Use on top of the production stack:
+#   docker compose -f docker-compose.prod.yml -f docker-compose.pitr.yml up -d --build db
+# Every WAL segment is pushed (encrypted) to an S3 bucket in another account/region within ~60 s, so a lost
+# server loses at most about a minute of work (RPO <= 5 min). See deploy/pitr/README.md before enabling.
+services:
+  db:
+    build:
+      context: ./deploy/pitr
+    image: cadesk-db-pitr:17
+    environment:
+      PGBACKREST_STANZA: cadesk
+      PGBACKREST_PG1_PATH: /var/lib/postgresql/data/pgdata
+      PGBACKREST_REPO1_TYPE: s3
+      PGBACKREST_REPO1_PATH: ${PITR_S3_PATH:-/cadesk}
+      PGBACKREST_REPO1_S3_BUCKET: ${PITR_S3_BUCKET:?Required for PITR}
+      PGBACKREST_REPO1_S3_ENDPOINT: ${PITR_S3_ENDPOINT:-s3.ap-south-2.amazonaws.com}
+      PGBACKREST_REPO1_S3_REGION: ${PITR_S3_REGION:-ap-south-2}
+      PGBACKREST_REPO1_S3_KEY: ${PITR_S3_ACCESS_KEY:?Required for PITR}
+      PGBACKREST_REPO1_S3_KEY_SECRET: ${PITR_S3_SECRET_KEY:?Required for PITR}
+      PGBACKREST_REPO1_S3_URI_STYLE: ${PITR_S3_URI_STYLE:-host}
+      PGBACKREST_REPO1_CIPHER_TYPE: aes-256-cbc
+      PGBACKREST_REPO1_CIPHER_PASS: ${PITR_CIPHER_PASS:?Required for PITR}
+      PGBACKREST_REPO1_RETENTION_FULL: ${PITR_RETENTION_FULL:-4}
+      PGBACKREST_COMPRESS_TYPE: zst
+      PGBACKREST_ARCHIVE_ASYNC: "y"
+      PGBACKREST_SPOOL_PATH: /var/spool/pgbackrest
+      PGBACKREST_PROCESS_MAX: "2"
+      PGBACKREST_LOG_LEVEL_CONSOLE: warn
+      PGBACKREST_LOG_LEVEL_FILE: info
+    # same tuning as docker-compose.prod.yml, plus WAL archiving
+    command: >
+      postgres
+      -c shared_buffers=512MB
+      -c effective_cache_size=1536MB
+      -c work_mem=16MB
+      -c maintenance_work_mem=128MB
+      -c min_wal_size=1GB
+      -c max_wal_size=4GB
+      -c checkpoint_completion_target=0.9
+      -c checkpoint_timeout=15min
+      -c wal_buffers=16MB
+      -c default_statistics_target=100
+      -c random_page_cost=1.1
+      -c effective_io_concurrency=200
+      -c max_connections=200
+      -c wal_level=replica
+      -c archive_mode=on
+      -c archive_timeout=60
+      -c "archive_command=pgbackrest --stanza=cadesk archive-push %p"
+    volumes:
+      - pgbackrest_spool:/var/spool/pgbackrest
+
+volumes:
+  pgbackrest_spool:

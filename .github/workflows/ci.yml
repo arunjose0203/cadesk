@@ -73,5 +73,5 @@ jobs:
       # 76.6: runtime dependencies only; dev tools never ship in the image
       - name: npm audit (production dependencies)
         run: npm audit --omit=dev --audit-level=high
-      - run: npm run lint
+      - run: npm run lint -- --max-warnings 0 # 79.4: warnings fail CI
       - run: npm run build

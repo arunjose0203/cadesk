@@ -264,7 +264,8 @@ builder.Services.AddScoped<ISecretStore>(sp => sp.GetRequiredService<SecretStore
 builder.Services.AddScoped<CaDesk.Api.Audit.AuditQueryService>();
 builder.Services.AddScoped<CaDesk.Api.Firms.FirmDataService>();          // 77.3: export + close account
 builder.Services.AddSingleton<CaDesk.Api.Firms.FirmDeletionJob>();       // 77.3: erases closed firms after the DPA window
-if (!builder.Environment.IsEnvironment("Testing"))
+// BackgroundJobs:Enabled=false on extra API replicas (k8s): the jobs must run in one process only (80.4)
+if (!builder.Environment.IsEnvironment("Testing") && config.GetValue("BackgroundJobs:Enabled", true))
 {
     builder.Services.AddHostedService<CaDesk.Api.Compliance.DeadlineJob>();   // daily: next deadlines, extensions
     builder.Services.AddHostedService<CaDesk.Api.Notifications.NotificationJob>(); // every 5 min: reminders
@@ -495,6 +496,7 @@ app.UseAuthentication();
 app.UseRateLimiter(); // after authentication, so per-user limits see the signed-in user
 app.UseMiddleware<TenantMiddleware>(); // after authentication, before authorization
 app.UseMiddleware<MfaSetupGate>();
+app.UseMiddleware<SubscriptionGate>(); // 78.3: read-only after the trial / lapsed period (off unless Subscriptions:EnforceExpiry)
 app.UseAuthorization();
 
 // ---- Sprint 73.3: enforce sandbox CSP on API text/html responses; SPA security headers when serving wwwroot
