@@ -115,7 +115,7 @@ export function SubscriptionsPage({ onDemoSeeded }: { onDemoSeeded?: () => void 
             💳 Subscription, Licensing &amp; Firm Plan
           </h1>
           <p style={{ fontSize: '13px', color: 'var(--muted)', margin: 0 }}>
-            Manage your firm's CaDesk SaaS subscription tier, member capacities, and official GST tax invoices (SAC 998311).
+            Manage your firm's CaDesk SaaS subscription tier, member capacities and pro-forma invoices.
           </p>
         </div>
         <div style={{ display: 'flex', gap: '10px' }}>
@@ -183,7 +183,7 @@ export function SubscriptionsPage({ onDemoSeeded }: { onDemoSeeded?: () => void 
               </div>
               <p style={{ margin: 0, fontSize: '13px', color: '#e2e8f0', maxWidth: '640px' }}>
                 {status.isTrialActive
-                  ? `Your 14-day full access trial gives you complete access to all audit workpapers, lead schedules, and forensic engines. Upgrade at any time to preserve your firm's data.`
+                  ? `Your 14-day trial covers every desk in the ${status.displayName} plan. Desks marked Growth or Enterprise open when you upgrade.`
                   : `Subscription active on ${status.billingInterval} billing. Next renewal date: ${new Date(status.currentPeriodEnd).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}.`}
               </p>
             </div>
@@ -424,7 +424,7 @@ export function SubscriptionsPage({ onDemoSeeded }: { onDemoSeeded?: () => void 
               Confirm Plan Upgrade: {selectedPlanForUpgrade.displayName}
             </h3>
             <p style={{ fontSize: '12px', color: 'var(--muted)', margin: '0 0 16px 0' }}>
-              Select payment method to activate your firm's SaaS license with statutory GST tax invoice.
+              Select a payment method. We raise a pro-forma invoice, and the plan starts once your payment is confirmed.
             </p>
 
             {(() => {

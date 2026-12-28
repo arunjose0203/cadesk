@@ -43,10 +43,15 @@ public class PermissionCoverageTests(ApiFactory api) : IClassFixture<ApiFactory>
     public async Task Every_firms_Partner_role_holds_every_permission()
     {
         var gaps = await QueryAsync("""
+            with short as (  -- roles missing something, found by count: the test database gathers thousands of firms
+              select r.id, r.firm_id
+              from roles r left join role_permissions rp on rp.role_id = r.id
+              where r.name = 'Partner' and r.is_system
+              group by r.id, r.firm_id
+              having count(rp.permission_code) < (select count(*) from permissions))
             select r.firm_id::text || ' lacks ' || p.code
-            from roles r cross join permissions p
-            where r.name = 'Partner' and r.is_system
-              and not exists (select 1 from role_permissions rp where rp.role_id = r.id and rp.permission_code = p.code)
+            from short r cross join permissions p
+            where not exists (select 1 from role_permissions rp where rp.role_id = r.id and rp.permission_code = p.code)
             order by 1 limit 20
             """);
         Assert.True(gaps.Count == 0,

@@ -71,7 +71,7 @@ public sealed class UpdatedReturnService(IAppDbContext db, ITenantContext tenant
         row.AcknowledgementNo = ack ?? row.AcknowledgementNo;
         row.FiledOn = status == ComplianceCaseStatus.Filed ? req.FiledOn ?? DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime) : row.FiledOn;
         row.UpdatedAt = clock.GetUtcNow().UtcDateTime;
-        await audit.RecordAsync("updated_return_case", row.Id.ToString(), "status", old, new { row.Status, row.AcknowledgementNo }, ct);
+        await audit.RecordAsync("updated_return_case", row.Id.ToString(), CaDesk.Domain.Audit.AuditAction.Update, old, new { row.Status, row.AcknowledgementNo }, ct);
         await db.SaveChangesAsync(ct);
         var names = await ComplianceCaseHelpers.ClientNamesAsync(db, [row.ClientId], ct);
         return ToDto(row, names);
@@ -133,7 +133,7 @@ public sealed class NpoAuditService(IAppDbContext db, ITenantContext tenant, IAu
         row.AcknowledgementNo = ack ?? row.AcknowledgementNo;
         row.FiledOn = status == ComplianceCaseStatus.Filed ? req.FiledOn ?? DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime) : row.FiledOn;
         row.UpdatedAt = clock.GetUtcNow().UtcDateTime;
-        await audit.RecordAsync("npo_audit_assessment", row.Id.ToString(), "status", old, new { row.Status, row.AcknowledgementNo }, ct);
+        await audit.RecordAsync("npo_audit_assessment", row.Id.ToString(), CaDesk.Domain.Audit.AuditAction.Update, old, new { row.Status, row.AcknowledgementNo }, ct);
         await db.SaveChangesAsync(ct);
         var names = await ComplianceCaseHelpers.ClientNamesAsync(db, [row.ClientId], ct);
         return ToDto(row, names);

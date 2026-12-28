@@ -343,7 +343,7 @@ export function buildNav(can: (perm: string) => boolean, isFeatureEnabled: (key:
         id: 'security-compliance',
         label: 'Security & Trust Vault',
         icon: createElement(NavIcon, { id: 'security-compliance' }),
-        visible: can('settings.manage')
+        visible: can('settings.manage') && isFeatureEnabled('security-compliance')
       },
       {
         id: 'settings',

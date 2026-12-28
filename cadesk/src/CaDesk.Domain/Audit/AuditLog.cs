@@ -18,6 +18,7 @@ public class AuditLog : Entity
     public DateTime At { get; set; }
 }
 
+/// <summary>The only actions audit_logs accepts (audit_logs_action_check, migration 0004). Put detail in the new values.</summary>
 public static class AuditAction
 {
     public const string Create = "create";

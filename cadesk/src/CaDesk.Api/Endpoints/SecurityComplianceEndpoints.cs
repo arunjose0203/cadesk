@@ -9,7 +9,8 @@ public static class SecurityComplianceEndpoints
 {
     public static IEndpointRouteBuilder MapSecurityComplianceEndpoints(this IEndpointRouteBuilder app)
     {
-        var g = app.MapGroup("/api/security-compliance").WithTags("SecurityCompliance");
+        var g = app.MapGroup("/api/security-compliance").WithTags("SecurityCompliance")
+            .RequireFeature(CaDesk.Domain.Features.FeatureKeys.SecurityVault);
 
         // Current Assessment & Summary
         g.MapGet("/assessment", async ([FromQuery] string? period, SecurityComplianceService svc, CancellationToken ct) =>

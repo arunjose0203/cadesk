@@ -141,7 +141,7 @@ public sealed class FirmDataService(
             where id = {firm.Id}
             """, ct);
 
-        await audit.RecordAsync("firm", firm.Id.ToString(), "close", new { status = firm.Status },
+        await audit.RecordAsync("firm", firm.Id.ToString(), CaDesk.Domain.Audit.AuditAction.Update, new { status = firm.Status },
             new { status = FirmStatus.Closed, deletionDueAt = due, reason }, ct);
         await db.SaveChangesAsync(ct);
         log.LogWarning("Firm {Firm} closed by user {User}; data deletion due {Due:u}", firm.Id, tenant.UserId, due);

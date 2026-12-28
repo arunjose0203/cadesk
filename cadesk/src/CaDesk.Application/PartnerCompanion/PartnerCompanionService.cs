@@ -260,7 +260,7 @@ public sealed class PartnerCompanionService(
             ActorType = AuditActor.User,
             Entity = "AuditEngagement",
             EntityId = audit.Id.ToString(),
-            Action = "signoff",
+            Action = AuditAction.Approve,
             NewValues = System.Text.Json.JsonSerializer.Serialize(new
             {
                 udin = audit.Udin,

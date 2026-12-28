@@ -14,30 +14,31 @@ export function LandingPage({ onStartTrial, onSignIn, onOpenTour, onOpenTestDriv
     <div style={{ fontFamily: 'var(--font-sans)', color: 'var(--text)', background: 'var(--card)', minHeight: '100vh' }}>
       {/* Navigation Header */}
       <header style={{ borderBottom: '1px solid var(--border)', background: 'var(--card)', position: 'sticky', top: 0, zIndex: 100 }}>
-        <div style={{ maxWidth: '1280px', margin: '0 auto', padding: '14px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div className="landing-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <div style={{ width: '38px', height: '38px', borderRadius: '9px', background: 'linear-gradient(135deg, #09152e 0%, #1d4ed8 100%)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '17px', letterSpacing: '-0.5px', boxShadow: '0 4px 10px -2px rgba(29, 78, 216, 0.35)' }}>
               CA
             </div>
             <div>
               <span style={{ fontSize: '20px', fontWeight: 800, color: 'var(--text)', letterSpacing: '-0.5px' }}>CaDesk</span>
-              <span style={{ fontSize: '10px', background: 'var(--accent-subtle)', color: 'var(--accent)', padding: '2px 7px', borderRadius: '4px', fontWeight: 700, marginLeft: '8px', letterSpacing: '0.03em' }}>
+              <span className="landing-tagline" style={{ fontSize: '10px', background: 'var(--accent-subtle)', color: 'var(--accent)', padding: '2px 7px', borderRadius: '4px', fontWeight: 700, marginLeft: '8px', letterSpacing: '0.03em' }}>
                 STATUTORY &amp; TAX PRACTICE
               </span>
             </div>
           </div>
 
-          <nav style={{ display: 'flex', alignItems: 'center', gap: '28px' }}>
+          <nav className="landing-nav">
             <a href="#capabilities" style={{ textDecoration: 'none', color: 'var(--muted)', fontSize: '14px', fontWeight: 600 }}>Capabilities</a>
             <a href="#pricing" style={{ textDecoration: 'none', color: 'var(--muted)', fontSize: '14px', fontWeight: 600 }}>Pricing</a>
             <a href="#security" style={{ textDecoration: 'none', color: 'var(--muted)', fontSize: '14px', fontWeight: 600 }}>Two-Lock Security</a>
             <a href="#faq" style={{ textDecoration: 'none', color: 'var(--muted)', fontSize: '14px', fontWeight: 600 }}>FAQ</a>
           </nav>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div className="landing-actions">
             <button
+              className="landing-tour"
               onClick={onOpenTour}
-              style={{ padding: '8px 14px', background: 'var(--card-subtle)', border: '1px solid var(--border)', borderRadius: '7px', fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+              style={{ padding: '8px 14px', background: 'var(--card-subtle)', border: '1px solid var(--border)', borderRadius: '7px', fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', cursor: 'pointer', alignItems: 'center', gap: '6px' }}
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <polygon points="5 3 19 12 5 21 5 3" />
@@ -72,7 +73,7 @@ export function LandingPage({ onStartTrial, onSignIn, onOpenTour, onOpenTestDriv
             </span>
           </div>
 
-          <h1 style={{ fontSize: '48px', fontWeight: 800, lineHeight: 1.15, letterSpacing: '-1.5px', color: '#ffffff', margin: '0 0 20px 0' }}>
+          <h1 style={{ fontSize: 'clamp(32px, 7vw, 48px)', fontWeight: 800, lineHeight: 1.15, letterSpacing: '-1.5px', color: '#ffffff', margin: '0 0 20px 0' }}>
             From Tally &amp; SAP Trial Balance to <br />
             <span style={{ color: '#7dd3fc' }}>1-Click ICAI Independent Auditor's Reports</span>
           </h1>
@@ -105,8 +106,7 @@ export function LandingPage({ onStartTrial, onSignIn, onOpenTour, onOpenTestDriv
               { val: '600-Pt AQMM', lbl: 'ICAI CAQ Level 3 Desk' },
               { val: '17 Lead Schedules', lbl: 'SA 230 Workpaper Dossier' },
               { val: '7 Fraud Rules', lbl: 'Bank Statement Forensics' },
-              { val: 'Two-Lock RLS', lbl: 'PostgreSQL Multi-Tenancy' },
-              { val: 'AES-256', lbl: 'Encrypted Daily Backups' }
+              { val: 'Two-Lock RLS', lbl: 'PostgreSQL Multi-Tenancy' }
             ].map((kpi, idx) => (
               <div key={idx}>
                 <div style={{ fontSize: '22px', fontWeight: 800, color: '#ffffff' }}>{kpi.val}</div>
@@ -131,7 +131,7 @@ export function LandingPage({ onStartTrial, onSignIn, onOpenTour, onOpenTestDriv
           </p>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '28px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))', gap: '28px' }}>
           {[
             {
               icon: (
@@ -229,7 +229,7 @@ export function LandingPage({ onStartTrial, onSignIn, onOpenTour, onOpenTestDriv
             Pick the Perfect Tier for Your Firm
           </h3>
           <p style={{ fontSize: '16px', color: 'var(--muted)', margin: '0 0 32px 0' }}>
-            All plans include full SAC 998311 statutory GST tax invoicing with input tax credit for your firm.
+            Simple monthly or annual pricing. 18% GST is added to the prices shown.
           </p>
 
           {/* Monthly / Annual Toggle */}
@@ -250,7 +250,7 @@ export function LandingPage({ onStartTrial, onSignIn, onOpenTour, onOpenTestDriv
           </div>
 
           {/* Pricing Cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '28px', textAlign: 'left' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '28px', textAlign: 'left' }}>
             {/* Starter */}
             <div style={{ padding: '32px', borderRadius: '12px', border: '1px solid var(--border-subtle)', background: 'var(--card)', display: 'flex', flexDirection: 'column' }}>
               <div style={{ fontSize: '18px', fontWeight: 700, color: 'var(--text)' }}>Starter (Solo CA)</div>
@@ -320,8 +320,6 @@ export function LandingPage({ onStartTrial, onSignIn, onOpenTour, onOpenTestDriv
                 <li>✓ Cost Audit &amp; Form CRA-1 to CRA-4 Desk</li>
                 <li>✓ 1-Click SA 230 Digital Workpaper Dossier (SHA-256)</li>
                 <li>✓ ICAI AQMM v1.0 600-Point Quality Maturity Desk</li>
-                <li>✓ Custom Domain (CNAME Whitelabel) &amp; Firm Branding</li>
-                <li>✓ Dedicated 24/7 CA Technical Concierge Support</li>
               </ul>
               <button
                 onClick={onStartTrial}
@@ -340,10 +338,10 @@ export function LandingPage({ onStartTrial, onSignIn, onOpenTour, onOpenTestDriv
           Enterprise Architecture
         </h2>
         <h3 style={{ fontSize: '32px', fontWeight: 800, color: 'var(--text)', margin: '0 0 16px 0' }}>
-          Two-Lock Isolation &amp; Military-Grade Cryptography
+          Two-Lock Isolation Between Firms
         </h3>
         <p style={{ fontSize: '16px', color: 'var(--muted)', lineHeight: 1.6, margin: '0 0 36px 0' }}>
-          Your client data never leaks. Firm separation is enforced at two independent architectural layers: EF Core global tenant query filters and PostgreSQL Row-Level Security (RLS) at the database kernel.
+          Each firm's data is kept apart. Separation is enforced at two independent architectural layers: EF Core global tenant query filters and PostgreSQL Row-Level Security (RLS) at the database kernel.
         </p>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '20px', textAlign: 'left' }}>
@@ -357,23 +355,23 @@ export function LandingPage({ onStartTrial, onSignIn, onOpenTour, onOpenTestDriv
           <div style={{ padding: '20px', borderRadius: '10px', background: 'var(--card)', border: '1px solid var(--border)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700, color: 'var(--text)', marginBottom: '6px' }}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>
-              <span>AES-256 Backups</span>
+              <span>Audit Log</span>
             </div>
-            <div style={{ fontSize: '13px', color: 'var(--muted)' }}>Automated daily pg_dump backups encrypted with OpenSSL AES-256-CBC.</div>
+            <div style={{ fontSize: '13px', color: 'var(--muted)' }}>Partners can see who changed what and when. Entries can't be edited or deleted.</div>
           </div>
           <div style={{ padding: '20px', borderRadius: '10px', background: 'var(--card)', border: '1px solid var(--border)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700, color: 'var(--text)', marginBottom: '6px' }}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 12 2 2 4-4" /><circle cx="12" cy="12" r="10" /></svg>
-              <span>ClamAV Antivirus</span>
+              <span>Role-Based Access</span>
             </div>
-            <div style={{ fontSize: '13px', color: 'var(--muted)' }}>Every client document uploaded to the vault is actively scanned for malware.</div>
+            <div style={{ fontSize: '13px', color: 'var(--muted)' }}>Partners decide which desks and actions each team member can use.</div>
           </div>
           <div style={{ padding: '20px', borderRadius: '10px', background: 'var(--card)', border: '1px solid var(--border)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700, color: 'var(--text)', marginBottom: '6px' }}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 18v3c0 .6.4 1 1 1h4v-3h3v-3h2l1.4-1.4a6.5 6.5 0 1 0-4-4Z" /><circle cx="16.5" cy="7.5" r=".5" fill="currentColor" /></svg>
               <span>TOTP Multi-Factor</span>
             </div>
-            <div style={{ fontSize: '13px', color: 'var(--muted)' }}>Mandatory authenticator app two-step sign-in for partners and managers.</div>
+            <div style={{ fontSize: '13px', color: 'var(--muted)' }}>Two-step sign-in with an authenticator app. Partners can require it for the whole team.</div>
           </div>
         </div>
       </section>
@@ -393,15 +391,11 @@ export function LandingPage({ onStartTrial, onSignIn, onOpenTour, onOpenTestDriv
               },
               {
                 q: 'How does the 14-day free trial work?',
-                a: 'You get full, unrestricted access to the platform for 14 days without entering credit card details. You can even check our "Pre-load Sample CA Firm" option during signup to immediately test with 3 realistic audit clients.'
+                a: 'You get 14 days on the Starter plan without entering credit card details. Growth and Enterprise desks, such as the audit workspace, open when you upgrade. Choose "Pre-load Sample CA Firm" during signup to start with 3 sample clients.'
               },
               {
                 q: 'Which ICAI and statutory standards does CaDesk support?',
                 a: 'CaDesk provides structured workflows designed for SQC 1 (60-day archival locks), SA 210, SA 230 (Lead schedules A-Q), SA 505 external confirmations, SA 700/701 Auditor Report drafts with UDIN fields, and the ICAI AQMM v1.0 evaluation framework. Your firm remains responsible for final review and professional sign-off.'
-              },
-              {
-                q: 'Will my firm get a GST tax invoice with input credit?',
-                a: 'Yes. All subscription payments generate an official GST tax invoice under SAC 998311 with 18% GST (9% CGST + 9% SGST or 18% IGST), recording your firm\'s GSTIN so you can claim full Input Tax Credit (ITC).'
               }
             ].map((faq, idx) => (
               <div key={idx} style={{ padding: '20px', borderRadius: '8px', background: 'var(--card)', border: '1px solid var(--border)' }}>
@@ -415,10 +409,8 @@ export function LandingPage({ onStartTrial, onSignIn, onOpenTour, onOpenTestDriv
 
       {/* Call to Action Footer Banner */}
       <section style={{ padding: '68px 24px', background: 'linear-gradient(135deg, #09152e 0%, #102a5c 100%)', color: '#fff', textAlign: 'center' }}>
-        <h3 style={{ fontSize: '32px', fontWeight: 800, margin: '0 0 14px 0', color: '#ffffff' }}>
-        </h3>
         <p style={{ fontSize: '16px', color: '#cbd5e1', margin: '0 0 28px 0' }}>
-          Join leading Indian Chartered Accountants transforming their audit, tax, and compliance workflows.
+          Audit, tax and compliance work in one place, for Indian Chartered Accountants.
         </p>
         <button
           onClick={onStartTrial}
@@ -432,7 +424,7 @@ export function LandingPage({ onStartTrial, onSignIn, onOpenTour, onOpenTestDriv
       <footer style={{ borderTop: '1px solid rgba(255, 255, 255, 0.1)', background: '#060e1f', color: '#94a3b8', padding: '32px 24px', fontSize: '12px' }}>
         <div style={{ maxWidth: '1280px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '14px' }}>
           <div>
-            © {new Date().getFullYear()} CaDesk Technologies Pvt Ltd. All rights reserved. Built for Indian Chartered Accountants.
+            © {new Date().getFullYear()} CaDesk. All rights reserved. Built for Indian Chartered Accountants.
           </div>
           <div style={{ display: 'flex', gap: '20px' }}>
             <a href="/legal/terms.html" style={{ color: '#94a3b8' }}>Terms</a>

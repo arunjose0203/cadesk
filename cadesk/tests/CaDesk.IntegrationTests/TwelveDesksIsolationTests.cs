@@ -52,6 +52,7 @@ public class TwelveDesksIsolationTests(ApiFactory api) : IClassFixture<ApiFactor
         FeatureKeys.Sa505Public,
         FeatureKeys.WhatsAppWebhook,
         FeatureKeys.PortalOtp,
+        FeatureKeys.SecurityVault,
     ];
 
     private async Task<(SignedUp Info, HttpClient Http, ClientDto Client)> CreateFirmWithClientAsync(string name)
@@ -373,6 +374,22 @@ public class TwelveDesksIsolationTests(ApiFactory api) : IClassFixture<ApiFactor
         Assert.Equal(HttpStatusCode.NotFound,
             (await httpB.PostAsJsonAsync($"/api/partner-companion/audit/{engA.Id}/quick-sign",
                 new QuickSignAuditRequest("123456", "26123456ABCDEF1234", "Cross-firm test"))).StatusCode);
+    }
+
+    [Fact]
+    public async Task PartnerCompanion_QuickSign_SignsTheAuditAndLogsAnApproval()
+    {
+        var (_, http, client) = await CreateFirmWithClientAsync("Quick sign");
+        var engRes = await http.PostAsJsonAsync("/api/audit/engagements", new CreateAuditEngagementRequest(
+            client.Id, "2025-26", AuditType.Statutory, "Quick sign audit", null, null, null, null, BenchmarkType.Revenue, 5_000_000m));
+        engRes.EnsureSuccessStatusCode();
+        var eng = (await engRes.Content.ReadFromJsonAsync<AuditEngagementDto>())!;
+        (await http.PutAsJsonAsync($"/api/audit/engagements/{eng.Id}/status", new UpdateEngagementStatusRequest(
+            Status: EngagementStatus.PartnerSignoff, AuditOpinion: AuditOpinion.Unmodified))).EnsureSuccessStatusCode();
+
+        var res = await http.PostAsJsonAsync($"/api/partner-companion/audit/{eng.Id}/quick-sign",
+            new QuickSignAuditRequest("123456", "26123456ABCDEF1234", "Signed on mobile"));
+        Assert.True(res.IsSuccessStatusCode, await res.Content.ReadAsStringAsync());
     }
 
     [Fact]

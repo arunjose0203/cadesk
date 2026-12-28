@@ -147,5 +147,6 @@ public class Sprint62StabilisationUnitTests
         Assert.Contains(FeatureKeys.TaxLitigation, disabled);
         Assert.Contains(FeatureKeys.EsgCsr, disabled);
         Assert.Contains(FeatureKeys.IbcCirp, disabled);
+        Assert.Contains(FeatureKeys.SecurityVault, disabled);
     }
 }

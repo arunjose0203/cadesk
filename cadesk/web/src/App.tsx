@@ -211,7 +211,7 @@ function Workspace() {
     const disabledByDefault = [
       'banking', 'connected-banking', 'einvoicing', 'tax-copilot',
       'uae-tax', 'practice-health', 'ledger-sync', 'tax-litigation',
-      'esg-csr', 'ibc-cirp', 'whatsapp-webhook', 'portal-otp'
+      'esg-csr', 'ibc-cirp', 'whatsapp-webhook', 'portal-otp', 'security-compliance'
     ]
     if (disabledByDefault.includes(key.toLowerCase())) return false
     return true
@@ -322,10 +322,10 @@ function Workspace() {
                 </div>
                 <div className="auth-trust-box">
                   <div style={{ fontWeight: 700, color: '#7dd3fc', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.06em', marginBottom: '8px' }}>
-                    Security &amp; Data Residency
+                    Security &amp; Privacy
                   </div>
                   <div style={{ color: '#e2e8f0' }}>
-                    Hosted in India &middot; Two-Lock PostgreSQL Row-Level Isolation &middot; Authenticator 2FA &middot; DPDP Act 2023 Aligned
+                    Two-Lock PostgreSQL Row-Level Isolation &middot; Authenticator 2FA &middot; DPDP Act 2023 Aligned
                   </div>
                 </div>
               </div>
@@ -683,7 +683,7 @@ function Workspace() {
             {page === 'users' && can('users.read') && <UsersPage can={can} me={user} />}
             {page === 'subscriptions' && can('settings.manage') && <SubscriptionsPage />}
             {page === 'communications' && can('settings.manage') && <CommunicationsGatewayPage isFeatureEnabled={isFeatureEnabled} />}
-            {page === 'security-compliance' && can('settings.manage') && <SecurityComplianceVaultPage />}
+            {page === 'security-compliance' && can('settings.manage') && (isFeatureEnabled('security-compliance') ? <SecurityComplianceVaultPage /> : <FeatureDisabledNotice featureName="Security & Trust Vault" />)}
             {page === 'partner-desk' && <PartnerMobileDeskPage isFeatureEnabled={isFeatureEnabled} />}
             {page === 'settings' && can('settings.manage') && <SettingsPage />}
             {page === 'audit' && can('audit.read') && <AuditPage />}

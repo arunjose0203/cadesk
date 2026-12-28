@@ -112,7 +112,7 @@ public sealed class NilTdsDeclarationService(IAppDbContext db, ITenantContext te
             r.UpdatedAt = clock.GetUtcNow().UtcDateTime;
         }
         if (rows.Count > 0)
-            await audit.RecordAsync("nil_tds_declaration", null, "reported", null, new { count = rows.Count, reportedOn }, ct);
+            await audit.RecordAsync("nil_tds_declaration", null, CaDesk.Domain.Audit.AuditAction.Update, null, new { status = NilTdsDeclarationStatus.Reported, count = rows.Count, reportedOn }, ct);
         await db.SaveChangesAsync(ct);
         return rows.Count;
     }

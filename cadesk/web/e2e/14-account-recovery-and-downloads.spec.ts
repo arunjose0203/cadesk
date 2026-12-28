@@ -154,6 +154,7 @@ test('74.4: authenticated HTML/dossier downloads send in-memory bearer token wit
   await expect(page.getByRole('heading', { name: /AQMM v1\.0 Statutory Dossier/ })).toBeVisible()
 
   // Download 2: Security Compliance Whitepaper (previously read localStorage.getItem('accessToken'))
+  await api(page.request, firm, 'POST', '/api/features/security-compliance', { enabled: true }) // off by default
   await openDesk(page, 'security-compliance')
   const [secReq] = await Promise.all([
     page.waitForRequest(req => req.url().includes('/api/security-compliance/whitepaper') && req.method() === 'GET'),

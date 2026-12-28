@@ -26,6 +26,7 @@ public static class FeatureKeys
     public const string Sa505Public = "sa505-public";
     public const string WhatsAppWebhook = "whatsapp-webhook";
     public const string PortalOtp = "portal-otp";
+    public const string SecurityVault = "security-compliance";
 
     public static readonly string[] DisabledByDefault =
     [
@@ -40,7 +41,8 @@ public static class FeatureKeys
         EsgCsr,
         IbcCirp,
         WhatsAppWebhook,
-        PortalOtp
+        PortalOtp,
+        SecurityVault // its scores and whitepaper state backups, antivirus and India hosting without checking them
     ];
 
     /// <summary>H1/H3 pilot gate: switched off by default for every firm (including DEMO/DEV/INTERNAL).</summary>
@@ -51,7 +53,8 @@ public static class FeatureKeys
         Banking,
         EInvoicing,
         WhatsAppWebhook,
-        PortalOtp
+        PortalOtp,
+        SecurityVault
     ];
 
     public static readonly string[] AllConfigurable =
@@ -67,6 +70,7 @@ public static class FeatureKeys
         IbcCirp,
         Sa505Public,
         WhatsAppWebhook,
-        PortalOtp
+        PortalOtp,
+        SecurityVault
     ];
 }
