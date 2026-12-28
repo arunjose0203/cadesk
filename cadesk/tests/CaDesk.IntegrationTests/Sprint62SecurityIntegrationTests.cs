@@ -116,19 +116,20 @@ public class Sprint62SecurityIntegrationTests(ApiFactory api) : IClassFixture<Ap
         var partner = api.WithToken(growthFirm.AccessToken);
         var anon = api.Raw();
 
+        // SA 505 was switched back on by default in Sprint 76.1; portal OTP and WhatsApp webhook enforce
+        // firm-scoped feature flags after signature / contact resolution (tested in Sprint76PublicFlowsTests).
         var gatedCalls = new (HttpClient Client, HttpMethod Method, string Url, object? Body)[]
         {
-            (partner, HttpMethod.Post, $"/api/audit/confirmation-campaigns/{Guid.NewGuid()}/send", Array.Empty<Guid>()),
-            (partner, HttpMethod.Post, "/api/communications/sa505/dispatch", new { campaignId = Guid.NewGuid().ToString(), sendWhatsApp = true, sendEmail = false }),
-            (anon, HttpMethod.Get, "/api/audit/confirmations/public/test-token", null),
-            (anon, HttpMethod.Post, "/api/audit/confirmations/public/test-token/respond", new { status = "ConfirmedAgreed" }),
             (partner, HttpMethod.Get, "/api/ledger-sync/agents", null),
             (partner, HttpMethod.Get, "/api/connected-banking/accounts", null),
             (partner, HttpMethod.Post, "/api/connected-banking/payouts", new { }),
             (partner, HttpMethod.Get, "/api/einvoicing/summary", null),
+            (partner, HttpMethod.Get, "/api/tax-copilot/precedents", null),
+            (partner, HttpMethod.Get, "/api/uae-tax/profiles", null),
+            (partner, HttpMethod.Get, "/api/tax-litigation/appeals", null),
+            (partner, HttpMethod.Get, "/api/esg-csr/assessments", null),
+            (partner, HttpMethod.Get, "/api/ibc-cirp/cases", null),
             (anon, HttpMethod.Get, "/api/communications/webhook/whatsapp?hub.mode=subscribe&hub.verify_token=x&hub.challenge=1", null),
-            (anon, HttpMethod.Post, "/api/communications/webhook/whatsapp", new { }),
-            (anon, HttpMethod.Post, "/api/communications/portal/otp", new { destination = "9876543210", channel = "whatsapp" }),
         };
 
         foreach (var (client, method, url, body) in gatedCalls)

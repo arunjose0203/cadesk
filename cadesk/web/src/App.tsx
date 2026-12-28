@@ -211,7 +211,7 @@ function Workspace() {
     const disabledByDefault = [
       'banking', 'connected-banking', 'einvoicing', 'tax-copilot',
       'uae-tax', 'practice-health', 'ledger-sync', 'tax-litigation',
-      'esg-csr', 'ibc-cirp', 'sa505-public', 'whatsapp-webhook', 'portal-otp'
+      'esg-csr', 'ibc-cirp', 'whatsapp-webhook', 'portal-otp'
     ]
     if (disabledByDefault.includes(key.toLowerCase())) return false
     return true

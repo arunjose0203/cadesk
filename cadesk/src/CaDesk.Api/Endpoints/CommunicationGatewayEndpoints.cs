@@ -36,12 +36,11 @@ public static class CommunicationGatewayEndpoints
             .RequirePermission(Perms.AuditManage)
             .RequireFeature(CaDesk.Domain.Features.FeatureKeys.Sa505Public);
 
-        // Portal OTP Dispatch
+        // Portal OTP Dispatch (76.1: anonymous callers resolve the firm from registered client_portal_users only)
         g.MapPost("/portal/otp", async ([FromBody] SendPortalOtpRequest req, CommunicationGatewayService svc, CancellationToken ct) =>
             Results.Ok(await svc.SendPortalOtpAsync(req, ct)))
             .AllowAnonymous()
-            .RequireRateLimiting(RateLimitPolicies.Otp)
-            .RequireFeature(CaDesk.Domain.Features.FeatureKeys.PortalOtp);
+            .RequireRateLimiting(RateLimitPolicies.Otp);
 
         // Invoice Delivery Dispatch
         g.MapPost("/invoices/dispatch", async ([FromBody] DispatchInvoiceNotificationRequest req, CommunicationGatewayService svc, CancellationToken ct) =>
@@ -62,10 +61,10 @@ public static class CommunicationGatewayEndpoints
             }
             return Results.StatusCode(403);
         }).AllowAnonymous()
-            .RequireRateLimiting(RateLimitPolicies.Webhook)
-            .RequireFeature(CaDesk.Domain.Features.FeatureKeys.WhatsAppWebhook);
+            .RequireRateLimiting(RateLimitPolicies.Webhook);
 
-        // 76.1: only deliveries signed by Meta with our app secret are processed (X-Hub-Signature-256 over the raw body)
+        // 76.1: only deliveries signed by Meta with our app secret are processed (X-Hub-Signature-256 over the raw body);
+        // ProcessWhatsAppWebhookAsync maps metadata.phone_number_id -> firm via SECURITY DEFINER before checking whatsapp-webhook.
         g.MapPost("/webhook/whatsapp", async (HttpRequest request, IConfiguration config, CommunicationGatewayService svc, CancellationToken ct) =>
         {
             using var buffer = new MemoryStream();
@@ -83,8 +82,7 @@ public static class CommunicationGatewayEndpoints
             var ok = await svc.ProcessWhatsAppWebhookAsync(json, ct);
             return Results.Ok(new { status = ok ? "processed" : "ignored" });
         }).AllowAnonymous()
-            .RequireRateLimiting(RateLimitPolicies.Webhook)
-            .RequireFeature(CaDesk.Domain.Features.FeatureKeys.WhatsAppWebhook);
+            .RequireRateLimiting(RateLimitPolicies.Webhook);
 
         return app;
     }

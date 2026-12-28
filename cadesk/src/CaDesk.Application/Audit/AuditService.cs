@@ -1,13 +1,15 @@
 using System.Text.Json;
 using CaDesk.Application.Abstractions;
+using CaDesk.Application.Features;
 using CaDesk.Domain.Audit;
 using CaDesk.Domain.Common;
+using CaDesk.Domain.Features;
 using CaDesk.Domain.TrialBalance;
 using Microsoft.EntityFrameworkCore;
 
 namespace CaDesk.Application.Audit;
 
-public class AuditService(IAppDbContext db, ITenantContext tenant)
+public class AuditService(IAppDbContext db, ITenantContext tenant, IFeatureFlagService? featureFlags = null)
 {
     private static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web);
 
@@ -1760,10 +1762,40 @@ public class AuditService(IAppDbContext db, ITenantContext tenant)
         return items.Count;
     }
 
+    public sealed class PublicConfirmationLookup
+    {
+        public Guid RequestId { get; set; }
+        public Guid FirmId { get; set; }
+    }
+
+    private async Task EnsurePublicConfirmationFirmAsync(string token, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(token))
+            throw new KeyNotFoundException("Invalid or expired confirmation access link.");
+
+        if (!tenant.HasTenant)
+        {
+            var match = (await db.Database.SqlQuery<PublicConfirmationLookup>($"""
+                select request_id as "RequestId", firm_id as "FirmId"
+                from public_confirmation_firm({token})
+                """).ToListAsync(ct)).FirstOrDefault()
+                ?? throw new KeyNotFoundException("Invalid or expired confirmation access link.");
+
+            if (tenant is ITenantSetter setter)
+                setter.Set(match.FirmId, null, "ExternalConfirmation");
+            else
+                throw new InvalidOperationException("Tenant context cannot be initialized for public confirmation.");
+        }
+
+        if (featureFlags is not null && !await featureFlags.IsEnabledAsync(FeatureKeys.Sa505Public, ct))
+            throw new BusinessRuleException($"Feature module '{FeatureKeys.Sa505Public}' is not enabled for this firm.", 404);
+    }
+
     public async Task<PublicConfirmationDetailsDto> GetPublicConfirmationByTokenAsync(string token, CancellationToken ct = default)
     {
+        await EnsurePublicConfirmationFirmAsync(token, ct);
+
         var req = await db.ExternalConfirmations
-            .IgnoreQueryFilters()
             .Include(r => r.AuditEngagement)
                 .ThenInclude(e => e!.Client)
             .Include(r => r.Firm)
@@ -1792,8 +1824,9 @@ public class AuditService(IAppDbContext db, ITenantContext tenant)
         SubmitConfirmationResponseRequest req,
         CancellationToken ct = default)
     {
+        await EnsurePublicConfirmationFirmAsync(token, ct);
+
         var item = await db.ExternalConfirmations
-            .IgnoreQueryFilters()
             .Include(r => r.Campaign)
             .FirstOrDefaultAsync(r => r.SecureAccessToken == token, ct)
             ?? throw new KeyNotFoundException("Invalid or expired confirmation access token.");

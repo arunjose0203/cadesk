@@ -326,14 +326,14 @@ public static class StatutoryAuditEndpoints
             return Results.Content(html, "text/html");
         }).RequirePermission(Perms.AuditRead);
 
-        // Anonymous Public Confirmation Portal Endpoints
+        // Anonymous Public Confirmation Portal Endpoints (76.1: AuditService resolves the firm from the token
+        // via public_confirmation_firm() under SECURITY DEFINER and checks sa505-public per firm under RLS).
         app.MapGet("/api/audit/confirmations/public/{token}", async (string token, AuditService svc, CancellationToken ct) =>
         {
             var details = await svc.GetPublicConfirmationByTokenAsync(token, ct);
             return Results.Ok(details);
         }).AllowAnonymous()
-            .RequireRateLimiting(RateLimitPolicies.Public)
-            .RequireFeature(CaDesk.Domain.Features.FeatureKeys.Sa505Public);
+            .RequireRateLimiting(RateLimitPolicies.Public);
 
         app.MapPost("/api/audit/confirmations/public/{token}/respond", async (
             string token,
@@ -344,8 +344,7 @@ public static class StatutoryAuditEndpoints
             var res = await svc.SubmitPublicConfirmationResponseAsync(token, req, ct);
             return Results.Ok(res);
         }).AllowAnonymous()
-            .RequireRateLimiting(RateLimitPolicies.Public)
-            .RequireFeature(CaDesk.Domain.Features.FeatureKeys.Sa505Public);
+            .RequireRateLimiting(RateLimitPolicies.Public);
 
         // =========================================================================
         // Sprint 46: 1-Click ICAI Independent Auditor's Report & Notes Endpoints

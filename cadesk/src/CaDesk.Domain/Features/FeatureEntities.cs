@@ -39,7 +39,6 @@ public static class FeatureKeys
         TaxLitigation,
         EsgCsr,
         IbcCirp,
-        Sa505Public,
         WhatsAppWebhook,
         PortalOtp
     ];
@@ -47,7 +46,6 @@ public static class FeatureKeys
     /// <summary>H1/H3 pilot gate: switched off by default for every firm (including DEMO/DEV/INTERNAL).</summary>
     public static readonly string[] PilotDisabled =
     [
-        Sa505Public,
         LedgerSync,
         ConnectedBanking,
         Banking,

@@ -4,10 +4,12 @@ using System.Text.Json;
 using CaDesk.Application.Abstractions;
 using CaDesk.Application.Compliance;
 using CaDesk.Application.Configuration;
+using CaDesk.Application.Features;
 using CaDesk.Domain.Audit;
 using CaDesk.Domain.Billing;
 using CaDesk.Domain.Common;
 using CaDesk.Domain.Compliance;
+using CaDesk.Domain.Features;
 using CaDesk.Domain.Notifications;
 using Microsoft.EntityFrameworkCore;
 
@@ -19,7 +21,8 @@ public sealed class CommunicationGatewayService(
     ISecretStore secrets,
     ITenantContext tenant,
     TimeProvider clock,
-    NotificationDispatcher dispatcher
+    NotificationDispatcher dispatcher,
+    IFeatureFlagService? featureFlags = null
 )
 {
     private DateTime NowUtc => clock.GetUtcNow().UtcDateTime;
@@ -460,26 +463,116 @@ public sealed class CommunicationGatewayService(
         );
     }
 
+    public sealed class PortalOtpTargetLookup
+    {
+        public Guid PortalUserId { get; set; }
+        public Guid FirmId { get; set; }
+        public Guid ClientId { get; set; }
+        public string Email { get; set; } = "";
+        public string? Phone { get; set; }
+        public string Name { get; set; } = "";
+    }
+
     public async Task<SendPortalOtpResult> SendPortalOtpAsync(SendPortalOtpRequest req, CancellationToken ct = default)
     {
+        string channel = string.Equals(req.Channel, "whatsapp", StringComparison.OrdinalIgnoreCase)
+            ? Channels.WhatsApp : Channels.Email;
+
+        string? normalizedWa = null;
+        string trimmedDest = (req.Destination ?? string.Empty).Trim();
+        string masked;
+
+        if (channel == Channels.WhatsApp)
+        {
+            normalizedWa = MessageRules.ToWhatsAppNumber(trimmedDest, "91");
+            if (normalizedWa is null)
+                throw new RequestValidationException(nameof(req.Destination), "Invalid WhatsApp mobile number.");
+            masked = normalizedWa.Length > 4 ? $"{normalizedWa[..3]}****{normalizedWa[^4..]}" : normalizedWa;
+        }
+        else
+        {
+            if (!MessageRules.LooksLikeEmail(trimmedDest))
+                throw new RequestValidationException(nameof(req.Destination), "Invalid email address format.");
+            var atIndex = trimmedDest.IndexOf('@');
+            masked = atIndex > 2 ? $"{trimmedDest[..2]}***{trimmedDest[atIndex..]}" : trimmedDest;
+        }
+
+        var expires = NowUtc.AddMinutes(10);
+        PortalOtpTargetLookup? target;
+        bool wasAnonymous = !tenant.HasTenant;
+
+        if (wasAnonymous)
+        {
+            target = (await db.Database.SqlQuery<PortalOtpTargetLookup>($"""
+                select portal_user_id as "PortalUserId", firm_id as "FirmId", client_id as "ClientId",
+                       email as "Email", phone as "Phone", name as "Name"
+                from public_portal_otp_target({channel}, {trimmedDest}, {normalizedWa ?? ""})
+                """).ToListAsync(ct)).FirstOrDefault();
+
+            if (target is null)
+            {
+                // Do not send OTPs to addresses without an active registered portal user (H8) and do not leak existence.
+                return new SendPortalOtpResult(
+                    Success: true,
+                    Channel: channel,
+                    MaskedDestination: masked,
+                    Message: "If a matching portal user exists on record, a verification code has been sent.",
+                    ExpiresAtUtc: expires);
+            }
+
+            if (tenant is ITenantSetter setter)
+                setter.Set(target.FirmId, target.PortalUserId, "client_portal");
+            else
+                throw new InvalidOperationException("Tenant context cannot be initialized for portal OTP.");
+        }
+        else
+        {
+            var portalUsers = await db.ClientPortalUsers
+                .AsNoTracking()
+                .Where(u => u.IsActive)
+                .ToListAsync(ct);
+
+            var matchedUser = channel == Channels.WhatsApp
+                ? portalUsers.FirstOrDefault(u => MessageRules.ToWhatsAppNumber(u.Phone, "91") == normalizedWa)
+                : portalUsers.FirstOrDefault(u => string.Equals(u.Email, trimmedDest, StringComparison.OrdinalIgnoreCase));
+
+            if (matchedUser is null)
+                throw new BusinessRuleException("No active client portal user on record matches that contact.", 404);
+
+            target = new PortalOtpTargetLookup
+            {
+                PortalUserId = matchedUser.Id,
+                FirmId = matchedUser.FirmId,
+                ClientId = matchedUser.ClientId,
+                Email = matchedUser.Email,
+                Phone = matchedUser.Phone,
+                Name = matchedUser.Name,
+            };
+        }
+
+        if (featureFlags is not null && !await featureFlags.IsEnabledAsync(FeatureKeys.PortalOtp, ct))
+            throw new BusinessRuleException($"Feature module '{FeatureKeys.PortalOtp}' is not enabled for this firm.", 404);
+
         var firm = await db.Firms.AsNoTracking().FirstOrDefaultAsync(f => f.Id == tenant.FirmId, ct);
         var firmName = firm?.Name ?? "CA Desk";
 
         int codeNum = RandomNumberGenerator.GetInt32(100000, 999999);
         string otpCode = codeNum.ToString();
-        var expires = NowUtc.AddMinutes(10);
-
-        string channel = req.Channel.ToLowerInvariant() == "whatsapp" ? Channels.WhatsApp : Channels.Email;
-        string masked = "";
 
         if (channel == Channels.WhatsApp)
         {
-            var phone = MessageRules.ToWhatsAppNumber(req.Destination, "91");
+            var phone = MessageRules.ToWhatsAppNumber(target.Phone, "91");
             if (phone is null)
-                throw new RequestValidationException(nameof(req.Destination), "Invalid WhatsApp mobile number.");
+            {
+                if (wasAnonymous)
+                {
+                    return new SendPortalOtpResult(true, channel, masked,
+                        "If a matching portal user exists on record, a verification code has been sent.", expires);
+                }
+                throw new BusinessRuleException("Portal user does not have a valid WhatsApp phone number on record.", 400);
+            }
 
             masked = phone.Length > 4 ? $"{phone[..3]}****{phone[^4..]}" : phone;
-
             string waBody = $"Your {firmName} portal verification code is: {otpCode}. Valid for 10 minutes. Do not share this code with anyone.";
             var waValues = new List<string> { otpCode, "10" };
 
@@ -487,7 +580,9 @@ public sealed class CommunicationGatewayService(
             {
                 FirmId = tenant.FirmId,
                 RecipientType = RecipientTypes.Client,
-                RecipientName = "Portal User",
+                RecipientId = target.PortalUserId,
+                RecipientName = target.Name,
+                ClientId = target.ClientId,
                 Channel = Channels.WhatsApp,
                 ToAddress = phone,
                 TemplateKey = NotificationKeys.PortalOtp,
@@ -502,10 +597,7 @@ public sealed class CommunicationGatewayService(
         }
         else
         {
-            if (!MessageRules.LooksLikeEmail(req.Destination))
-                throw new RequestValidationException(nameof(req.Destination), "Invalid email address format.");
-
-            var email = req.Destination.Trim();
+            var email = target.Email.Trim();
             var atIndex = email.IndexOf('@');
             masked = atIndex > 2 ? $"{email[..2]}***{email[atIndex..]}" : email;
 
@@ -516,7 +608,9 @@ public sealed class CommunicationGatewayService(
             {
                 FirmId = tenant.FirmId,
                 RecipientType = RecipientTypes.Client,
-                RecipientName = "Portal User",
+                RecipientId = target.PortalUserId,
+                RecipientName = target.Name,
+                ClientId = target.ClientId,
                 Channel = Channels.Email,
                 ToAddress = email,
                 TemplateKey = NotificationKeys.PortalOtp,
@@ -645,6 +739,11 @@ public sealed class CommunicationGatewayService(
         );
     }
 
+    public sealed class WebhookFirmLookup
+    {
+        public Guid? FirmId { get; set; }
+    }
+
     public async Task<bool> ProcessWhatsAppWebhookAsync(string jsonPayload, CancellationToken ct = default)
     {
         try
@@ -652,12 +751,54 @@ public sealed class CommunicationGatewayService(
             using var doc = JsonDocument.Parse(jsonPayload);
             if (!doc.RootElement.TryGetProperty("entry", out var entries)) return false;
 
+            bool processedAny = false;
+            Guid? activeFirmId = tenant.HasTenant ? tenant.FirmId : null;
+            bool preboundTenant = tenant.HasTenant;
+
             foreach (var entry in entries.EnumerateArray())
             {
                 if (!entry.TryGetProperty("changes", out var changes)) continue;
                 foreach (var change in changes.EnumerateArray())
                 {
                     if (!change.TryGetProperty("value", out var val)) continue;
+
+                    string? phoneNumberId = val.TryGetProperty("metadata", out var meta)
+                        && meta.TryGetProperty("phone_number_id", out var pidProp)
+                            ? pidProp.GetString()
+                            : null;
+
+                    if (!preboundTenant)
+                    {
+                        if (string.IsNullOrWhiteSpace(phoneNumberId)) continue;
+
+                        var resolved = (await db.Database.SqlQuery<WebhookFirmLookup>($"""
+                            select public_whatsapp_webhook_firm({phoneNumberId.Trim()}) as "FirmId"
+                            """).ToListAsync(ct)).FirstOrDefault()?.FirmId;
+
+                        if (resolved is not { } firmId || firmId == Guid.Empty) continue;
+
+                        if (activeFirmId != firmId)
+                        {
+                            if (activeFirmId is not null)
+                            {
+                                await db.SaveChangesAsync(ct);
+                                db.ChangeTracker.Clear();
+                            }
+
+                            if (tenant is ITenantSetter setter)
+                                setter.Set(firmId, null, "WhatsAppWebhook");
+                            else
+                                throw new InvalidOperationException("Tenant context cannot be initialized for WhatsApp webhook.");
+
+                            activeFirmId = firmId;
+                        }
+                    }
+
+                    if (featureFlags is not null && !await featureFlags.IsEnabledAsync(FeatureKeys.WhatsAppWebhook, ct))
+                        continue;
+
+                    processedAny = true;
+
                     if (val.TryGetProperty("statuses", out var statuses))
                     {
                         foreach (var statusObj in statuses.EnumerateArray())
@@ -686,8 +827,9 @@ public sealed class CommunicationGatewayService(
                 }
             }
 
-            await db.SaveChangesAsync(ct);
-            return true;
+            if (tenant.HasTenant)
+                await db.SaveChangesAsync(ct);
+            return processedAny;
         }
         catch
         {
