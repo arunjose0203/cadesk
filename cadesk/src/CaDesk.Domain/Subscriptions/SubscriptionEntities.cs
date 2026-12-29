@@ -52,6 +52,10 @@ public class FirmSubscription : TenantEntity
     public string? LastPaymentInvoiceNumber { get; set; }
 
     public bool IsDemoDataSeeded { get; set; } = false;
+
+    public DateTime? TrialReminder7dSentAt { get; set; }
+    public DateTime? TrialReminder3dSentAt { get; set; }
+    public DateTime? TrialReminder1dSentAt { get; set; }
 }
 
 /// <summary>
@@ -77,6 +81,14 @@ public class SubscriptionInvoice : TenantEntity
     public string TransactionReference { get; set; } = string.Empty;
 
     public string? FirmGstin { get; set; }
+    public string? RazorpayPaymentLinkId { get; set; }
+    public string? RazorpayPaymentLinkUrl { get; set; }
+    public string? RazorpayPaymentId { get; set; }
+    public string? SupplierGstin { get; set; }
+    public string? SupplierStateCode { get; set; }
+    public string? RecipientStateCode { get; set; }
+    public bool IsInterState { get; set; }
+    public DateTime? PaidAt { get; set; }
 }
 
 public record PlanDefinition(
@@ -197,9 +209,12 @@ public static class SubscriptionEngine
         }
     }
 
-    public static int GetTrialDaysRemaining(DateTime trialEndsAt)
+    public static int GetTrialDaysRemaining(DateTime trialEndsAt) =>
+        GetTrialDaysRemaining(trialEndsAt, DateTime.UtcNow);
+
+    public static int GetTrialDaysRemaining(DateTime trialEndsAt, DateTime nowUtc)
     {
-        var diff = (trialEndsAt - DateTime.UtcNow).TotalDays;
+        var diff = (trialEndsAt - nowUtc).TotalDays;
         return diff < 0 ? 0 : (int)Math.Ceiling(diff);
     }
 }

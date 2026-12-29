@@ -1,14 +1,18 @@
 using CaDesk.Application.Abstractions;
+using CaDesk.Domain.Firms;
 using CaDesk.Domain.Subscriptions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 
 namespace CaDesk.Application.Subscriptions;
 
 public sealed record PlanDesksDto(string PlanTier, string DisplayName, IReadOnlyDictionary<string, string> DeskPlans,
-    int? UserLimit, int? ClientLimit, int Users, int Clients);
+    int? UserLimit, int? ClientLimit, int Users, int Clients,
+    bool IsReadOnly = false, string? AccessReason = null,
+    bool IsOverUserLimit = false, bool IsOverClientLimit = false);
 
 /// <summary>The firm's plan: which desks it opens and how many users and clients it allows (Sprint 71).</summary>
-public sealed class PlanAccessService(IAppDbContext db, ITenantContext tenant, TimeProvider clock)
+public sealed class PlanAccessService(IAppDbContext db, ITenantContext tenant, TimeProvider clock, IConfiguration? config = null)
 {
     /// <summary>
     /// The plan in force: DEMO/DEV/INTERNAL firms keep that code; otherwise the higher of the subscription's tier and
@@ -35,11 +39,52 @@ public sealed class PlanAccessService(IAppDbContext db, ITenantContext tenant, T
         var tier = await GetTierAsync(ct);
         var unrestricted = PlanDesks.Rank(tier) > PlanDesks.Rank(SubscriptionPlanTier.Enterprise);
         var plan = SubscriptionEngine.GetPlan(unrestricted ? SubscriptionPlanTier.Enterprise : tier);
-        return new PlanDesksDto(tier, unrestricted ? $"{tier} (all desks)" : plan.DisplayName,
+        var userLimit = unrestricted ? null : PlanDesks.Limit(plan.UserLimit);
+        var clientLimit = unrestricted ? null : PlanDesks.Limit(plan.ClientLimit);
+        var users = await CountUsersAsync(ct);
+        var clients = await CountClientsAsync(ct);
+
+        bool isReadOnly = false;
+        string? accessReason = null;
+        if (tenant.HasTenant)
+        {
+            var now = clock.GetUtcNow().UtcDateTime;
+            var firm = await db.Firms.AsNoTracking()
+                .Where(f => f.Id == tenant.FirmId)
+                .Select(f => new { f.PlanCode, f.Status, f.CreatedAt, f.TrialEndsAt })
+                .FirstOrDefaultAsync(ct);
+            var sub = await db.FirmSubscriptions.AsNoTracking()
+                .FirstOrDefaultAsync(s => s.FirmId == tenant.FirmId, ct);
+            var effectiveSub = sub ?? (firm is null ? null : new FirmSubscription
+            {
+                FirmId = tenant.FirmId,
+                PlanTier = tier,
+                Status = firm.Status == FirmStatus.Suspended ? SubscriptionStatus.Expired : SubscriptionStatus.Trialing,
+                TrialStartsAt = firm.CreatedAt,
+                TrialEndsAt = firm.TrialEndsAt ?? firm.CreatedAt.AddDays(14)
+            });
+
+            var enforceExpiry = bool.TryParse(config?["Subscriptions:EnforceExpiry"], out var parsedEnforce) && parsedEnforce;
+            var decision = SubscriptionAccess.Evaluate(firm?.PlanCode, firm?.CreatedAt ?? now, effectiveSub, now);
+            isReadOnly = (enforceExpiry && decision.Level == SubscriptionAccessLevel.ReadOnly) ||
+                         firm?.Status == FirmStatus.Suspended;
+            accessReason = firm?.Status == FirmStatus.Suspended
+                ? "Firm account suspended."
+                : (isReadOnly ? decision.Reason : null);
+        }
+
+        return new PlanDesksDto(
+            tier,
+            unrestricted ? $"{tier} (all desks)" : plan.DisplayName,
             PlanDesks.MinimumTier,
-            unrestricted ? null : PlanDesks.Limit(plan.UserLimit),
-            unrestricted ? null : PlanDesks.Limit(plan.ClientLimit),
-            await CountUsersAsync(ct), await CountClientsAsync(ct));
+            userLimit,
+            clientLimit,
+            users,
+            clients,
+            isReadOnly,
+            accessReason,
+            userLimit is { } ul && users > ul,
+            clientLimit is { } cl && clients > cl);
     }
 
     /// <summary>Refuses when adding <paramref name="adding"/> clients would pass the plan's client limit.</summary>

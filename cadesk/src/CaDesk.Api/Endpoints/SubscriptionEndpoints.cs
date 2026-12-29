@@ -1,5 +1,7 @@
 using System.Security.Claims;
+using System.Text;
 using CaDesk.Api.Auth;
+using CaDesk.Application.Billing;
 using CaDesk.Application.Subscriptions;
 using CaDesk.Domain.Users;
 
@@ -28,11 +30,18 @@ public static class SubscriptionEndpoints
             return Results.Ok(plans);
         });
 
-        // 3. Upgrade / change plan tier (creates pending order and issues pro-forma invoice)
+        // 3. Upgrade / create self-serve checkout link and GST pro-forma invoice
         g.MapPost("/upgrade", async (UpgradePlanRequest req, SubscriptionService svc, CancellationToken ct) =>
         {
             var result = await svc.UpgradePlanAsync(req, ct);
             return Results.Ok(result);
+        }).RequirePermission(Perms.SettingsManage);
+
+        // 3b. Downgrade commercial tier while preserving existing data (Sprint 78.3)
+        g.MapPost("/downgrade", async (DowngradePlanRequest req, SubscriptionService svc, CancellationToken ct) =>
+        {
+            var status = await svc.DowngradePlanAsync(req.TargetTier, ct);
+            return Results.Ok(status);
         }).RequirePermission(Perms.SettingsManage);
 
         // 4. Get invoice history
@@ -41,6 +50,33 @@ public static class SubscriptionEndpoints
             var invoices = await svc.GetSubscriptionInvoicesAsync(ct);
             return Results.Ok(invoices);
         }).RequirePermission(Perms.SettingsManage);
+
+        // 4b. Download official SAC 998311 GST tax invoice PDF (Sprint 78.2)
+        g.MapGet("/invoices/{id:guid}/pdf", async (Guid id, SubscriptionService svc, CancellationToken ct) =>
+        {
+            var (pdf, fileName) = await svc.GetInvoicePdfAsync(id, ct);
+            return Results.File(pdf, "application/pdf", fileName);
+        }).RequirePermission(Perms.SettingsManage);
+
+        // 4c. CaDesk platform Razorpay webhook (Sprint 78.1: HMAC-signed, idempotent)
+        app.MapPost("/api/subscriptions/webhooks/razorpay", async (HttpRequest req, SubscriptionService svc, CancellationToken ct) =>
+        {
+            string body;
+            using (var reader = new StreamReader(req.Body, Encoding.UTF8))
+                body = await reader.ReadToEndAsync(ct);
+            var outcome = await svc.HandlePlatformRazorpayWebhookAsync(body, req.Headers["X-Razorpay-Signature"].ToString(), ct);
+            return outcome switch
+            {
+                WebhookOutcome.BadSignature => Results.Unauthorized(),
+                WebhookOutcome.NotConfigured => Results.StatusCode(StatusCodes.Status503ServiceUnavailable),
+                WebhookOutcome.UnknownFirm => Results.NotFound(),
+                _ => Results.Ok(new { outcome = outcome.ToString() }),
+            };
+        })
+        .AllowAnonymous()
+        .DisableAntiforgery()
+        .RequireRateLimiting(RateLimitPolicies.Webhook)
+        .WithTags("Subscriptions");
 
         // 5. 1-Click Demo Firm Seeder (pre-loads Apex Global, Bharat Steel, Vanguard Diagnostics)
         g.MapPost("/seed-demo", async (ClaimsPrincipal user, SubscriptionService svc, CancellationToken ct) =>
@@ -60,3 +96,5 @@ public static class SubscriptionEndpoints
         return app;
     }
 }
+
+public sealed record DowngradePlanRequest(string TargetTier);

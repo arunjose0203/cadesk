@@ -23,7 +23,11 @@ public record SubscriptionStatusDto(
     IReadOnlyList<string> IncludedFeatures,
     decimal LastPaymentAmount,
     DateTime? LastPaymentDate,
-    string? LastPaymentInvoiceNumber
+    string? LastPaymentInvoiceNumber,
+    bool IsReadOnly = false,
+    string? AccessReason = null,
+    bool IsOverUserLimit = false,
+    bool IsOverClientLimit = false
 );
 
 public record PlanPricingOptionDto(
@@ -56,7 +60,10 @@ public record UpgradePlanResponseDto(
     decimal CgstAmount,
     decimal SgstAmount,
     decimal IgstAmount,
-    string Message
+    string Message,
+    Guid? InvoiceId = null,
+    string? PaymentUrl = null,
+    bool CheckoutReady = false
 );
 
 public record SubscriptionInvoiceDto(
@@ -74,8 +81,30 @@ public record SubscriptionInvoiceDto(
     string PaymentStatus,
     string PaymentMethod,
     string TransactionReference,
-    DateTime CreatedAt
+    DateTime CreatedAt,
+    string? PaymentUrl = null,
+    string? FirmGstin = null,
+    bool IsInterState = false,
+    string? SupplierStateCode = null,
+    string? RecipientStateCode = null,
+    DateTime? PaidAt = null
 );
+
+/// <summary>Platform Razorpay & supplier GST details bound from configuration ("Subscriptions").</summary>
+public sealed record SubscriptionBillingOptions(
+    string SupplierName,
+    string SupplierGstin,
+    string SupplierAddress,
+    string? RazorpayKeyId,
+    string? RazorpayKeySecret,
+    string? RazorpayWebhookSecret);
+
+/// <summary>Sends platform subscription billing & trial-expiry transactional emails.</summary>
+public interface ISubscriptionNotifier
+{
+    Task SendSubscriptionInvoicePaidAsync(Guid firmId, string firmName, SubscriptionInvoice invoice, byte[] pdfBytes, CancellationToken ct);
+    Task SendTrialExpiryReminderAsync(Guid firmId, string firmName, int daysRemaining, DateTime trialEndsAt, CancellationToken ct);
+}
 
 public record SeedDemoDataResultDto(
     bool Success,

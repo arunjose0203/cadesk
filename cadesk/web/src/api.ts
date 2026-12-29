@@ -8352,6 +8352,10 @@ export type SubscriptionStatusDto = {
   lastPaymentAmount: number
   lastPaymentDate?: string | null
   lastPaymentInvoiceNumber?: string | null
+  isReadOnly?: boolean
+  accessReason?: string | null
+  isOverUserLimit?: boolean
+  isOverClientLimit?: boolean
 }
 
 export type PlanPricingOptionDto = {
@@ -8385,6 +8389,9 @@ export type UpgradePlanResponseDto = {
   sgstAmount: number
   igstAmount: number
   message: string
+  invoiceId?: string | null
+  paymentUrl?: string | null
+  checkoutReady?: boolean
 }
 
 export type SubscriptionInvoiceDto = {
@@ -8403,6 +8410,12 @@ export type SubscriptionInvoiceDto = {
   paymentMethod: string
   transactionReference: string
   createdAt: string
+  paymentUrl?: string | null
+  firmGstin?: string | null
+  isInterState?: boolean
+  supplierStateCode?: string | null
+  recipientStateCode?: string | null
+  paidAt?: string | null
 }
 
 export type SeedDemoDataResultDto = {
@@ -8425,9 +8438,202 @@ export const subscriptionApi = {
   getPlans: () => api<PlanPricingOptionDto[]>('/api/subscriptions/plans'),
   upgradePlan: (req: UpgradePlanRequest) =>
     api<UpgradePlanResponseDto>('/api/subscriptions/upgrade', { method: 'POST', body: JSON.stringify(req) }),
+  downgradePlan: (targetTier: string) =>
+    api<SubscriptionStatusDto>('/api/subscriptions/downgrade', {
+      method: 'POST',
+      body: JSON.stringify({ targetTier })
+    }),
   getInvoices: () => api<SubscriptionInvoiceDto[]>('/api/subscriptions/invoices'),
+  downloadInvoicePdf: (id: string, invoiceNumber: string) => {
+    const safe = invoiceNumber.replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+    return download(`/api/subscriptions/invoices/${encodeURIComponent(id)}/pdf`, `CaDesk-Tax-Invoice-${safe || id}.pdf`)
+  },
   seedDemoData: () => api<SeedDemoDataResultDto>('/api/subscriptions/seed-demo', { method: 'POST' }),
   purgeDemoData: () => api<PurgeDemoDataResultDto>('/api/subscriptions/purge-demo', { method: 'POST' })
+}
+
+// -----------------------------------------------------------------------------
+// Platform Operator Console (/ops — Sprint 78.4)
+// -----------------------------------------------------------------------------
+let opsAccessToken: string | null = null
+
+export function setOpsAccessToken(token: string | null) { opsAccessToken = token }
+export function getOpsAccessToken() { return opsAccessToken }
+
+async function opsFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  let res: Response
+  try {
+    res = await raw(path, init, opsAccessToken)
+  } catch (err) {
+    if (err instanceof TypeError) throw new ApiError(0, NETWORK_ERROR_MSG)
+    throw err
+  }
+  if (!res.ok) {
+    const body = await res.json().catch(() => null)
+    const title: string = body?.title ?? (res.statusText || `HTTP ${res.status}`)
+    throw new ApiError(res.status, title, body?.errors)
+  }
+  if (res.status === 204) return undefined as T
+  return await res.json().catch(() => null) as T
+}
+
+export type OpsOperatorDto = {
+  id: string
+  email: string
+  name: string
+  mfaEnabled: boolean
+  lastLoginAt?: string | null
+}
+
+export type OpsLoginResponse = {
+  status: 'mfa_setup_required' | 'mfa_required'
+  mfaToken: string
+  otpAuthUri?: string | null
+  secret?: string | null
+  operator: OpsOperatorDto
+}
+
+export type OpsAuthSessionResponse = {
+  status: 'ok'
+  accessToken: string
+  expiresIn: number
+  operator: OpsOperatorDto
+  recoveryCodes?: string[] | null
+}
+
+export type OpsFirmSummary = {
+  id: string
+  name: string
+  countryCode: string
+  planCode: string
+  status: string
+  trialEndsAt?: string | null
+  createdAt: string
+  activeUsers: number
+  activeClients: number
+  openProblemReports: number
+}
+
+export type OpsFirmUserRow = {
+  id: string
+  name: string
+  email: string
+  isActive: boolean
+  mfaEnabled: boolean
+  emailVerified: boolean
+  lastLoginAt?: string | null
+  roles: string[]
+}
+
+export type OpsSubscriptionSnapshot = {
+  planTier: string
+  status: string
+  billingInterval: string
+  trialEndsAt?: string | null
+  currentPeriodEnd: string
+  lastPaymentAmount: number
+  lastPaymentDate?: string | null
+  lastPaymentInvoiceNumber?: string | null
+}
+
+export type OpsAuditRow = {
+  id: string
+  actorType: string
+  entity: string
+  entityId?: string | null
+  action: string
+  newValuesJson?: string | null
+  at: string
+}
+
+export type OpsFirmDetail = {
+  summary: OpsFirmSummary
+  legalName?: string | null
+  subdomain?: string | null
+  closureReason?: string | null
+  closedAt?: string | null
+  deletionDueAt?: string | null
+  subscription?: OpsSubscriptionSnapshot | null
+  users: OpsFirmUserRow[]
+  recentAudits: OpsAuditRow[]
+}
+
+export type OpsProblemReportRow = {
+  id: string
+  firmId: string
+  firmName: string
+  userId?: string | null
+  kind: string
+  message: string
+  page?: string | null
+  detail?: string | null
+  occurrences: number
+  status: string
+  createdAt: string
+  lastSeenAt: string
+}
+
+export const opsApi = {
+  login: (email: string, password: string) =>
+    opsFetch<OpsLoginResponse>('/api/ops/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password })
+    }),
+  verifyMfa: (mfaToken: string, code: string) =>
+    opsFetch<OpsAuthSessionResponse>('/api/ops/auth/verify-mfa', {
+      method: 'POST',
+      body: JSON.stringify({ mfaToken, code })
+    }),
+  me: () => opsFetch<OpsOperatorDto>('/api/ops/auth/me'),
+  searchFirms: (params: { q?: string; status?: string; plan?: string; limit?: number } = {}) => {
+    const qs = new URLSearchParams()
+    if (params.q) qs.set('q', params.q)
+    if (params.status) qs.set('status', params.status)
+    if (params.plan) qs.set('plan', params.plan)
+    if (params.limit) qs.set('limit', String(params.limit))
+    const suffix = qs.toString()
+    return opsFetch<OpsFirmSummary[]>(`/api/ops/firms${suffix ? `?${suffix}` : ''}`)
+  },
+  getFirm: (firmId: string) => opsFetch<OpsFirmDetail>(`/api/ops/firms/${encodeURIComponent(firmId)}`),
+  setPlan: (firmId: string, planCode: string, extendTrialDays?: number) =>
+    opsFetch<{ message: string }>(`/api/ops/firms/${encodeURIComponent(firmId)}/set-plan`, {
+      method: 'POST',
+      body: JSON.stringify({ planCode, extendTrialDays })
+    }),
+  extendTrial: (firmId: string, days: number) =>
+    opsFetch<{ firmId: string; trialEndsAt: string; message: string }>(`/api/ops/firms/${encodeURIComponent(firmId)}/extend-trial`, {
+      method: 'POST',
+      body: JSON.stringify({ days })
+    }),
+  suspendFirm: (firmId: string, reason?: string) =>
+    opsFetch<{ firmId: string; status: string; message: string }>(`/api/ops/firms/${encodeURIComponent(firmId)}/suspend`, {
+      method: 'POST',
+      body: JSON.stringify({ reason })
+    }),
+  unsuspendFirm: (firmId: string, reason?: string) =>
+    opsFetch<{ firmId: string; status: string; message: string }>(`/api/ops/firms/${encodeURIComponent(firmId)}/unsuspend`, {
+      method: 'POST',
+      body: JSON.stringify({ reason })
+    }),
+  resetUserMfa: (firmId: string, userId: string) =>
+    opsFetch<{ message: string }>(`/api/ops/firms/${encodeURIComponent(firmId)}/users/${encodeURIComponent(userId)}/reset-mfa`, {
+      method: 'POST'
+    }),
+  resendVerification: (firmId: string, userId: string) =>
+    opsFetch<{ message: string }>(`/api/ops/firms/${encodeURIComponent(firmId)}/users/${encodeURIComponent(userId)}/resend-verification`, {
+      method: 'POST'
+    }),
+  listProblemReports: (status?: string, limit = 50) => {
+    const qs = new URLSearchParams()
+    if (status) qs.set('status', status)
+    qs.set('limit', String(limit))
+    return opsFetch<OpsProblemReportRow[]>(`/api/ops/problem-reports?${qs.toString()}`)
+  },
+  setProblemReportStatus: (reportId: string, status: 'open' | 'resolved') =>
+    opsFetch<{ message: string }>(`/api/ops/problem-reports/${encodeURIComponent(reportId)}/status`, {
+      method: 'POST',
+      body: JSON.stringify({ status })
+    })
 }
 
 // -----------------------------------------------------------------------------

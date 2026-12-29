@@ -198,8 +198,29 @@ builder.Services.AddScoped<CaDesk.Application.TransferPricing.TransferPricingSer
 builder.Services.AddScoped<CaDesk.Application.CostAudit.CostAuditService>();
 builder.Services.AddScoped<CaDesk.Application.TrialBalance.TrialBalanceSyncEngine>();
 builder.Services.AddScoped<CaDesk.Application.TrialBalance.TrialBalanceService>();
+builder.Services.AddSingleton(sp =>
+{
+    var cfg = sp.GetRequiredService<IConfiguration>();
+    return new CaDesk.Application.Subscriptions.SubscriptionBillingOptions(
+        SupplierName: cfg["Subscriptions:Supplier:Name"] ?? cfg["Subscriptions:SupplierName"] ?? "CaDesk Technologies Pvt. Ltd.",
+        SupplierGstin: cfg["Subscriptions:Supplier:Gstin"] ?? cfg["Subscriptions:SupplierGstin"] ?? "32AAACC1234D1ZL",
+        SupplierAddress: cfg["Subscriptions:Supplier:Address"] ?? cfg["Subscriptions:SupplierAddress"] ?? "Infopark Phase II, Kochi, Kerala 682042",
+        RazorpayKeyId: cfg["Subscriptions:Razorpay:KeyId"] ?? cfg["Subscriptions:RazorpayKeyId"],
+        RazorpayKeySecret: cfg["Subscriptions:Razorpay:KeySecret"] ?? cfg["Subscriptions:RazorpayKeySecret"],
+        RazorpayWebhookSecret: cfg["Subscriptions:Razorpay:WebhookSecret"] ?? cfg["Subscriptions:RazorpayWebhookSecret"]);
+});
+builder.Services.AddScoped<CaDesk.Application.Subscriptions.ISubscriptionNotifier, CaDesk.Api.Subscriptions.SubscriptionNotifier>();
 builder.Services.AddScoped<CaDesk.Application.Subscriptions.SubscriptionService>();
 builder.Services.AddScoped<CaDesk.Application.Subscriptions.PlanAccessService>();
+builder.Services.AddSingleton(sp =>
+{
+    var cfg = sp.GetRequiredService<IConfiguration>();
+    return cfg.GetSection(CaDesk.Api.Ops.OpsOptions.SectionName).Get<CaDesk.Api.Ops.OpsOptions>()
+        ?? new CaDesk.Api.Ops.OpsOptions();
+});
+builder.Services.AddSingleton<CaDesk.Api.Ops.OpsIpAllowlist>();
+builder.Services.AddSingleton<CaDesk.Api.Ops.OpsTokenIssuer>();
+builder.Services.AddScoped<CaDesk.Api.Ops.OpsService>();
 builder.Services.AddScoped<CaDesk.Application.Legal.LegalService>();
 builder.Services.AddScoped<CaDesk.Application.Support.ProblemReportService>();
 builder.Services.AddScoped<CaDesk.Application.Privacy.DataPrincipalRequestService>(); // 77.2: DPDP rights requests
@@ -267,6 +288,7 @@ builder.Services.AddScoped<ISecretStore>(sp => sp.GetRequiredService<SecretStore
 builder.Services.AddScoped<CaDesk.Api.Audit.AuditQueryService>();
 builder.Services.AddScoped<CaDesk.Api.Firms.FirmDataService>();          // 77.3: export + close account
 builder.Services.AddSingleton<CaDesk.Api.Firms.FirmDeletionJob>();       // 77.3: erases closed firms after the DPA window
+builder.Services.AddSingleton<CaDesk.Api.Subscriptions.SubscriptionLifecycleJob>(); // 78.3: trial-ending reminders (7/3/1d)
 // BackgroundJobs:Enabled=false on extra API replicas (k8s): the jobs must run in one process only (80.4)
 if (!builder.Environment.IsEnvironment("Testing") && config.GetValue("BackgroundJobs:Enabled", true))
 {
@@ -274,6 +296,7 @@ if (!builder.Environment.IsEnvironment("Testing") && config.GetValue("Background
     builder.Services.AddHostedService<CaDesk.Api.Notifications.NotificationJob>(); // every 5 min: reminders
     builder.Services.AddHostedService<CaDesk.Api.Documents.DocumentJob>();         // every 10 min: waiting scans, trash
     builder.Services.AddHostedService(sp => sp.GetRequiredService<CaDesk.Api.Firms.FirmDeletionJob>()); // hourly: closed firms past the DPA window
+    builder.Services.AddHostedService(sp => sp.GetRequiredService<CaDesk.Api.Subscriptions.SubscriptionLifecycleJob>()); // hourly: 7/3/1d trial reminders
 }
 builder.Services.AddHostedService<CaDesk.Api.Audit.AuditPartitionJob>(); // keeps next months' audit partitions ready
 
@@ -611,6 +634,7 @@ app.MapSettingsEndpoints();
 app.MapAuditEndpoints();
 app.MapTrialBalanceEndpoints();
 app.MapSubscriptionEndpoints();
+app.MapOpsEndpoints();
 app.MapAqmmEndpoints();
 app.MapCommunicationGatewayEndpoints();
 app.MapSecurityComplianceEndpoints();

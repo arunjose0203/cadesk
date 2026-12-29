@@ -10,6 +10,10 @@ export type PlanDesks = {
   clientLimit: number | null
   users: number
   clients: number
+  isReadOnly?: boolean
+  accessReason?: string | null
+  isOverUserLimit?: boolean
+  isOverClientLimit?: boolean
 }
 
 export const getPlanDesks = () => api<PlanDesks>('/api/subscriptions/desks')

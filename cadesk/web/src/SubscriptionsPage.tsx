@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
 import {
+  friendlyErrorMessage,
   type SubscriptionStatusDto,
   type PlanPricingOptionDto,
   type SubscriptionInvoiceDto,
   type UpgradePlanRequest,
   subscriptionApi
 } from './api'
+
+const TIER_RANK: Record<string, number> = { STARTER: 1, GROWTH: 2, ENTERPRISE: 3 }
 
 const fmtInr = (n: number) =>
   new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(n || 0)
@@ -23,6 +26,9 @@ export function SubscriptionsPage({ onDemoSeeded }: { onDemoSeeded?: () => void 
   const [firmGstin, setFirmGstin] = useState<string>('')
   const [paymentMethod, setPaymentMethod] = useState<string>('UPI AutoPay')
   const [upgrading, setUpgrading] = useState<boolean>(false)
+  const [downgradingTier, setDowngradingTier] = useState<string | null>(null)
+  const [downloadingInvoiceId, setDownloadingInvoiceId] = useState<string | null>(null)
+  const [pendingPaymentUrl, setPendingPaymentUrl] = useState<string | null>(null)
 
   // Demo seeder
   const [seedingDemo, setSeedingDemo] = useState<boolean>(false)
@@ -55,6 +61,8 @@ export function SubscriptionsPage({ onDemoSeeded }: { onDemoSeeded?: () => void 
     if (!selectedPlanForUpgrade) return
     try {
       setUpgrading(true)
+      setError(null)
+      setPendingPaymentUrl(null)
       const req: UpgradePlanRequest = {
         targetTier: selectedPlanForUpgrade.tierCode,
         billingInterval,
@@ -62,13 +70,47 @@ export function SubscriptionsPage({ onDemoSeeded }: { onDemoSeeded?: () => void 
         firmGstin: firmGstin.trim() || null
       }
       const res = await subscriptionApi.upgradePlan(req)
-      alert(`🎉 ${res.message}\nInvoice: ${res.invoiceNumber}\nAmount: ${fmtInr(res.totalAmountPaid)} (Includes 18% GST under SAC 998311)`)
       setSelectedPlanForUpgrade(null)
+      if (res.checkoutReady && res.paymentUrl) {
+        setPendingPaymentUrl(res.paymentUrl)
+        setDemoMessage(`${res.message} Complete Razorpay payment for invoice ${res.invoiceNumber} (${fmtInr(res.totalAmountPaid)}).`)
+        window.open(res.paymentUrl, '_blank', 'noopener,noreferrer')
+      } else {
+        setDemoMessage(`${res.message} Invoice: ${res.invoiceNumber} (${fmtInr(res.totalAmountPaid)}, includes 18% GST under SAC 998311).`)
+      }
       await loadSubscriptionData()
     } catch (err: unknown) {
-      alert(`Upgrade failed: ${err instanceof Error ? err.message : 'Unknown error'}`)
+      setError(friendlyErrorMessage(err, 'Upgrade failed.'))
     } finally {
       setUpgrading(false)
+    }
+  }
+
+  async function handleDowngrade(plan: PlanPricingOptionDto) {
+    if (!confirm(`Downgrade to ${plan.displayName}? Your existing data stays readable and exportable, but creating records beyond the ${plan.displayName} caps will be paused until seats/clients are freed.`)) return
+    try {
+      setDowngradingTier(plan.tierCode)
+      setError(null)
+      const updated = await subscriptionApi.downgradePlan(plan.tierCode)
+      setStatus(updated)
+      setDemoMessage(`Plan switched to ${updated.displayName}.`)
+      await loadSubscriptionData()
+    } catch (err: unknown) {
+      setError(friendlyErrorMessage(err, 'Downgrade failed.'))
+    } finally {
+      setDowngradingTier(null)
+    }
+  }
+
+  async function handleDownloadPdf(inv: SubscriptionInvoiceDto) {
+    try {
+      setDownloadingInvoiceId(inv.id)
+      setError(null)
+      await subscriptionApi.downloadInvoicePdf(inv.id, inv.invoiceNumber)
+    } catch (err: unknown) {
+      setError(friendlyErrorMessage(err, 'Could not download tax invoice PDF.'))
+    } finally {
+      setDownloadingInvoiceId(null)
     }
   }
 
@@ -138,6 +180,27 @@ export function SubscriptionsPage({ onDemoSeeded }: { onDemoSeeded?: () => void 
           )}
         </div>
       </div>
+
+      {/* Read-only or over-limit lifecycle banners */}
+      {status?.isReadOnly && (
+        <div role="alert" style={{ padding: '14px 16px', background: '#fef2f2', border: '1px solid #ef4444', borderRadius: '8px', marginBottom: '20px', color: '#991b1b', fontSize: '13px' }}>
+          <strong>Account in read-only mode:</strong> {status.accessReason || 'Your free trial or paid term has ended.'} Existing files and exports stay available; choose a plan below to resume full editing.
+        </div>
+      )}
+      {!status?.isReadOnly && (status?.isOverUserLimit || status?.isOverClientLimit) && (
+        <div role="status" style={{ padding: '14px 16px', background: '#fffbeb', border: '1px solid #f59e0b', borderRadius: '8px', marginBottom: '20px', color: '#92400e', fontSize: '13px' }}>
+          <strong>Above plan limit:</strong> Your firm has more {status.isOverUserLimit ? 'users' : 'clients'} than this tier allows. Existing records remain readable and exportable, while creating additional records over the limit is paused.
+        </div>
+      )}
+
+      {pendingPaymentUrl && (
+        <div style={{ padding: '12px 16px', background: '#eff6ff', border: '1px solid #60a5fa', borderRadius: '8px', marginBottom: '20px', color: '#1e3a8a', fontSize: '13px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+          <span>Razorpay payment link generated. Complete checkout to activate your plan automatically:</span>
+          <a href={pendingPaymentUrl} target="_blank" rel="noopener noreferrer" style={{ padding: '6px 14px', background: '#2563eb', color: '#fff', borderRadius: '6px', textDecoration: 'none', fontWeight: 700 }}>
+            Complete Payment on Razorpay ↗
+          </a>
+        </div>
+      )}
 
       {/* Error notification banner */}
       {error && (
@@ -346,23 +409,44 @@ export function SubscriptionsPage({ onDemoSeeded }: { onDemoSeeded?: () => void 
               </div>
 
               <div style={{ marginTop: '24px' }}>
-                <button
-                  onClick={() => setSelectedPlanForUpgrade(p)}
-                  disabled={isCurrent && !status?.isTrialActive}
-                  style={{
-                    width: '100%',
-                    padding: '12px',
-                    borderRadius: '6px',
-                    border: 'none',
-                    background: isCurrent && !status?.isTrialActive ? 'var(--card-subtle)' : (p.isPopular ? '#2563eb' : '#0f172a'),
-                    color: isCurrent && !status?.isTrialActive ? 'var(--muted)' : '#fff',
-                    fontWeight: 700,
-                    fontSize: '13px',
-                    cursor: isCurrent && !status?.isTrialActive ? 'default' : 'pointer'
-                  }}
-                >
-                  {isCurrent && !status?.isTrialActive ? 'Current Active Plan' : `Upgrade to ${p.displayName.split(' ')[0]}`}
-                </button>
+                {(() => {
+                  const isPaidActive = Boolean(status && !status.isTrialActive && status.status.toLowerCase() === 'active')
+                  const currentRank = TIER_RANK[status?.planTier?.toUpperCase() ?? ''] ?? 0
+                  const cardRank = TIER_RANK[p.tierCode.toUpperCase()] ?? 0
+                  const isDowngrade = isPaidActive && !isCurrent && currentRank > 0 && cardRank > 0 && cardRank < currentRank
+                  const disabled = (isCurrent && !status?.isTrialActive) || downgradingTier === p.tierCode
+                  return (
+                    <button
+                      onClick={() => isDowngrade ? void handleDowngrade(p) : setSelectedPlanForUpgrade(p)}
+                      disabled={disabled}
+                      style={{
+                        width: '100%',
+                        padding: '12px',
+                        borderRadius: '6px',
+                        border: isDowngrade ? '1px solid var(--border-subtle)' : 'none',
+                        background: isCurrent && !status?.isTrialActive
+                          ? 'var(--card-subtle)'
+                          : isDowngrade
+                            ? 'var(--card)'
+                            : (p.isPopular ? '#2563eb' : '#0f172a'),
+                        color: isCurrent && !status?.isTrialActive
+                          ? 'var(--muted)'
+                          : isDowngrade
+                            ? 'var(--text)'
+                            : '#fff',
+                        fontWeight: 700,
+                        fontSize: '13px',
+                        cursor: disabled ? 'default' : 'pointer'
+                      }}
+                    >
+                      {isCurrent && !status?.isTrialActive
+                        ? 'Current Active Plan'
+                        : isDowngrade
+                          ? (downgradingTier === p.tierCode ? 'Updating...' : `Downgrade to ${p.displayName.split(' ')[0]}`)
+                          : `Upgrade to ${p.displayName.split(' ')[0]}`}
+                    </button>
+                  )
+                })()}
               </div>
             </div>
           )
@@ -387,10 +471,11 @@ export function SubscriptionsPage({ onDemoSeeded }: { onDemoSeeded?: () => void 
                   <th style={{ padding: '10px 12px' }}>Date</th>
                   <th style={{ padding: '10px 12px' }}>Plan &amp; Interval</th>
                   <th style={{ padding: '10px 12px', textAlign: 'right' }}>Base Amount</th>
-                  <th style={{ padding: '10px 12px', textAlign: 'right' }}>GST (18%)</th>
-                  <th style={{ padding: '10px 12px', textAlign: 'right' }}>Total Paid</th>
+                  <th style={{ padding: '10px 12px', textAlign: 'right' }}>GST Breakup (18%)</th>
+                  <th style={{ padding: '10px 12px', textAlign: 'right' }}>Total Payable</th>
                   <th style={{ padding: '10px 12px' }}>Method</th>
                   <th style={{ padding: '10px 12px' }}>Status</th>
+                  <th style={{ padding: '10px 12px', textAlign: 'right' }}>Tax Invoice</th>
                 </tr>
               </thead>
               <tbody>
@@ -400,13 +485,37 @@ export function SubscriptionsPage({ onDemoSeeded }: { onDemoSeeded?: () => void 
                     <td style={{ padding: '10px 12px' }}>{inv.invoiceDate}</td>
                     <td style={{ padding: '10px 12px' }}>{inv.planTier} ({inv.billingInterval})</td>
                     <td style={{ padding: '10px 12px', textAlign: 'right' }}>{fmtInr(inv.baseAmount)}</td>
-                    <td style={{ padding: '10px 12px', textAlign: 'right' }}>{fmtInr(inv.cgstAmount + inv.sgstAmount + inv.igstAmount)}</td>
+                    <td style={{ padding: '10px 12px', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                      {inv.isInterState
+                        ? `IGST ${fmtInr(inv.igstAmount)}`
+                        : `CGST ${fmtInr(inv.cgstAmount)} + SGST ${fmtInr(inv.sgstAmount)}`}
+                    </td>
                     <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 700, color: 'var(--text)' }}>{fmtInr(inv.totalAmount)}</td>
                     <td style={{ padding: '10px 12px' }}>{inv.paymentMethod}</td>
                     <td style={{ padding: '10px 12px' }}>
-                      <span style={{ padding: '2px 8px', borderRadius: '10px', background: 'var(--success-bg)', color: 'var(--success)', fontWeight: 600, fontSize: '11px' }}>
+                      <span style={{ padding: '2px 8px', borderRadius: '10px', background: inv.paymentStatus === 'Paid' ? 'var(--success-bg)' : '#fef3c7', color: inv.paymentStatus === 'Paid' ? 'var(--success)' : '#92400e', fontWeight: 600, fontSize: '11px' }}>
                         {inv.paymentStatus}
                       </span>
+                    </td>
+                    <td style={{ padding: '10px 12px', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                      {inv.paymentUrl && inv.paymentStatus !== 'Paid' && (
+                        <a
+                          href={inv.paymentUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ marginRight: '8px', color: '#2563eb', fontWeight: 600, textDecoration: 'none' }}
+                        >
+                          Pay ↗
+                        </a>
+                      )}
+                      <button
+                        type="button"
+                        disabled={downloadingInvoiceId === inv.id}
+                        onClick={() => void handleDownloadPdf(inv)}
+                        style={{ padding: '4px 10px', borderRadius: '4px', border: '1px solid var(--border-subtle)', background: 'var(--card)', color: 'var(--text)', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}
+                      >
+                        {downloadingInvoiceId === inv.id ? 'Downloading...' : 'Download PDF'}
+                      </button>
                     </td>
                   </tr>
                 ))}

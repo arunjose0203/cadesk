@@ -59,6 +59,7 @@ const SecretarialAuditPage = lazyDesk(() => import('./SecretarialAuditPage').the
 const TransferPricingPage = lazyDesk(() => import('./TransferPricingPage').then(m => ({ default: m.TransferPricingPage })))
 const CostAuditPage = lazyDesk(() => import('./CostAuditPage'))
 const SubscriptionsPage = lazyDesk(() => import('./SubscriptionsPage'))
+const OpsPage = lazyDesk(() => import('./ops/OpsPage'))
 const AqmmDeskPage = lazyDesk(() => import('./AqmmDeskPage'))
 const CommunicationsGatewayPage = lazyDesk(() => import('./CommunicationsGatewayPage'))
 const SecurityComplianceVaultPage = lazyDesk(() => import('./SecurityComplianceVaultPage'))
@@ -106,6 +107,16 @@ const PinIcon = ({ on }: { on: boolean }) => (
 )
 
 export default function App() {
+  // Isolated CaDesk Operator Console (/ops) has its own JWT audience + TOTP session.
+  const isOpsConsole = window.location.pathname === '/ops' || window.location.pathname.startsWith('/ops/')
+  if (isOpsConsole) {
+    return (
+      <Suspense fallback={<div className="app-loading">Opening Operator Console…</div>}>
+        <OpsPage />
+      </Suspense>
+    )
+  }
+
   // Public SA 505 confirmation links need no workspace, sign-in or hooks.
   const isConfirmLink = window.location.pathname.startsWith('/confirm') || new URLSearchParams(window.location.search).has('confirm')
   return isConfirmLink ? <PublicConfirmationPortal /> : <Workspace />
@@ -621,6 +632,30 @@ function Workspace() {
               <button type="button" className="small" disabled={resendingVerify} onClick={resendVerificationEmail}>
                 {resendingVerify ? 'Sending…' : 'Resend verification email'}
               </button>
+            </div>
+          )}
+          {plan?.isReadOnly && (
+            <div className="verify-banner" role="alert">
+              <span>
+                <strong>Read-only mode:</strong> {plan.accessReason || 'Your trial or subscription period has ended.'} Existing records remain readable and exportable.
+              </span>
+              {can('settings.manage') && (
+                <button type="button" className="small" onClick={() => go('subscriptions')}>
+                  Choose a plan
+                </button>
+              )}
+            </div>
+          )}
+          {!plan?.isReadOnly && (plan?.isOverUserLimit || plan?.isOverClientLimit) && (
+            <div className="verify-banner" role="status">
+              <span>
+                <strong>Above plan cap:</strong> Active {plan.isOverUserLimit ? 'users' : 'clients'} exceed the {plan.displayName} limit. Existing data remains readable; adding new {plan.isOverUserLimit ? 'users' : 'clients'} is paused.
+              </span>
+              {can('settings.manage') && (
+                <button type="button" className="small" onClick={() => go('subscriptions')}>
+                  Manage plan
+                </button>
+              )}
             </div>
           )}
           {!current && (

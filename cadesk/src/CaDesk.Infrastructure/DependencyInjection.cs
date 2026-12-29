@@ -17,6 +17,7 @@ public static class DependencyInjection
         services.AddSingleton(db);
         services.AddSingleton<DbMigrator>();
         services.AddSingleton<PlatformDb>();
+        services.AddSingleton<PlatformOpsDb>();
 
         // One TenantContext per request, exposed read-only and write-only.
         services.AddScoped<TenantContext>();

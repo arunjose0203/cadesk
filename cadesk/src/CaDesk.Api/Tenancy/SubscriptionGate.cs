@@ -20,6 +20,10 @@ public sealed class SubscriptionGate(RequestDelegate next, IConfiguration config
         "/api/auth", "/api/subscriptions", "/api/firm", "/api/legal", "/api/problem-reports", "/api/invoices", "/api/portal",
     ];
 
+    public static string CacheKey(Guid firmId) => $"subscription-access:{firmId:N}";
+
+    public static void InvalidateFirm(IMemoryCache cache, Guid firmId) => cache.Remove(CacheKey(firmId));
+
     public async Task InvokeAsync(HttpContext ctx, ITenantContext tenant, AppDbContext db)
     {
         if (!config.GetValue("Subscriptions:EnforceExpiry", false) || !tenant.HasTenant || IsRead(ctx.Request.Method) ||
@@ -29,7 +33,7 @@ public sealed class SubscriptionGate(RequestDelegate next, IConfiguration config
             return;
         }
 
-        var decision = await cache.GetOrCreateAsync(("subscription-access", tenant.FirmId), async entry =>
+        var decision = await cache.GetOrCreateAsync(CacheKey(tenant.FirmId), async entry =>
         {
             entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(1);
             var firm = await db.Firms.AsNoTracking().Where(f => f.Id == tenant.FirmId)

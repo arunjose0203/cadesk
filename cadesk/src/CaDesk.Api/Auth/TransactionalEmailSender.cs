@@ -11,7 +11,8 @@ public sealed record DevEmailMessage(
     string Body,
     string? ActionUrl,
     string? Token,
-    DateTime SentAt);
+    DateTime SentAt,
+    IReadOnlyList<string>? AttachmentNames = null);
 
 /// <summary>
 /// Registered ONLY in Development/Testing when Notifications:Email:Mode is "Log".
@@ -158,10 +159,41 @@ public sealed class TransactionalEmailSender(
         return SendInternalAsync(toEmail, subject, body, actionUrl: null, token: null, ct);
     }
 
-    private async Task SendInternalAsync(string toEmail, string subject, string body, string? actionUrl, string? token, CancellationToken ct)
+    /// <summary>Sprint 78.2: sends the GST tax invoice PDF receipt after verified subscription payment.</summary>
+    public Task SendSubscriptionInvoiceAsync(string toEmail, string firmName, string invoiceNumber, string planTier,
+        decimal totalAmount, string fileName, byte[] pdfBytes, CancellationToken ct)
+    {
+        var subject = $"CaDesk GST Tax Invoice {invoiceNumber} ({planTier})";
+        var body =
+            $"Thank you for subscribing to CaDesk ({firmName}).\n\n" +
+            $"Plan: {planTier}\nInvoice Number: {invoiceNumber}\nTotal Paid (incl. 18% GST): INR {totalAmount:N2}\n\n" +
+            "Your official SAC 998311 GST Tax Invoice PDF is attached.";
+        var attachments = new[] { new NotificationAttachment(fileName, "application/pdf", pdfBytes) };
+        return SendInternalAsync(toEmail, subject, body, actionUrl: null, token: null, ct, attachments);
+    }
+
+    /// <summary>Sprint 78.3: trial expiry warning at 7, 3, and 1 days remaining.</summary>
+    public Task SendTrialExpiryReminderAsync(string toEmail, string firmName, int daysRemaining, DateTime trialEndsAt, CancellationToken ct)
+    {
+        var url = $"{ResolveBaseUrl()}/?page=subscriptions";
+        var subject = daysRemaining <= 1
+            ? $"Action needed: Your CaDesk trial for {firmName} ends tomorrow"
+            : $"Your CaDesk free trial for {firmName} ends in {daysRemaining} days";
+        var body =
+            $"Hello {firmName},\n\n" +
+            $"Your 14-day free trial on CaDesk ends on {trialEndsAt:dd MMM yyyy}.\n" +
+            "Choose a plan under Plan & Billing to keep creating and editing work without interruption " +
+            "(even if a trial ends, your existing data stays readable and exportable).\n\n" +
+            $"Upgrade or manage billing: {url}";
+        return SendInternalAsync(toEmail, subject, body, url, token: null, ct);
+    }
+
+    private async Task SendInternalAsync(string toEmail, string subject, string body, string? actionUrl, string? token,
+        CancellationToken ct, IReadOnlyList<NotificationAttachment>? attachments = null)
     {
         var id = Guid.CreateVersion7();
-        devMailbox?.Add(new DevEmailMessage(id, toEmail, subject, body, actionUrl, token, clock.GetUtcNow().UtcDateTime));
+        var attachmentNames = attachments?.Select(a => a.FileName).ToArray();
+        devMailbox?.Add(new DevEmailMessage(id, toEmail, subject, body, actionUrl, token, clock.GetUtcNow().UtcDateTime, attachmentNames));
 
         var emailChannel = channels.FirstOrDefault(c => string.Equals(c.Channel, Channels.Email, StringComparison.OrdinalIgnoreCase));
         if (emailChannel is null)
@@ -174,7 +206,8 @@ public sealed class TransactionalEmailSender(
         {
             var result = await emailChannel.SendAsync(
                 new OutgoingMessage(id, toEmail, subject, body, ReplyTo: null, FromName: "CaDesk",
-                    WaTemplate: null, WaValues: [], WaLanguage: null, WaPhoneNumberId: null, WaToken: null),
+                    WaTemplate: null, WaValues: [], WaLanguage: null, WaPhoneNumberId: null, WaToken: null,
+                    Attachments: attachments),
                 ct);
             if (!result.Ok)
                 log.LogWarning("Transactional email '{Subject}' to {To} reported error: {Error}", subject, toEmail, result.Error);
