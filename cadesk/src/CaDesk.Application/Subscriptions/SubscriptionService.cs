@@ -10,6 +10,7 @@ using CaDesk.Domain.Subscriptions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 
 namespace CaDesk.Application.Subscriptions;
 
@@ -22,15 +23,16 @@ public partial class SubscriptionService(
     ITenantSetter? setTenant = null,
     IMemoryCache? cache = null,
     TimeProvider? clock = null,
-    IConfiguration? config = null)
+    IConfiguration? config = null,
+    ILogger<SubscriptionService>? log = null)
 {
     private DateTime NowUtc => clock?.GetUtcNow().UtcDateTime ?? DateTime.UtcNow;
 
     private SubscriptionBillingOptions EffectiveBillingOptions =>
         billingOptions ?? new SubscriptionBillingOptions(
-            SupplierName: "CaDesk Technologies Pvt Ltd",
-            SupplierGstin: "32AAACC1234D1ZL",
-            SupplierAddress: "Infopark Phase II, Kochi, Kerala 682042",
+            SupplierName: "",
+            SupplierGstin: "",
+            SupplierAddress: "",
             RazorpayKeyId: null,
             RazorpayKeySecret: null,
             RazorpayWebhookSecret: null);
@@ -46,17 +48,23 @@ public partial class SubscriptionService(
         var sub = await db.FirmSubscriptions.FirstOrDefaultAsync(s => s.FirmId == firmId, ct);
         if (sub == null)
         {
+            var initialTier = firm?.PlanCode is { Length: > 0 } code && SubscriptionPlanTier.All.Contains(code.ToUpperInvariant())
+                ? code.ToUpperInvariant()
+                : SubscriptionPlanTier.Starter;
             var trialStart = firm?.CreatedAt ?? now;
+            var trialEnd = firm?.TrialEndsAt ?? trialStart.AddDays(SubscriptionAccess.TrialDays);
             sub = new FirmSubscription
             {
                 FirmId = firmId,
-                PlanTier = SubscriptionPlanTier.Starter,
-                Status = SubscriptionStatus.Trialing,
+                PlanTier = initialTier,
+                Status = string.Equals(firm?.Status, "active", StringComparison.OrdinalIgnoreCase)
+                    ? SubscriptionStatus.Active
+                    : SubscriptionStatus.Trialing,
                 BillingInterval = SubscriptionBillingInterval.Monthly,
                 TrialStartsAt = trialStart,
-                TrialEndsAt = trialStart.AddDays(SubscriptionAccess.TrialDays),
+                TrialEndsAt = trialEnd,
                 CurrentPeriodStart = trialStart,
-                CurrentPeriodEnd = trialStart.AddDays(SubscriptionAccess.TrialDays)
+                CurrentPeriodEnd = trialEnd
             };
             db.FirmSubscriptions.Add(sub);
             await db.SaveChangesAsync(ct);
@@ -103,7 +111,9 @@ public partial class SubscriptionService(
             IsReadOnly: isReadOnly,
             AccessReason: accessDecision.Reason,
             IsOverUserLimit: overUsers,
-            IsOverClientLimit: overClients
+            IsOverClientLimit: overClients,
+            OnlinePayment: razorpay is not null && EffectiveBillingOptions.CanTakePayments,
+            PaymentTestMode: EffectiveBillingOptions.IsTestMode
         );
     }
 
@@ -123,7 +133,7 @@ public partial class SubscriptionService(
         )).ToList();
     }
 
-    public async Task<UpgradePlanResponseDto> UpgradePlanAsync(UpgradePlanRequest req, CancellationToken ct = default)
+    public async Task<UpgradePlanResponseDto> UpgradePlanAsync(UpgradePlanRequest req, CancellationToken ct = default, string? returnBaseUrl = null)
     {
         var firmId = tenant.FirmId;
         var targetTier = (req.TargetTier ?? string.Empty).Trim().ToUpperInvariant();
@@ -151,6 +161,30 @@ public partial class SubscriptionService(
 
         var (baseAmount, cgst, sgst, igst, totalAmount) = SubscriptionEngine.CalculateGstBreakdown(basePrice, isInterState);
 
+        var interval = isAnnual ? SubscriptionBillingInterval.Annual : SubscriptionBillingInterval.Monthly;
+        var canPayOnline = razorpay is not null && opts.CanTakePayments;
+
+        // A second click (or a retry after Razorpay failed) goes back to the open order instead of adding another
+        var openSince = NowUtc.AddDays(-OpenOrderDays);
+        var open = await db.SubscriptionInvoices.AsNoTracking()
+            .Where(i => i.FirmId == firmId && i.PaymentStatus == "Pending" && i.PlanTier == targetTier && i.BillingInterval == interval
+                && i.TotalAmount == totalAmount && i.FirmGstin == normalizedGstin && i.SupplierGstin == opts.SupplierGstin
+                && i.CreatedAt > openSince)
+            .OrderByDescending(i => i.CreatedAt)
+            .FirstOrDefaultAsync(ct);
+        if (open is not null && canPayOnline && open.RazorpayPaymentLinkId is not null)
+        {
+            var link = await AskRazorpayAsync(() => razorpay!.FetchPaymentLinkAsync(Credentials(opts), open.RazorpayPaymentLinkId, ct));
+            await ApplyLinkStateAsync(open.Id, link, ct);
+            if (link.Status != "created" && link.Status != "paid") open = null; // expired or cancelled: start again
+            else return await OrderResponseAsync(open.Id, planDef.DisplayName, ct);
+        }
+        if (open is not null)
+        {
+            if (canPayOnline) await AttachPaymentLinkAsync(open.Id, planDef.DisplayName, returnBaseUrl, ct);
+            return await OrderResponseAsync(open.Id, planDef.DisplayName, ct);
+        }
+
         var today = DateOnly.FromDateTime(NowUtc);
         int startYear = today.Month >= 4 ? today.Year : today.Year - 1;
         string fy = $"{startYear}-{(startYear + 1) % 100:D2}";
@@ -165,7 +199,7 @@ public partial class SubscriptionService(
             InvoiceNumber = invoiceNum,
             InvoiceDate = today,
             PlanTier = targetTier,
-            BillingInterval = isAnnual ? SubscriptionBillingInterval.Annual : SubscriptionBillingInterval.Monthly,
+            BillingInterval = interval,
             BaseAmount = baseAmount,
             CgstAmount = cgst,
             SgstAmount = sgst,
@@ -206,164 +240,220 @@ public partial class SubscriptionService(
         sub.UpdatedAt = NowUtc;
         await db.SaveChangesAsync(ct);
 
-        string? paymentUrl = null;
-        if (razorpay is not null && !string.IsNullOrWhiteSpace(opts.RazorpayKeyId) && !string.IsNullOrWhiteSpace(opts.RazorpayKeySecret))
+        if (canPayOnline) await AttachPaymentLinkAsync(invoice.Id, planDef.DisplayName, returnBaseUrl, ct);
+        return await OrderResponseAsync(invoice.Id, planDef.DisplayName, ct);
+    }
+
+    /// <summary>An unpaid order is reused for this long; after that a new one is made.</summary>
+    private const int OpenOrderDays = 7;
+
+    private static RazorpayCredentials Credentials(SubscriptionBillingOptions o) => new(o.RazorpayKeyId!, o.RazorpayKeySecret!);
+
+    /// <summary>Razorpay's own errors are about CaDesk's account, not the firm's, so the partner gets a plain message.</summary>
+    private async Task<T> AskRazorpayAsync<T>(Func<Task<T>> call)
+    {
+        try
         {
-            var firm = await db.Firms.AsNoTracking().FirstOrDefaultAsync(f => f.Id == firmId, ct);
-            var partnerUser = await db.Users.AsNoTracking()
-                .Where(u => u.FirmId == firmId && u.IsActive && u.DeletedAt == null)
-                .OrderBy(u => u.CreatedAt)
-                .FirstOrDefaultAsync(ct);
-
-            var created = await razorpay.CreatePaymentLinkAsync(
-                new RazorpayCredentials(opts.RazorpayKeyId, opts.RazorpayKeySecret),
-                new PaymentLinkRequest(
-                    AmountPaise: RazorpayRules.ToPaise(totalAmount),
-                    ReferenceId: RazorpayRules.ReferenceId(invoice.Id, new DateTimeOffset(NowUtc, TimeSpan.Zero)),
-                    Description: $"CaDesk {planDef.DisplayName} ({invoice.BillingInterval}) - {invoiceNum}",
-                    CustomerName: firm?.Name ?? partnerUser?.Name,
-                    CustomerEmail: partnerUser?.Email,
-                    CustomerContact: null,
-                    Notes: new Dictionary<string, string>
-                    {
-                        ["subscription_invoice_id"] = invoice.Id.ToString(),
-                        ["invoice_number"] = invoiceNum,
-                        ["firm_id"] = firmId.ToString(),
-                        ["plan_tier"] = targetTier,
-                    }),
-                ct);
-
-            invoice.RazorpayPaymentLinkId = created.Id;
-            invoice.RazorpayPaymentLinkUrl = created.ShortUrl;
-            invoice.TransactionReference = created.Id;
-            invoice.UpdatedAt = NowUtc;
-            await db.SaveChangesAsync(ct);
-            paymentUrl = created.ShortUrl;
+            return await call();
         }
+        catch (BusinessRuleException ex)
+        {
+            log?.LogError("CaDesk's own Razorpay account: {Error}", ex.Message);
+            throw new BusinessRuleException("Online payment is not available right now. Try again in a few minutes.", 502);
+        }
+    }
 
+    private async Task AttachPaymentLinkAsync(Guid invoiceId, string planName, string? returnBaseUrl, CancellationToken ct)
+    {
+        var opts = EffectiveBillingOptions;
+        var invoice = await db.SubscriptionInvoices.FirstAsync(i => i.Id == invoiceId, ct);
+        var firmName = await db.Firms.AsNoTracking().Where(f => f.Id == invoice.FirmId).Select(f => f.Name).FirstOrDefaultAsync(ct);
+        var partner = await db.Users.AsNoTracking()
+            .Where(u => u.FirmId == invoice.FirmId && u.IsActive && u.DeletedAt == null)
+            .OrderBy(u => u.CreatedAt)
+            .Select(u => new { u.Name, u.Email })
+            .FirstOrDefaultAsync(ct);
+        // Razorpay sends the partner back here; the page then asks us to check the payment, so the return itself proves nothing
+        var callback = returnBaseUrl?.StartsWith("https://", StringComparison.OrdinalIgnoreCase) == true
+            ? $"{returnBaseUrl.TrimEnd('/')}/?page=subscriptions&payment={invoice.Id}" : null;
+
+        var created = await AskRazorpayAsync(() => razorpay!.CreatePaymentLinkAsync(Credentials(opts),
+            new PaymentLinkRequest(
+                AmountPaise: RazorpayRules.ToPaise(invoice.TotalAmount),
+                ReferenceId: RazorpayRules.ReferenceId(invoice.Id, new DateTimeOffset(NowUtc, TimeSpan.Zero)),
+                Description: $"CaDesk {planName} ({invoice.BillingInterval}) - {invoice.InvoiceNumber}",
+                CustomerName: firmName ?? partner?.Name,
+                CustomerEmail: partner?.Email,
+                CustomerContact: null,
+                Notes: new Dictionary<string, string>
+                {
+                    ["subscription_invoice_id"] = invoice.Id.ToString(),
+                    ["invoice_number"] = invoice.InvoiceNumber,
+                    ["firm_id"] = invoice.FirmId.ToString(),
+                    ["plan_tier"] = invoice.PlanTier,
+                },
+                CallbackUrl: callback),
+            ct));
+
+        invoice.RazorpayPaymentLinkId = created.Id;
+        invoice.RazorpayPaymentLinkUrl = created.ShortUrl;
+        invoice.TransactionReference = created.Id;
+        invoice.UpdatedAt = NowUtc;
+        await db.SaveChangesAsync(ct);
+    }
+
+    private async Task<UpgradePlanResponseDto> OrderResponseAsync(Guid invoiceId, string planName, CancellationToken ct)
+    {
+        var i = await db.SubscriptionInvoices.AsNoTracking().FirstAsync(x => x.Id == invoiceId, ct);
+        var tier = await db.FirmSubscriptions.AsNoTracking().Where(x => x.FirmId == i.FirmId).Select(x => x.PlanTier).FirstOrDefaultAsync(ct);
+        var paid = i.PaymentStatus == "Paid";
+        var payUrl = paid ? null : i.RazorpayPaymentLinkUrl;
         return new UpgradePlanResponseDto(
             Success: true,
-            PlanTier: sub.PlanTier,
-            Status: paymentUrl is null ? "OrderCreated" : "CheckoutReady",
-            InvoiceNumber: invoiceNum,
-            TotalAmountPaid: 0,
-            CgstAmount: cgst,
-            SgstAmount: sgst,
-            IgstAmount: igst,
-            Message: paymentUrl is null
-                ? $"Upgrade order created. Pro-forma invoice #{invoiceNum} generated. The plan will update upon verified payment confirmation or manual activation."
-                : $"Checkout link ready for invoice #{invoiceNum}. Complete payment via Razorpay to activate {planDef.DisplayName}.",
-            InvoiceId: invoice.Id,
-            PaymentUrl: paymentUrl,
-            CheckoutReady: paymentUrl is not null
-        );
+            PlanTier: tier ?? SubscriptionPlanTier.Starter,
+            Status: paid ? "Paid" : payUrl is null ? "OrderCreated" : "CheckoutReady",
+            InvoiceNumber: i.InvoiceNumber,
+            TotalAmountPaid: paid ? i.TotalAmount : 0,
+            CgstAmount: i.CgstAmount,
+            SgstAmount: i.SgstAmount,
+            IgstAmount: i.IgstAmount,
+            Message: paid ? $"Payment received for invoice #{i.InvoiceNumber}. {planName} is active."
+                : payUrl is null
+                    ? $"Upgrade order created. Pro-forma invoice #{i.InvoiceNumber} generated. The plan will update upon verified payment confirmation or manual activation."
+                    : $"Checkout link ready for invoice #{i.InvoiceNumber}. Complete payment via Razorpay to activate {planName}.",
+            InvoiceId: i.Id,
+            PaymentUrl: payUrl,
+            CheckoutReady: payUrl is not null);
     }
 
     /// <summary>
-    /// Sprint 78.1 & 78.2: Processes CaDesk's own Razorpay payment_link.* webhook under HMAC signature verification,
-    /// activates the firm's plan inside Two-Lock RLS, generates the SAC 998311 GST invoice PDF, and emails it.
+    /// CaDesk's own Razorpay payment_link.* webhook: checks the signature, finds the firm, then applies the payment.
     /// </summary>
     public async Task<WebhookOutcome> HandlePlatformRazorpayWebhookAsync(string rawBody, string? signature, CancellationToken ct = default)
     {
         var opts = EffectiveBillingOptions;
         if (string.IsNullOrWhiteSpace(opts.RazorpayWebhookSecret))
             return WebhookOutcome.NotConfigured;
-
         if (!RazorpayRules.SignatureOk(rawBody, signature, opts.RazorpayWebhookSecret))
             return WebhookOutcome.BadSignature;
-
-        var ev = RazorpayRules.ParseWebhook(rawBody);
-        if (ev is null || setTenant is null)
+        if (RazorpayRules.ParseLinkWebhook(rawBody) is not { } hook || setTenant is null)
             return WebhookOutcome.Ignored;
+
+        // the event name decides, not the status copied into the body
+        var status = hook.Event switch
+        {
+            "payment_link.paid" => "paid",
+            "payment_link.expired" => "expired",
+            "payment_link.cancelled" => "cancelled",
+            _ => null,
+        };
+        if (status is null) return WebhookOutcome.Ignored;
 
         var target = (await db.Database
-            .SqlQuery<PlatformWebhookTarget>($"select invoice_id as \"InvoiceId\", firm_id as \"FirmId\" from public_subscription_invoice_firm({ev.PaymentLinkId})")
+            .SqlQuery<PlatformWebhookTarget>($"select invoice_id as \"InvoiceId\", firm_id as \"FirmId\" from public_subscription_invoice_firm({hook.Link.LinkId})")
             .ToListAsync(ct))
             .FirstOrDefault();
-
-        if (target is null)
-            return WebhookOutcome.Ignored;
+        if (target is null) return WebhookOutcome.Ignored;
 
         setTenant.Set(target.FirmId, null, "subscription-billing");
+        return await ApplyLinkStateAsync(target.InvoiceId, hook.Link with { Status = status }, ct);
+    }
 
-        var invoice = await db.SubscriptionInvoices.FirstOrDefaultAsync(i => i.Id == target.InvoiceId, ct);
-        if (invoice is null)
-            return WebhookOutcome.Ignored;
-
-        if (ev.Event is "payment_link.expired" or "payment_link.cancelled")
+    /// <summary>
+    /// Asks Razorpay whether an order has been paid. Used when the partner comes back from the payment page, and
+    /// where webhooks can't reach (a developer's PC).
+    /// </summary>
+    public async Task<UpgradePlanResponseDto> ConfirmPaymentAsync(Guid invoiceId, CancellationToken ct = default)
+    {
+        var invoice = await db.SubscriptionInvoices.AsNoTracking()
+            .FirstOrDefaultAsync(i => i.Id == invoiceId && i.FirmId == tenant.FirmId, ct)
+            ?? throw new BusinessRuleException("Subscription invoice not found.", 404);
+        var opts = EffectiveBillingOptions;
+        if (invoice.PaymentStatus != "Paid" && invoice.RazorpayPaymentLinkId is { } linkId && razorpay is not null && opts.CanTakePayments)
         {
-            if (invoice.PaymentStatus != "Paid")
+            var link = await AskRazorpayAsync(() => razorpay.FetchPaymentLinkAsync(Credentials(opts), linkId, ct));
+            await ApplyLinkStateAsync(invoice.Id, link, ct);
+        }
+        return await OrderResponseAsync(invoice.Id, SubscriptionEngine.GetPlan(invoice.PlanTier).DisplayName, ct);
+    }
+
+    /// <summary>
+    /// The only place a payment turns a plan on. The firm's row is locked, so the webhook and the page's own check
+    /// can arrive together and the payment still counts once.
+    /// </summary>
+    private async Task<WebhookOutcome> ApplyLinkStateAsync(Guid invoiceId, PaymentLinkState link, CancellationToken ct)
+    {
+        if (link.Status is not ("paid" or "expired" or "cancelled")) return WebhookOutcome.Ignored;
+        var firmId = tenant.FirmId;
+        SubscriptionInvoice? invoice;
+        await using (var tx = await db.Database.BeginTransactionAsync(ct))
+        {
+            await db.Database.ExecuteSqlAsync($"select 1 from firms where id = {firmId} for update", ct);
+            invoice = await db.SubscriptionInvoices.FirstOrDefaultAsync(i => i.Id == invoiceId && i.FirmId == firmId, ct);
+            if (invoice is null || invoice.RazorpayPaymentLinkId != link.LinkId) return WebhookOutcome.Ignored;
+            if (invoice.PaymentStatus == "Paid") return WebhookOutcome.Duplicate;
+
+            if (link.Status != "paid")
             {
-                invoice.PaymentStatus = ev.Event == "payment_link.expired" ? "Expired" : "Cancelled";
+                invoice.PaymentStatus = link.Status == "expired" ? "Expired" : "Cancelled";
                 invoice.UpdatedAt = NowUtc;
                 await db.SaveChangesAsync(ct);
+                await tx.CommitAsync(ct);
+                return WebhookOutcome.Recorded;
             }
-            return WebhookOutcome.Recorded;
-        }
 
-        if (ev.Event != "payment_link.paid" || string.IsNullOrEmpty(ev.PaymentId))
-            return WebhookOutcome.Ignored;
+            if (string.IsNullOrEmpty(link.PaymentId) || link.Currency != "INR"
+                || link.AmountPaidPaise != RazorpayRules.ToPaise(invoice.TotalAmount))
+            {
+                log?.LogError("Subscription invoice {Invoice}: Razorpay payment {Payment} of {Paise} {Currency} does not match {Total} INR; plan not changed",
+                    invoice.InvoiceNumber, link.PaymentId, link.AmountPaidPaise, link.Currency, invoice.TotalAmount);
+                return WebhookOutcome.Ignored;
+            }
 
-        if (string.Equals(invoice.PaymentStatus, "Paid", StringComparison.OrdinalIgnoreCase)
-            || await db.SubscriptionInvoices.AnyAsync(i => i.RazorpayPaymentId == ev.PaymentId, ct))
-        {
-            return WebhookOutcome.Duplicate;
-        }
+            var paidAt = link.PaidAt?.UtcDateTime ?? NowUtc;
+            invoice.PaymentStatus = "Paid";
+            invoice.RazorpayPaymentId = link.PaymentId;
+            invoice.PaymentMethod = string.IsNullOrWhiteSpace(link.Method) ? "Razorpay" : $"Razorpay ({link.Method})";
+            invoice.PaidAt = paidAt;
+            invoice.UpdatedAt = NowUtc;
 
-        if (ev.AmountPaise > 0 && ev.AmountPaise < RazorpayRules.ToPaise(invoice.TotalAmount))
-            return WebhookOutcome.Ignored;
-
-        var now = ev.PaidAt?.UtcDateTime ?? NowUtc;
-        var isAnnual = invoice.BillingInterval.Equals(SubscriptionBillingInterval.Annual, StringComparison.OrdinalIgnoreCase);
-
-        invoice.PaymentStatus = "Paid";
-        invoice.RazorpayPaymentId = ev.PaymentId;
-        invoice.PaymentMethod = string.IsNullOrWhiteSpace(ev.Method) ? "Razorpay" : $"Razorpay ({ev.Method})";
-        invoice.PaidAt = now;
-        invoice.UpdatedAt = now;
-
-        var sub = await db.FirmSubscriptions.FirstOrDefaultAsync(s => s.FirmId == target.FirmId, ct);
-        if (sub is null)
-        {
-            sub = new FirmSubscription { FirmId = target.FirmId };
-            db.FirmSubscriptions.Add(sub);
-        }
-
-        sub.PlanTier = invoice.PlanTier;
-        sub.BillingInterval = invoice.BillingInterval;
-        sub.Status = SubscriptionStatus.Active;
-        sub.CurrentPeriodStart = now;
-        sub.CurrentPeriodEnd = isAnnual ? now.AddYears(1) : now.AddMonths(1);
-        sub.CancelAtPeriodEnd = false;
-        sub.LastPaymentAmount = invoice.TotalAmount;
-        sub.LastPaymentDate = now;
-        sub.LastPaymentInvoiceNumber = invoice.InvoiceNumber;
-        sub.UpdatedAt = now;
-
-        try
-        {
+            var sub = await db.FirmSubscriptions.FirstOrDefaultAsync(x => x.FirmId == firmId, ct);
+            var (start, end) = SubscriptionPeriods.Next(sub, invoice.PlanTier, invoice.BillingInterval, NowUtc);
+            if (sub is null)
+            {
+                sub = new FirmSubscription { FirmId = firmId };
+                db.FirmSubscriptions.Add(sub);
+            }
+            sub.PlanTier = invoice.PlanTier;
+            sub.BillingInterval = invoice.BillingInterval;
+            sub.Status = SubscriptionStatus.Active;
+            sub.CurrentPeriodStart = start;
+            sub.CurrentPeriodEnd = end;
+            sub.CancelAtPeriodEnd = false;
+            sub.LastPaymentAmount = invoice.TotalAmount;
+            sub.LastPaymentDate = paidAt;
+            sub.LastPaymentInvoiceNumber = invoice.InvoiceNumber;
+            sub.UpdatedAt = NowUtc;
             await db.SaveChangesAsync(ct);
+            await db.Database.ExecuteSqlInterpolatedAsync($"select activate_firm_subscription_plan({invoice.PlanTier})", ct);
+            await tx.CommitAsync(ct);
         }
-        catch (DbUpdateException)
-        {
-            if (await db.SubscriptionInvoices.AsNoTracking().AnyAsync(i => i.RazorpayPaymentId == ev.PaymentId, CancellationToken.None))
-                return WebhookOutcome.Duplicate;
-            throw;
-        }
-
-        await db.Database.ExecuteSqlInterpolatedAsync($"select activate_firm_subscription_plan({invoice.PlanTier})", ct);
-        cache?.Remove($"subscription-access:{target.FirmId:N}");
+        cache?.Remove($"subscription-access:{firmId:N}");
 
         if (notifier is not null)
         {
-            var firmName = await db.Firms.AsNoTracking()
-                .Where(f => f.Id == target.FirmId)
-                .Select(f => f.Name)
-                .FirstOrDefaultAsync(ct) ?? "CA Firm";
-            var pdfBytes = SubscriptionInvoicePdf.Render(invoice, firmName, opts);
-            await notifier.SendSubscriptionInvoicePaidAsync(target.FirmId, firmName, invoice, pdfBytes, ct);
+            try
+            {
+                var firmName = await db.Firms.AsNoTracking().Where(f => f.Id == firmId).Select(f => f.Name).FirstOrDefaultAsync(ct) ?? "CA Firm";
+                var pdfBytes = SubscriptionInvoicePdf.Render(invoice, firmName, EffectiveBillingOptions);
+                await notifier.SendSubscriptionInvoicePaidAsync(firmId, firmName, invoice, pdfBytes, ct);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // the payment is saved; the invoice can still be downloaded
+                log?.LogError(ex, "Could not email subscription invoice {Invoice}", invoice.InvoiceNumber);
+            }
         }
-
         return WebhookOutcome.Recorded;
     }
 
@@ -405,7 +495,7 @@ public partial class SubscriptionService(
             .FirstOrDefaultAsync(ct) ?? "CA Firm";
 
         var pdf = SubscriptionInvoicePdf.Render(invoice, firmName, EffectiveBillingOptions);
-        return (pdf, SubscriptionInvoicePdf.FileName(invoice.InvoiceNumber));
+        return (pdf, SubscriptionInvoicePdf.FileName(invoice, EffectiveBillingOptions));
     }
 
     public async Task<List<SubscriptionInvoiceDto>> GetSubscriptionInvoicesAsync(CancellationToken ct = default)

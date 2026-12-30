@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations.Schema;
 using System.Text.Json;
 using CaDesk.Domain.Common;
 
@@ -53,8 +54,11 @@ public class FirmSubscription : TenantEntity
 
     public bool IsDemoDataSeeded { get; set; } = false;
 
+    [Column("trial_reminder_7d_sent_at")]
     public DateTime? TrialReminder7dSentAt { get; set; }
+    [Column("trial_reminder_3d_sent_at")]
     public DateTime? TrialReminder3dSentAt { get; set; }
+    [Column("trial_reminder_1d_sent_at")]
     public DateTime? TrialReminder1dSentAt { get; set; }
 }
 

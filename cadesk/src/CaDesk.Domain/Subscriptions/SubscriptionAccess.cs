@@ -15,6 +15,21 @@ public sealed record SubscriptionAccessDecision(SubscriptionAccessLevel Level, s
 /// read-only (it can still sign in, read and export everything, and pay). A paid period gets
 /// <see cref="GraceDays"/> days of grace for renewals. Operator plans (INTERNAL, DEV, DEMO) are never limited.
 /// </summary>
+/// <summary>Which dates a payment covers.</summary>
+public static class SubscriptionPeriods
+{
+    /// <summary>Renewing the same plan before it ends adds to the end; anything else starts now.</summary>
+    public static (DateTime Start, DateTime End) Next(FirmSubscription? sub, string tier, string interval, DateTime nowUtc)
+    {
+        var renews = sub is { Status: SubscriptionStatus.Active } && sub.CurrentPeriodEnd > nowUtc
+            && string.Equals(sub.PlanTier, tier, StringComparison.OrdinalIgnoreCase);
+        var from = renews ? sub!.CurrentPeriodEnd : nowUtc;
+        var end = string.Equals(interval, SubscriptionBillingInterval.Annual, StringComparison.OrdinalIgnoreCase)
+            ? from.AddYears(1) : from.AddMonths(1);
+        return (renews ? sub!.CurrentPeriodStart : nowUtc, end);
+    }
+}
+
 public static class SubscriptionAccess
 {
     public const int TrialDays = 14;

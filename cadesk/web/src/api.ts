@@ -8356,6 +8356,8 @@ export type SubscriptionStatusDto = {
   accessReason?: string | null
   isOverUserLimit?: boolean
   isOverClientLimit?: boolean
+  onlinePayment?: boolean
+  paymentTestMode?: boolean
 }
 
 export type PlanPricingOptionDto = {
@@ -8438,15 +8440,17 @@ export const subscriptionApi = {
   getPlans: () => api<PlanPricingOptionDto[]>('/api/subscriptions/plans'),
   upgradePlan: (req: UpgradePlanRequest) =>
     api<UpgradePlanResponseDto>('/api/subscriptions/upgrade', { method: 'POST', body: JSON.stringify(req) }),
+  confirmPayment: (invoiceId: string) =>
+    api<UpgradePlanResponseDto>(`/api/subscriptions/invoices/${encodeURIComponent(invoiceId)}/confirm-payment`, { method: 'POST' }),
   downgradePlan: (targetTier: string) =>
     api<SubscriptionStatusDto>('/api/subscriptions/downgrade', {
       method: 'POST',
       body: JSON.stringify({ targetTier })
     }),
   getInvoices: () => api<SubscriptionInvoiceDto[]>('/api/subscriptions/invoices'),
-  downloadInvoicePdf: (id: string, invoiceNumber: string) => {
+  downloadInvoicePdf: (id: string, invoiceNumber: string, paid: boolean) => {
     const safe = invoiceNumber.replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-+|-+$/g, '')
-    return download(`/api/subscriptions/invoices/${encodeURIComponent(id)}/pdf`, `CaDesk-Tax-Invoice-${safe || id}.pdf`)
+    return download(`/api/subscriptions/invoices/${encodeURIComponent(id)}/pdf`, `CaDesk-${paid ? 'Tax-Invoice' : 'Pro-forma'}-${safe || id}.pdf`)
   },
   seedDemoData: () => api<SeedDemoDataResultDto>('/api/subscriptions/seed-demo', { method: 'POST' }),
   purgeDemoData: () => api<PurgeDemoDataResultDto>('/api/subscriptions/purge-demo', { method: 'POST' })

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { planAction } from './planAction'
 import {
   friendlyErrorMessage,
   type SubscriptionStatusDto,
@@ -8,12 +9,12 @@ import {
   subscriptionApi
 } from './api'
 
-const TIER_RANK: Record<string, number> = { STARTER: 1, GROWTH: 2, ENTERPRISE: 3 }
-
 const fmtInr = (n: number) =>
   new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(n || 0)
 
-export function SubscriptionsPage({ onDemoSeeded }: { onDemoSeeded?: () => void }) {
+const fmtExact = (n: number) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(n || 0)
+
+export function SubscriptionsPage({ onDemoSeeded, onPlanChanged }: { onDemoSeeded?: () => void; onPlanChanged?: () => void }) {
   const [status, setStatus] = useState<SubscriptionStatusDto | null>(null)
   const [plans, setPlans] = useState<PlanPricingOptionDto[]>([])
   const [invoices, setInvoices] = useState<SubscriptionInvoiceDto[]>([])
@@ -29,17 +30,15 @@ export function SubscriptionsPage({ onDemoSeeded }: { onDemoSeeded?: () => void 
   const [downgradingTier, setDowngradingTier] = useState<string | null>(null)
   const [downloadingInvoiceId, setDownloadingInvoiceId] = useState<string | null>(null)
   const [pendingPaymentUrl, setPendingPaymentUrl] = useState<string | null>(null)
+  const [awaitingInvoiceId, setAwaitingInvoiceId] = useState<string | null>(null)
+  const [checkingInvoiceId, setCheckingInvoiceId] = useState<string | null>(null)
 
   // Demo seeder
   const [seedingDemo, setSeedingDemo] = useState<boolean>(false)
   const [purgingDemo, setPurgingDemo] = useState<boolean>(false)
   const [demoMessage, setDemoMessage] = useState<string | null>(null)
 
-  useEffect(() => {
-    loadSubscriptionData()
-  }, [])
-
-  async function loadSubscriptionData() {
+  const loadSubscriptionData = useCallback(async () => {
     try {
       setLoading(true)
       const [s, p, inv] = await Promise.all([
@@ -55,7 +54,52 @@ export function SubscriptionsPage({ onDemoSeeded }: { onDemoSeeded?: () => void 
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
+
+  /** Asks the server to check with Razorpay. Only the server's answer turns the plan on. */
+  const checkPayment = useCallback(async (invoiceId: string, quiet = false) => {
+    try {
+      setCheckingInvoiceId(invoiceId)
+      const res = await subscriptionApi.confirmPayment(invoiceId)
+      if (res.status === 'Paid') {
+        setAwaitingInvoiceId(null)
+        setPendingPaymentUrl(null)
+        setDemoMessage(res.message)
+        onPlanChanged?.()
+        await loadSubscriptionData()
+      } else if (!quiet) {
+        setDemoMessage(`Razorpay has not confirmed a payment for invoice ${res.invoiceNumber} yet. If you have just paid, check again in a minute.`)
+      }
+    } catch (err: unknown) {
+      if (!quiet) setError(friendlyErrorMessage(err, 'Could not check the payment.'))
+    } finally {
+      setCheckingInvoiceId(null)
+    }
+  }, [loadSubscriptionData, onPlanChanged])
+
+  // Back from Razorpay: ?page=subscriptions&payment=<invoice id>, plus Razorpay's own parameters
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    const returned = url.searchParams.get('payment')
+    if (returned) {
+      for (const key of [...url.searchParams.keys()])
+        if (key === 'payment' || key.startsWith('razorpay_')) url.searchParams.delete(key)
+      window.history.replaceState(window.history.state, '', url)
+      void loadSubscriptionData().then(() => checkPayment(returned))
+    } else {
+      void loadSubscriptionData()
+    }
+    // once, when the page opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // The payment page opens in its own tab: check when the partner comes back to this one
+  useEffect(() => {
+    if (!awaitingInvoiceId) return
+    const onFocus = () => void checkPayment(awaitingInvoiceId, true)
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
+  }, [awaitingInvoiceId, checkPayment])
 
   async function handleUpgrade() {
     if (!selectedPlanForUpgrade) return
@@ -66,17 +110,20 @@ export function SubscriptionsPage({ onDemoSeeded }: { onDemoSeeded?: () => void 
       const req: UpgradePlanRequest = {
         targetTier: selectedPlanForUpgrade.tierCode,
         billingInterval,
-        paymentMethod,
+        paymentMethod: status?.onlinePayment ? 'Razorpay' : paymentMethod,
         firmGstin: firmGstin.trim() || null
       }
       const res = await subscriptionApi.upgradePlan(req)
       setSelectedPlanForUpgrade(null)
-      if (res.checkoutReady && res.paymentUrl) {
+      if (res.status === 'Paid') {
+        setDemoMessage(res.message)
+        onPlanChanged?.()
+      } else if (res.checkoutReady && res.paymentUrl) {
+        setAwaitingInvoiceId(res.invoiceId ?? null)
         setPendingPaymentUrl(res.paymentUrl)
-        setDemoMessage(`${res.message} Complete Razorpay payment for invoice ${res.invoiceNumber} (${fmtInr(res.totalAmountPaid)}).`)
         window.open(res.paymentUrl, '_blank', 'noopener,noreferrer')
       } else {
-        setDemoMessage(`${res.message} Invoice: ${res.invoiceNumber} (${fmtInr(res.totalAmountPaid)}, includes 18% GST under SAC 998311).`)
+        setDemoMessage(res.message)
       }
       await loadSubscriptionData()
     } catch (err: unknown) {
@@ -106,7 +153,7 @@ export function SubscriptionsPage({ onDemoSeeded }: { onDemoSeeded?: () => void 
     try {
       setDownloadingInvoiceId(inv.id)
       setError(null)
-      await subscriptionApi.downloadInvoicePdf(inv.id, inv.invoiceNumber)
+      await subscriptionApi.downloadInvoicePdf(inv.id, inv.invoiceNumber, inv.paymentStatus === 'Paid')
     } catch (err: unknown) {
       setError(friendlyErrorMessage(err, 'Could not download tax invoice PDF.'))
     } finally {
@@ -410,40 +457,28 @@ export function SubscriptionsPage({ onDemoSeeded }: { onDemoSeeded?: () => void 
 
               <div style={{ marginTop: '24px' }}>
                 {(() => {
-                  const isPaidActive = Boolean(status && !status.isTrialActive && status.status.toLowerCase() === 'active')
-                  const currentRank = TIER_RANK[status?.planTier?.toUpperCase() ?? ''] ?? 0
-                  const cardRank = TIER_RANK[p.tierCode.toUpperCase()] ?? 0
-                  const isDowngrade = isPaidActive && !isCurrent && currentRank > 0 && cardRank > 0 && cardRank < currentRank
-                  const disabled = (isCurrent && !status?.isTrialActive) || downgradingTier === p.tierCode
+                  const action = planAction(p.tierCode, status)
+                  const shortName = p.displayName.split(' ')[0]
+                  const busy = downgradingTier === p.tierCode
                   return (
                     <button
-                      onClick={() => isDowngrade ? void handleDowngrade(p) : setSelectedPlanForUpgrade(p)}
-                      disabled={disabled}
+                      onClick={() => action === 'downgrade' ? void handleDowngrade(p) : setSelectedPlanForUpgrade(p)}
+                      disabled={busy}
                       style={{
                         width: '100%',
                         padding: '12px',
                         borderRadius: '6px',
-                        border: isDowngrade ? '1px solid var(--border-subtle)' : 'none',
-                        background: isCurrent && !status?.isTrialActive
-                          ? 'var(--card-subtle)'
-                          : isDowngrade
-                            ? 'var(--card)'
-                            : (p.isPopular ? '#2563eb' : '#0f172a'),
-                        color: isCurrent && !status?.isTrialActive
-                          ? 'var(--muted)'
-                          : isDowngrade
-                            ? 'var(--text)'
-                            : '#fff',
+                        border: action === 'pay' ? 'none' : '1px solid var(--border-subtle)',
+                        background: action !== 'pay' ? 'var(--card)' : p.isPopular ? '#2563eb' : '#0f172a',
+                        color: action !== 'pay' ? 'var(--text)' : '#fff',
                         fontWeight: 700,
                         fontSize: '13px',
-                        cursor: disabled ? 'default' : 'pointer'
+                        cursor: busy ? 'default' : 'pointer'
                       }}
                     >
-                      {isCurrent && !status?.isTrialActive
-                        ? 'Current Active Plan'
-                        : isDowngrade
-                          ? (downgradingTier === p.tierCode ? 'Updating...' : `Downgrade to ${p.displayName.split(' ')[0]}`)
-                          : `Upgrade to ${p.displayName.split(' ')[0]}`}
+                      {action === 'renew' ? `Current plan: renew ${shortName}`
+                        : action === 'downgrade' ? (busy ? 'Updating...' : `Downgrade to ${shortName}`)
+                        : isCurrent ? `Pay for ${shortName}` : `Upgrade to ${shortName}`}
                     </button>
                   )
                 })()}
@@ -499,6 +534,16 @@ export function SubscriptionsPage({ onDemoSeeded }: { onDemoSeeded?: () => void 
                     </td>
                     <td style={{ padding: '10px 12px', textAlign: 'right', whiteSpace: 'nowrap' }}>
                       {inv.paymentUrl && inv.paymentStatus !== 'Paid' && (
+                        <button
+                          type="button"
+                          disabled={checkingInvoiceId === inv.id}
+                          onClick={() => void checkPayment(inv.id)}
+                          style={{ marginRight: '8px', padding: '4px 10px', borderRadius: '4px', border: '1px solid var(--border-subtle)', background: 'var(--card)', color: 'var(--text)', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}
+                        >
+                          {checkingInvoiceId === inv.id ? 'Checking...' : 'Check payment'}
+                        </button>
+                      )}
+                      {inv.paymentUrl && inv.paymentStatus === 'Pending' && (
                         <a
                           href={inv.paymentUrl}
                           target="_blank"
@@ -530,36 +575,44 @@ export function SubscriptionsPage({ onDemoSeeded }: { onDemoSeeded?: () => void 
         <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
           <div style={{ background: 'var(--card)', borderRadius: '10px', width: '520px', padding: '24px', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}>
             <h3 style={{ margin: '0 0 6px 0', fontSize: '18px', color: '#1e3a8a' }}>
-              Confirm Plan Upgrade: {selectedPlanForUpgrade.displayName}
+              Confirm plan: {selectedPlanForUpgrade.displayName}
             </h3>
             <p style={{ fontSize: '12px', color: 'var(--muted)', margin: '0 0 16px 0' }}>
-              Select a payment method. We raise a pro-forma invoice, and the plan starts once your payment is confirmed.
+              {status?.onlinePayment
+                ? 'You pay on Razorpay\'s page. The plan starts once Razorpay confirms the payment.'
+                : 'Select a payment method. We raise a pro-forma invoice, and the plan starts once your payment is confirmed.'}
             </p>
 
             {(() => {
               const base = billingInterval === 'Annual' ? selectedPlanForUpgrade.annualPrice : selectedPlanForUpgrade.monthlyPrice
-              const gst = Math.round(base * 0.18)
+              const gst = Math.round(base * 18) / 100
               const total = base + gst
 
               return (
                 <div style={{ background: 'var(--card-subtle)', padding: '16px', borderRadius: '8px', border: '1px solid var(--border)', marginBottom: '16px', fontSize: '13px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
                     <span>Base Subscription ({billingInterval}):</span>
-                    <strong>{fmtInr(base)}</strong>
+                    <strong>{fmtExact(base)}</strong>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', color: 'var(--muted)' }}>
                     <span>GST @ 18% (SAC 998311 IT Software):</span>
-                    <span>{fmtInr(gst)}</span>
+                    <span>{fmtExact(gst)}</span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid var(--border-subtle)', paddingTop: '8px', marginTop: '6px', fontSize: '15px' }}>
                     <span style={{ fontWeight: 700 }}>Total Payable:</span>
-                    <strong style={{ color: '#1e3a8a' }}>{fmtInr(total)}</strong>
+                    <strong style={{ color: '#1e3a8a' }}>{fmtExact(total)}</strong>
                   </div>
                 </div>
               )
             })()}
 
-            <div style={{ marginBottom: '14px' }}>
+            {status?.paymentTestMode && (
+              <div role="status" style={{ padding: '8px 12px', background: '#fffbeb', border: '1px solid #f59e0b', borderRadius: '6px', marginBottom: '14px', color: '#92400e', fontSize: '12px' }}>
+                <strong>Test mode:</strong> no real money is taken. Use Razorpay's test cards or UPI.
+              </div>
+            )}
+
+            {!status?.onlinePayment && <div style={{ marginBottom: '14px' }}>
               <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Payment Method</label>
               <select
                 value={paymentMethod}
@@ -571,7 +624,7 @@ export function SubscriptionsPage({ onDemoSeeded }: { onDemoSeeded?: () => void 
                 <option value="Corporate Credit Card">Corporate Credit Card (Visa / Mastercard / RuPay)</option>
                 <option value="Official Purchase Order">Firm Purchase Order &amp; Direct Bank Transfer</option>
               </select>
-            </div>
+            </div>}
 
             <div style={{ marginBottom: '18px' }}>
               <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>
@@ -594,7 +647,7 @@ export function SubscriptionsPage({ onDemoSeeded }: { onDemoSeeded?: () => void 
                 disabled={upgrading}
                 style={{ padding: '8px 18px', background: '#2563eb', color: '#fff', border: 'none', borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}
               >
-                {upgrading ? 'Processing...' : 'Complete Payment & Activate'}
+                {upgrading ? 'Processing...' : status?.onlinePayment ? 'Pay with Razorpay' : 'Request invoice'}
               </button>
             </div>
           </div>

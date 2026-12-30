@@ -27,7 +27,9 @@ public record SubscriptionStatusDto(
     bool IsReadOnly = false,
     string? AccessReason = null,
     bool IsOverUserLimit = false,
-    bool IsOverClientLimit = false
+    bool IsOverClientLimit = false,
+    bool OnlinePayment = false,
+    bool PaymentTestMode = false
 );
 
 public record PlanPricingOptionDto(
@@ -97,7 +99,16 @@ public sealed record SubscriptionBillingOptions(
     string SupplierAddress,
     string? RazorpayKeyId,
     string? RazorpayKeySecret,
-    string? RazorpayWebhookSecret);
+    string? RazorpayWebhookSecret)
+{
+    /// <summary>The made-up details used in samples and tests. Never valid on a real invoice.</summary>
+    public const string SampleGstin = "32AAACC1234D1ZL";
+
+    public bool CanTakePayments => !string.IsNullOrWhiteSpace(RazorpayKeyId) && !string.IsNullOrWhiteSpace(RazorpayKeySecret);
+    public bool IsTestMode => RazorpayKeyId?.StartsWith("rzp_test_", StringComparison.Ordinal) == true;
+    public bool HasSupplierDetails =>
+        !string.IsNullOrWhiteSpace(SupplierName) && !string.IsNullOrWhiteSpace(SupplierGstin) && !string.IsNullOrWhiteSpace(SupplierAddress);
+}
 
 /// <summary>Sends platform subscription billing & trial-expiry transactional emails.</summary>
 public interface ISubscriptionNotifier

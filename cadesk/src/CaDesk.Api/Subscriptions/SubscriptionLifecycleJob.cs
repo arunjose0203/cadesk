@@ -6,11 +6,11 @@ namespace CaDesk.Api.Subscriptions;
 
 /// <summary>
 /// Periodically sends idempotent 7-, 3-, and 1-day trial-ending reminders for active trial firms.
-/// Uses TimeProvider + PlatformOpsDb so each milestone fires at most once across restarts and instances.
+/// Uses TimeProvider + PlatformOpsDb + IServiceScopeFactory so each milestone fires at most once cleanly.
 /// </summary>
 public sealed class SubscriptionLifecycleJob(
     PlatformOpsDb opsDb,
-    ISubscriptionNotifier notifier,
+    IServiceScopeFactory scopes,
     TimeProvider clock,
     ILogger<SubscriptionLifecycleJob> log) : BackgroundService
 {
@@ -67,6 +67,8 @@ public sealed class SubscriptionLifecycleJob(
 
             try
             {
+                await using var scope = scopes.CreateAsyncScope();
+                var notifier = scope.ServiceProvider.GetRequiredService<ISubscriptionNotifier>();
                 await notifier.SendTrialExpiryReminderAsync(
                     candidate.FirmId, candidate.FirmName, milestone.Value, candidate.TrialEndsAt, ct);
                 sentCount++;

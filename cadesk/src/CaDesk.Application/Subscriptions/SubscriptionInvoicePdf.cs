@@ -17,6 +17,14 @@ public static class SubscriptionInvoicePdf
         return $"CaDesk-Tax-Invoice-{safe}.pdf";
     }
 
+    /// <summary>Only a paid invoice from a supplier with real details is a tax invoice; anything else is a pro-forma.</summary>
+    public static bool IsTaxInvoice(SubscriptionInvoice invoice, SubscriptionBillingOptions supplier) =>
+        invoice.PaymentStatus == "Paid" && supplier.HasSupplierDetails;
+
+    public static string FileName(SubscriptionInvoice invoice, SubscriptionBillingOptions supplier) =>
+        IsTaxInvoice(invoice, supplier) ? FileName(invoice.InvoiceNumber)
+            : FileName(invoice.InvoiceNumber).Replace("Tax-Invoice", "Pro-forma", StringComparison.Ordinal);
+
     public static byte[] Render(SubscriptionInvoice invoice, string firmName, SubscriptionBillingOptions supplier)
     {
         var supplierStateCode = string.IsNullOrWhiteSpace(invoice.SupplierStateCode)
@@ -29,6 +37,7 @@ public static class SubscriptionInvoicePdf
         var recipientStateName = GstInvoiceEngine.GetStateName(recipientStateCode);
         var planDef = SubscriptionEngine.GetPlan(invoice.PlanTier);
 
+        var isTax = IsTaxInvoice(invoice, supplier);
         var ops = new StringBuilder();
         void Line(float x1, float y1, float x2, float y2, float width = 0.6f) =>
             ops.Append(CultureInfo.InvariantCulture, $"{width:0.##} w {x1:0.##} {y1:0.##} m {x2:0.##} {y2:0.##} l S\n");
@@ -45,15 +54,15 @@ public static class SubscriptionInvoicePdf
 
         // Page dimensions: A4 (595 x 842 pt)
         Rect(40, 735, 515, 62, "0.06 0.13 0.28");
-        Text("F2", 18, 56, 772, "TAX INVOICE", "1 1 1");
-        Text("F1", 10, 56, 754, "Issued under Section 31 of CGST Act, 2017 & Rule 46 of CGST Rules, 2017", "0.80 0.88 1.00");
+        Text("F2", 18, 56, 772, isTax ? "TAX INVOICE" : "PRO-FORMA INVOICE", "1 1 1");
+        Text("F1", 10, 56, 754, isTax ? "Issued under Section 31 of CGST Act, 2017 & Rule 46 of CGST Rules, 2017" : "Not a tax invoice. Input tax credit cannot be claimed on it.", "0.80 0.88 1.00");
         Text("F2", 11, 410, 772, invoice.InvoiceNumber, "1 1 1");
         Text("F1", 9, 410, 754, $"Status: {invoice.PaymentStatus.ToUpperInvariant()}", "0.70 0.96 0.80");
 
         // Supplier vs Recipient blocks
         Text("F2", 9, 40, 712, "SUPPLIER (CADESK)", "0.35 0.42 0.54");
-        Text("F2", 11, 40, 696, supplier.SupplierName);
-        Text("F1", 9, 40, 682, $"GSTIN: {supplier.SupplierGstin}");
+        Text("F2", 11, 40, 696, string.IsNullOrWhiteSpace(supplier.SupplierName) ? "CaDesk" : supplier.SupplierName);
+        Text("F1", 9, 40, 682, $"GSTIN: {(string.IsNullOrWhiteSpace(supplier.SupplierGstin) ? "not set" : supplier.SupplierGstin)}");
         Text("F1", 9, 40, 668, $"State: {supplierStateName} ({supplierStateCode})");
         Text("F1", 9, 40, 654, TrimText(supplier.SupplierAddress, 55));
 
@@ -124,7 +133,7 @@ public static class SubscriptionInvoicePdf
         if (invoice.PaidAt is { } paidAt)
             Text("F1", 9, 40, y - 16, $"Settled At: {paidAt:dd MMM yyyy HH:mm} UTC");
 
-        Text("F1", 8, 40, 52, "This is a computer-generated GST tax invoice for CaDesk software subscription services.", "0.45 0.50 0.60");
+        Text("F1", 8, 40, 52, $"This is a computer-generated {(isTax ? "GST tax" : "pro-forma")} invoice for CaDesk software subscription services.", "0.45 0.50 0.60");
 
         return AssembleSinglePagePdf(ops.ToString());
     }

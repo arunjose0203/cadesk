@@ -19,7 +19,7 @@ public sealed record RazorpayCredentials(string KeyId, string KeySecret);
 public sealed record PaymentLinkRequest(
     long AmountPaise, string ReferenceId, string Description,
     string? CustomerName, string? CustomerEmail, string? CustomerContact,
-    IReadOnlyDictionary<string, string> Notes);
+    IReadOnlyDictionary<string, string> Notes, string? CallbackUrl = null);
 
 public sealed record PaymentLinkCreated(string Id, string ShortUrl, string Status);
 
@@ -31,10 +31,17 @@ public sealed record RazorpayWebhookEvent(
 
 public enum WebhookOutcome { Recorded, Duplicate, Ignored, BadSignature, NotConfigured, UnknownFirm }
 
+/// <summary>A payment link as Razorpay reports it, from a webhook or fetched directly. Amount is what was paid.</summary>
+public sealed record PaymentLinkState(
+    string LinkId, string Status, long AmountPaidPaise, string? Currency, string? PaymentId, string? Method, DateTimeOffset? PaidAt);
+
 /// <summary>Calls Razorpay. The HTTP implementation lives in the API project.</summary>
 public interface IRazorpayClient
 {
     Task<PaymentLinkCreated> CreatePaymentLinkAsync(RazorpayCredentials credentials, PaymentLinkRequest request, CancellationToken ct);
+
+    /// <summary>The link's current state, straight from Razorpay.</summary>
+    Task<PaymentLinkState> FetchPaymentLinkAsync(RazorpayCredentials credentials, string linkId, CancellationToken ct);
 }
 
 /// <summary>Pure rules, unit-tested.</summary>
@@ -101,6 +108,11 @@ public static class RazorpayRules
             foreach (var (k, v) in r.Notes.Take(15)) notes[k] = v.Length > 255 ? v[..255] : v;
             body["notes"] = notes;
         }
+        if (!string.IsNullOrWhiteSpace(r.CallbackUrl))
+        {
+            body["callback_url"] = r.CallbackUrl;
+            body["callback_method"] = "get";
+        }
         return body.ToJsonString();
     }
 
@@ -150,6 +162,54 @@ public static class RazorpayRules
         catch (InvalidOperationException) { return null; }
         catch (FormatException) { return null; }
     }
+
+    /// <summary>GET /v1/payment_links/{id}: the link, with its payments in an array.</summary>
+    public static PaymentLinkState? ParseLinkState(string json)
+    {
+        try
+        {
+            var link = JsonNode.Parse(json);
+            var payments = link?["payments"] as JsonArray;
+            var pay = payments?.FirstOrDefault(p => Text(p?["status"]) == "captured") ?? payments?.FirstOrDefault();
+            return LinkState(link, pay, "payment_id");
+        }
+        catch (JsonException) { return null; }
+        catch (InvalidOperationException) { return null; }
+    }
+
+    /// <summary>A payment_link.* webhook with everything needed to check the amount and currency.</summary>
+    public static (string Event, PaymentLinkState Link)? ParseLinkWebhook(string json)
+    {
+        try
+        {
+            var root = JsonNode.Parse(json);
+            var ev = Text(root?["event"]);
+            var state = LinkState(root?["payload"]?["payment_link"]?["entity"], root?["payload"]?["payment"]?["entity"], "id");
+            return string.IsNullOrEmpty(ev) || state is null ? null : (ev, state);
+        }
+        catch (JsonException) { return null; }
+        catch (InvalidOperationException) { return null; }
+    }
+
+    // amount_paid on the link comes first: the payment's own amount can include a fee charged to the customer
+    private static PaymentLinkState? LinkState(JsonNode? link, JsonNode? pay, string paymentIdField)
+    {
+        var id = Text(link?["id"]);
+        if (string.IsNullOrEmpty(id)) return null;
+        var created = Whole(pay?["created_at"]);
+        return new PaymentLinkState(id, Text(link?["status"]) ?? "",
+            Whole(link?["amount_paid"]) ?? Whole(pay?["amount"]) ?? 0,
+            Text(link?["currency"]) ?? Text(pay?["currency"]),
+            Text(pay?[paymentIdField]), Text(pay?["method"]),
+            created is > 0 and < 253402300800 ? DateTimeOffset.FromUnixTimeSeconds(created.Value) : null);
+    }
+
+    private static string? Text(JsonNode? n) => n is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
+
+    private static long? Whole(JsonNode? n) =>
+        n is not JsonValue v ? null
+        : v.TryGetValue<long>(out var l) ? l
+        : v.TryGetValue<string>(out var s) && long.TryParse(s, NumberStyles.None, CultureInfo.InvariantCulture, out var p) ? p : null;
 
     /// <summary>Payments are dated in India time.</summary>
     public static DateOnly IndiaDate(DateTimeOffset t) => DateOnly.FromDateTime(t.ToOffset(TimeSpan.FromHours(5.5)).DateTime);

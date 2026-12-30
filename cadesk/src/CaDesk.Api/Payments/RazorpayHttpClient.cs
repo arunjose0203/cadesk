@@ -11,9 +11,22 @@ public sealed class RazorpayHttpClient(HttpClient http) : IRazorpayClient
     public async Task<PaymentLinkCreated> CreatePaymentLinkAsync(RazorpayCredentials credentials, PaymentLinkRequest request, CancellationToken ct)
     {
         using var msg = new HttpRequestMessage(HttpMethod.Post, "v1/payment_links");
+        msg.Content = new StringContent(RazorpayRules.PaymentLinkJson(request), Encoding.UTF8, "application/json");
+        return RazorpayRules.ParseCreated(await SendAsync(msg, credentials, ct))
+            ?? throw new BusinessRuleException("Razorpay sent an unexpected reply.", 502);
+    }
+
+    public async Task<PaymentLinkState> FetchPaymentLinkAsync(RazorpayCredentials credentials, string linkId, CancellationToken ct)
+    {
+        using var msg = new HttpRequestMessage(HttpMethod.Get, $"v1/payment_links/{Uri.EscapeDataString(linkId)}");
+        return RazorpayRules.ParseLinkState(await SendAsync(msg, credentials, ct))
+            ?? throw new BusinessRuleException("Razorpay sent an unexpected reply.", 502);
+    }
+
+    private async Task<string> SendAsync(HttpRequestMessage msg, RazorpayCredentials credentials, CancellationToken ct)
+    {
         msg.Headers.Authorization = new AuthenticationHeaderValue("Basic",
             Convert.ToBase64String(Encoding.UTF8.GetBytes($"{credentials.KeyId}:{credentials.KeySecret}")));
-        msg.Content = new StringContent(RazorpayRules.PaymentLinkJson(request), Encoding.UTF8, "application/json");
 
         HttpResponseMessage res;
         try
@@ -35,9 +48,8 @@ public sealed class RazorpayHttpClient(HttpClient http) : IRazorpayClient
             if ((int)res.StatusCode == 401)
                 throw new BusinessRuleException("Razorpay rejected the key ID or key secret. Check them under Settings, in the Payments section.", 502);
             if (!res.IsSuccessStatusCode)
-                throw new BusinessRuleException($"Razorpay refused the payment link: {RazorpayRules.ErrorMessage(text)}", 502);
-            return RazorpayRules.ParseCreated(text)
-                ?? throw new BusinessRuleException("Razorpay sent an unexpected reply.", 502);
+                throw new BusinessRuleException($"Razorpay refused the request: {RazorpayRules.ErrorMessage(text)}", 502);
+            return text;
         }
     }
 }

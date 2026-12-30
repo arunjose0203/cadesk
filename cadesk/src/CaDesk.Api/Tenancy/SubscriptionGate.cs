@@ -1,4 +1,5 @@
 using CaDesk.Application.Abstractions;
+using CaDesk.Domain.Firms;
 using CaDesk.Domain.Subscriptions;
 using CaDesk.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -24,7 +25,7 @@ public sealed class SubscriptionGate(RequestDelegate next, IConfiguration config
 
     public static void InvalidateFirm(IMemoryCache cache, Guid firmId) => cache.Remove(CacheKey(firmId));
 
-    public async Task InvokeAsync(HttpContext ctx, ITenantContext tenant, AppDbContext db)
+    public async Task InvokeAsync(HttpContext ctx, ITenantContext tenant, AppDbContext db, TimeProvider clock)
     {
         if (!config.GetValue("Subscriptions:EnforceExpiry", false) || !tenant.HasTenant || IsRead(ctx.Request.Method) ||
             AlwaysAllowed.Any(p => ctx.Request.Path.StartsWithSegments(p)))
@@ -33,14 +34,31 @@ public sealed class SubscriptionGate(RequestDelegate next, IConfiguration config
             return;
         }
 
-        var decision = await cache.GetOrCreateAsync(CacheKey(tenant.FirmId), async entry =>
+        var nowUtc = clock.GetUtcNow().UtcDateTime;
+        var key = CacheKey(tenant.FirmId);
+        if (!cache.TryGetValue(key, out SubscriptionAccessDecision? decision) ||
+            decision is null ||
+            (decision.AccessEndsAt is { } until && until <= nowUtc))
         {
-            entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(1);
-            var firm = await db.Firms.AsNoTracking().Where(f => f.Id == tenant.FirmId)
-                .Select(f => new { f.PlanCode, f.CreatedAt }).FirstOrDefaultAsync(ctx.RequestAborted);
-            var sub = await db.FirmSubscriptions.AsNoTracking().FirstOrDefaultAsync(s => s.FirmId == tenant.FirmId, ctx.RequestAborted);
-            return SubscriptionAccess.Evaluate(firm?.PlanCode, firm?.CreatedAt ?? DateTime.UtcNow, sub, DateTime.UtcNow);
-        });
+            var firm = await db.Firms.AsNoTracking()
+                .Where(f => f.Id == tenant.FirmId)
+                .Select(f => new { f.PlanCode, f.Status, f.CreatedAt, f.TrialEndsAt })
+                .FirstOrDefaultAsync(ctx.RequestAborted);
+            var sub = await db.FirmSubscriptions.AsNoTracking()
+                .FirstOrDefaultAsync(s => s.FirmId == tenant.FirmId, ctx.RequestAborted);
+            var effectiveSub = sub ?? (firm is null ? null : new FirmSubscription
+            {
+                FirmId = tenant.FirmId,
+                PlanTier = firm.PlanCode,
+                Status = firm.Status == FirmStatus.Suspended ? SubscriptionStatus.Expired : SubscriptionStatus.Trialing,
+                TrialStartsAt = firm.CreatedAt,
+                TrialEndsAt = firm.TrialEndsAt ?? firm.CreatedAt.AddDays(SubscriptionAccess.TrialDays)
+            });
+            decision = firm?.Status == FirmStatus.Suspended
+                ? new SubscriptionAccessDecision(SubscriptionAccessLevel.ReadOnly, "Firm account suspended.", null)
+                : SubscriptionAccess.Evaluate(firm?.PlanCode, firm?.CreatedAt ?? nowUtc, effectiveSub, nowUtc);
+            cache.Set(key, decision, TimeSpan.FromMinutes(1));
+        }
 
         if (decision is { Level: SubscriptionAccessLevel.ReadOnly })
         {

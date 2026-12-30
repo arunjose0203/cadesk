@@ -31,9 +31,9 @@ public static class SubscriptionEndpoints
         });
 
         // 3. Upgrade / create self-serve checkout link and GST pro-forma invoice
-        g.MapPost("/upgrade", async (UpgradePlanRequest req, SubscriptionService svc, CancellationToken ct) =>
+        g.MapPost("/upgrade", async (UpgradePlanRequest req, SubscriptionService svc, TransactionalEmailSender urls, CancellationToken ct) =>
         {
-            var result = await svc.UpgradePlanAsync(req, ct);
+            var result = await svc.UpgradePlanAsync(req, ct, urls.ResolveBaseUrl());
             return Results.Ok(result);
         }).RequirePermission(Perms.SettingsManage);
 
@@ -57,6 +57,11 @@ public static class SubscriptionEndpoints
             var (pdf, fileName) = await svc.GetInvoicePdfAsync(id, ct);
             return Results.File(pdf, "application/pdf", fileName);
         }).RequirePermission(Perms.SettingsManage);
+
+        // 4d. Ask Razorpay whether this order has been paid (return from the payment page, or "Check payment")
+        g.MapPost("/invoices/{id:guid}/confirm-payment", async (Guid id, SubscriptionService svc, CancellationToken ct) =>
+            Results.Ok(await svc.ConfirmPaymentAsync(id, ct)))
+            .RequirePermission(Perms.SettingsManage);
 
         // 4c. CaDesk platform Razorpay webhook (Sprint 78.1: HMAC-signed, idempotent)
         app.MapPost("/api/subscriptions/webhooks/razorpay", async (HttpRequest req, SubscriptionService svc, CancellationToken ct) =>

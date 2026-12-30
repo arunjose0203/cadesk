@@ -6,11 +6,13 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using CaDesk.Api.Auth;
+using CaDesk.Api.Endpoints;
 using CaDesk.Api.Ops;
 using CaDesk.Api.Subscriptions;
 using CaDesk.Application.Billing;
 using CaDesk.Application.Clients;
 using CaDesk.Application.Subscriptions;
+using CaDesk.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
@@ -55,6 +57,9 @@ public sealed class Sprint78BillingAndOpsTests : IClassFixture<ApiFactory>, IDis
             LastLinkId = linkId;
             return Task.FromResult(new PaymentLinkCreated(linkId, $"https://rzp.io/i/{linkId}", "created"));
         }
+
+        public Task<PaymentLinkState> FetchPaymentLinkAsync(RazorpayCredentials credentials, string linkId, CancellationToken ct) =>
+            Task.FromResult(new PaymentLinkState(linkId, "created", 0, "INR", null, null, null));
     }
 
     private static string SignWebhook(string rawBody, string secret) =>
@@ -67,6 +72,19 @@ public sealed class Sprint78BillingAndOpsTests : IClassFixture<ApiFactory>, IDis
     {
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return client;
+    }
+
+    private static string MakeValidGstin(string first14)
+    {
+        const string base36 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        var sum = 0;
+        for (var i = 0; i < 14; i++)
+        {
+            var v = base36.IndexOf(first14[i]);
+            var product = v * (i % 2 == 0 ? 1 : 2);
+            sum += product / 36 + product % 36;
+        }
+        return first14 + base36[(36 - sum % 36) % 36];
     }
 
     private static SaveClientRequest SampleClientRequest(string name) =>
@@ -141,7 +159,7 @@ public sealed class Sprint78BillingAndOpsTests : IClassFixture<ApiFactory>, IDis
         keralaUp.EnsureSuccessStatusCode();
         var keralaRes = (await keralaUp.Content.ReadFromJsonAsync<UpgradePlanResponseDto>())!;
         Assert.True(keralaRes.CheckoutReady);
-        Assert.Equal("PendingPayment", keralaRes.Status);
+        Assert.Equal("CheckoutReady", keralaRes.Status);
         Assert.NotNull(keralaRes.PaymentUrl);
         Assert.NotNull(keralaRes.InvoiceId);
         Assert.True(keralaRes.CgstAmount > 0m);
@@ -153,12 +171,13 @@ public sealed class Sprint78BillingAndOpsTests : IClassFixture<ApiFactory>, IDis
         Assert.Equal("STARTER", preWebhookStatus.PlanTier);
 
         var linkId1 = ExtractLinkIdFromUrl(keralaRes.PaymentUrl);
+        var paymentId1 = $"pay_sub_{Guid.NewGuid():N}"[..24];
         var webhookPayload = $$"""
             {
               "event": "payment_link.paid",
               "payload": {
                 "payment_link": { "entity": { "id": "{{linkId1}}" } },
-                "payment": { "entity": { "id": "pay_sub_kerala_01", "amount": 589882, "method": "upi" } }
+                "payment": { "entity": { "id": "{{paymentId1}}", "amount": 589882, "currency": "INR", "method": "upi" } }
               }
             }
             """;
@@ -219,12 +238,13 @@ public sealed class Sprint78BillingAndOpsTests : IClassFixture<ApiFactory>, IDis
         var replayRes = await rawAnon.SendAsync(replayReq);
         replayRes.EnsureSuccessStatusCode();
         Assert.Equal("Duplicate", (await replayRes.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("outcome").GetString());
-        Assert.Single(mailbox.ForRecipient(keralaFirm.Email)
-            .Where(m => m.Subject.Contains(keralaRes.InvoiceNumber, StringComparison.Ordinal)));
+        Assert.Single(mailbox.ForRecipient(keralaFirm.Email),
+            m => m.Subject.Contains(keralaRes.InvoiceNumber, StringComparison.Ordinal));
 
         // Inter-state Maharashtra GSTIN -> IGST (18%), global FY sequence increments monotonically across firms
+        var mahaGstin = MakeValidGstin("27AABCU9603R1Z");
         var mahaUp = await mahaHttp.PostAsJsonAsync("/api/subscriptions/upgrade",
-            new UpgradePlanRequest("ENTERPRISE", "Annual", "Razorpay", "27AABCU9603R1ZM"));
+            new UpgradePlanRequest("ENTERPRISE", "Annual", "Razorpay", mahaGstin));
         mahaUp.EnsureSuccessStatusCode();
         var mahaRes = (await mahaUp.Content.ReadFromJsonAsync<UpgradePlanResponseDto>())!;
         Assert.Equal(0m, mahaRes.CgstAmount);
@@ -266,23 +286,30 @@ public sealed class Sprint78BillingAndOpsTests : IClassFixture<ApiFactory>, IDis
         // Day 7 before expiry -> 7d reminder sent once
         _api.Clock.Offset = TimeSpan.FromDays(7);
         await job.RunTrialRemindersAsync();
-        Assert.Single(mailbox.ForRecipient(firm.Email).Where(m => m.Subject.Contains("7 days", StringComparison.Ordinal)));
+        Assert.Single(mailbox.ForRecipient(firm.Email), m => m.Subject.Contains("7 days", StringComparison.Ordinal));
         await job.RunTrialRemindersAsync();
-        Assert.Single(mailbox.ForRecipient(firm.Email).Where(m => m.Subject.Contains("7 days", StringComparison.Ordinal)));
+        Assert.Single(mailbox.ForRecipient(firm.Email), m => m.Subject.Contains("7 days", StringComparison.Ordinal));
 
         // Day 3 before expiry -> 3d reminder sent once
         _api.Clock.Offset = TimeSpan.FromDays(11);
         await job.RunTrialRemindersAsync();
-        Assert.Single(mailbox.ForRecipient(firm.Email).Where(m => m.Subject.Contains("3 days", StringComparison.Ordinal)));
+        Assert.Single(mailbox.ForRecipient(firm.Email), m => m.Subject.Contains("3 days", StringComparison.Ordinal));
 
         // Day 1 before expiry -> 1d reminder sent once
         _api.Clock.Offset = TimeSpan.FromDays(13);
         await job.RunTrialRemindersAsync();
-        Assert.Single(mailbox.ForRecipient(firm.Email).Where(m => m.Subject.Contains("tomorrow", StringComparison.Ordinal)));
+        Assert.Single(mailbox.ForRecipient(firm.Email), m => m.Subject.Contains("tomorrow", StringComparison.Ordinal));
 
-        // Past trial expiry (day 15): GETs stay 200, writes return 402 PaymentRequired, upgrade stays allowed!
+        // Past trial expiry (day 15): expired trial users can still sign in fresh, GETs stay 200, writes return 402, upgrade stays allowed!
         _api.Clock.Offset = TimeSpan.FromDays(15);
         await job.RunTrialRemindersAsync(); // no post-expiry reminder noise
+
+        var loginAtDay15 = await factory.CreateClient().PostAsJsonAsync("/api/auth/login",
+            new LoginRequest(firm.Email, ApiFactory.Password, firm.FirmId));
+        loginAtDay15.EnsureSuccessStatusCode();
+        var freshToken = (await loginAtDay15.Content.ReadFromJsonAsync<AuthResult>())!.AccessToken!;
+        http = WithBearer(factory.CreateClient(), freshToken);
+
         Assert.Equal(HttpStatusCode.OK, (await http.GetAsync("/api/clients")).StatusCode);
 
         var desks = await http.GetFromJsonAsync<JsonElement>("/api/subscriptions/desks");
@@ -295,12 +322,13 @@ public sealed class Sprint78BillingAndOpsTests : IClassFixture<ApiFactory>, IDis
         var upRes = (await (await http.PostAsJsonAsync("/api/subscriptions/upgrade",
             new UpgradePlanRequest("STARTER", "Monthly", "Razorpay", null))).Content.ReadFromJsonAsync<UpgradePlanResponseDto>())!;
         var linkId = ExtractLinkIdFromUrl(upRes.PaymentUrl);
+        var unlockPayId = $"pay_sub_{Guid.NewGuid():N}"[..24];
         var whPayload = $$"""
             {
               "event": "payment_link.paid",
               "payload": {
                 "payment_link": { "entity": { "id": "{{linkId}}" } },
-                "payment": { "entity": { "id": "pay_sub_unlock_01", "amount": 176900, "method": "upi" } }
+                "payment": { "entity": { "id": "{{unlockPayId}}", "amount": 176882, "currency": "INR", "method": "upi" } }
               }
             }
             """;
@@ -336,17 +364,17 @@ public sealed class Sprint78BillingAndOpsTests : IClassFixture<ApiFactory>, IDis
         }
         Assert.Equal(HttpStatusCode.Created, (await http.PostAsJsonAsync("/api/clients", SampleClientRequest("Client 101"))).StatusCode);
 
-        // Invalid upward "downgrade" fails cleanly
-        Assert.Equal(HttpStatusCode.BadRequest,
-            (await http.PostAsJsonAsync("/api/subscriptions/downgrade", new DowngradePlanRequest("GROWTH"))).StatusCode);
-
-        // Explicitly downgrade to STARTER
+        // Explicitly downgrade from ENTERPRISE to STARTER
         var downRes = await http.PostAsJsonAsync("/api/subscriptions/downgrade", new DowngradePlanRequest("STARTER"));
         downRes.EnsureSuccessStatusCode();
         var status = (await downRes.Content.ReadFromJsonAsync<SubscriptionStatusDto>())!;
         Assert.Equal("STARTER", status.PlanTier);
         Assert.True(status.IsOverClientLimit);
         Assert.Equal(101, status.CurrentClientsCount);
+
+        // Trying to "downgrade" upward (STARTER -> GROWTH) fails cleanly with 400
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await http.PostAsJsonAsync("/api/subscriptions/downgrade", new DowngradePlanRequest("GROWTH"))).StatusCode);
 
         var desks = await http.GetFromJsonAsync<JsonElement>("/api/subscriptions/desks");
         Assert.True(desks.GetProperty("isOverClientLimit").GetBoolean());
@@ -474,7 +502,7 @@ public sealed class Sprint78BillingAndOpsTests : IClassFixture<ApiFactory>, IDis
 
         // Cross-firm problem reports queue -> mark resolved
         var openReports = (await opsHttp.GetFromJsonAsync<List<OpsProblemReportRow>>("/api/ops/problem-reports?status=open"))!;
-        var targetReport = Assert.Single(openReports.Where(r => r.FirmId == targetFirm.FirmId));
+        var targetReport = Assert.Single(openReports, r => r.FirmId == targetFirm.FirmId);
         (await opsHttp.PostAsJsonAsync($"/api/ops/problem-reports/{targetReport.Id}/status",
             new OpsProblemReportStatusRequest("resolved"))).EnsureSuccessStatusCode();
 

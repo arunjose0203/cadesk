@@ -93,6 +93,14 @@ StartupGuards.Validate(
     whatsAppMode: startupWaOptions.Mode,
     whatsAppVerifyToken: config["Notifications:WhatsApp:VerifyToken"]);
 StartupGuards.ValidateWhatsAppWebhook(!isDevOrTest, startupWaOptions.Mode, config["Notifications:WhatsApp:AppSecret"]);
+StartupGuards.ValidateSubscriptionPayments(!isDevOrTest,
+    keyId: config["Subscriptions:Razorpay:KeyId"] ?? config["Subscriptions:RazorpayKeyId"],
+    keySecret: config["Subscriptions:Razorpay:KeySecret"] ?? config["Subscriptions:RazorpayKeySecret"],
+    webhookSecret: config["Subscriptions:Razorpay:WebhookSecret"] ?? config["Subscriptions:RazorpayWebhookSecret"],
+    supplierName: config["Subscriptions:Supplier:Name"] ?? config["Subscriptions:SupplierName"],
+    supplierGstin: config["Subscriptions:Supplier:Gstin"] ?? config["Subscriptions:SupplierGstin"],
+    supplierAddress: config["Subscriptions:Supplier:Address"] ?? config["Subscriptions:SupplierAddress"],
+    allowTestPayments: config.GetValue("Subscriptions:Razorpay:AllowTestPayments", false));
 
 builder.Services.AddInfrastructure(new DatabaseOptions
 {
@@ -202,9 +210,9 @@ builder.Services.AddSingleton(sp =>
 {
     var cfg = sp.GetRequiredService<IConfiguration>();
     return new CaDesk.Application.Subscriptions.SubscriptionBillingOptions(
-        SupplierName: cfg["Subscriptions:Supplier:Name"] ?? cfg["Subscriptions:SupplierName"] ?? "CaDesk Technologies Pvt. Ltd.",
-        SupplierGstin: cfg["Subscriptions:Supplier:Gstin"] ?? cfg["Subscriptions:SupplierGstin"] ?? "32AAACC1234D1ZL",
-        SupplierAddress: cfg["Subscriptions:Supplier:Address"] ?? cfg["Subscriptions:SupplierAddress"] ?? "Infopark Phase II, Kochi, Kerala 682042",
+        SupplierName: cfg["Subscriptions:Supplier:Name"] ?? cfg["Subscriptions:SupplierName"] ?? "",
+        SupplierGstin: cfg["Subscriptions:Supplier:Gstin"] ?? cfg["Subscriptions:SupplierGstin"] ?? "",
+        SupplierAddress: cfg["Subscriptions:Supplier:Address"] ?? cfg["Subscriptions:SupplierAddress"] ?? "",
         RazorpayKeyId: cfg["Subscriptions:Razorpay:KeyId"] ?? cfg["Subscriptions:RazorpayKeyId"],
         RazorpayKeySecret: cfg["Subscriptions:Razorpay:KeySecret"] ?? cfg["Subscriptions:RazorpayKeySecret"],
         RazorpayWebhookSecret: cfg["Subscriptions:Razorpay:WebhookSecret"] ?? cfg["Subscriptions:RazorpayWebhookSecret"]);

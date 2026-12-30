@@ -193,6 +193,8 @@ function Workspace() {
     return () => window.removeEventListener('popstate', onPop)
   }, [])
 
+  const refreshPlan = useCallback(() => { getPlanDesks().then(setPlan).catch(() => undefined) }, [])
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -716,7 +718,7 @@ function Workspace() {
             {page === 'dsc' && can('dsc.read') && <DscPage can={can} meId={user.id} />}
             {page === 'portal' && can('portal.read') && <PortalPage can={can} meId={user.id} />}
             {page === 'users' && can('users.read') && <UsersPage can={can} me={user} />}
-            {page === 'subscriptions' && can('settings.manage') && <SubscriptionsPage />}
+            {page === 'subscriptions' && can('settings.manage') && <SubscriptionsPage onPlanChanged={refreshPlan} />}
             {page === 'communications' && can('settings.manage') && <CommunicationsGatewayPage isFeatureEnabled={isFeatureEnabled} />}
             {page === 'security-compliance' && can('settings.manage') && (isFeatureEnabled('security-compliance') ? <SecurityComplianceVaultPage /> : <FeatureDisabledNotice featureName="Security & Trust Vault" />)}
             {page === 'partner-desk' && <PartnerMobileDeskPage isFeatureEnabled={isFeatureEnabled} />}

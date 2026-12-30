@@ -138,6 +138,15 @@ services:
       Notifications__WhatsApp__Mode: ${WHATSAPP_MODE:-Log}
       Notifications__WhatsApp__VerifyToken: ${WHATSAPP_VERIFY_TOKEN:-}
       Notifications__WhatsApp__AppSecret: ${WHATSAPP_APP_SECRET:-}
+      Subscriptions__EnforceExpiry: ${SUBSCRIPTIONS_ENFORCE_EXPIRY:-false}
+      Subscriptions__Razorpay__KeyId: ${SUBSCRIPTIONS_RAZORPAY_KEY_ID:-}
+      Subscriptions__Razorpay__KeySecret: ${SUBSCRIPTIONS_RAZORPAY_KEY_SECRET:-}
+      Subscriptions__Razorpay__WebhookSecret: ${SUBSCRIPTIONS_RAZORPAY_WEBHOOK_SECRET:-}
+      Subscriptions__Razorpay__AllowTestPayments: ${SUBSCRIPTIONS_RAZORPAY_ALLOW_TEST:-false}
+      Subscriptions__Supplier__Name: ${SUBSCRIPTIONS_SUPPLIER_NAME:-}
+      Subscriptions__Supplier__Gstin: ${SUBSCRIPTIONS_SUPPLIER_GSTIN:-}
+      Subscriptions__Supplier__Address: ${SUBSCRIPTIONS_SUPPLIER_ADDRESS:-}
+      Ops__AllowedCidrs: ${OPS_ALLOWED_CIDRS:-}
       RateLimits__AuthPerMinute: ${RATE_LIMIT_AUTH_PER_MINUTE:-20}
       RateLimits__PublicPerMinute: ${RATE_LIMIT_PUBLIC_PER_MINUTE:-30}
       RateLimits__OtpPer10Minutes: ${RATE_LIMIT_OTP_PER_10_MINUTES:-5}
