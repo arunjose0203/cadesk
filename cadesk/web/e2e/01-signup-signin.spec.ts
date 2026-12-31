@@ -21,7 +21,7 @@ test('landing tour covers 6 moats, resets on reopen, and test drive opens intera
   // 3-Minute Interactive Test Drive opens the hands-on sandbox modal
   await page.getByRole('button', { name: /3-Minute Interactive Test Drive/ }).click()
   await expect(page.getByText('3-Minute Interactive Test Drive (No Sign-Up Needed)')).toBeVisible()
-  await page.getByRole('button', { name: '2. Sec 40A(3) Cash Forensics' }).click()
+  await page.getByRole('tab', { name: '2. Sec 40A(3) Cash Forensics' }).click()
   await expect(page.getByText('Quantified Disallowance Fed into Form 3CD:')).toBeVisible()
   await page.getByRole('button', { name: 'Close Sandbox' }).click()
 })

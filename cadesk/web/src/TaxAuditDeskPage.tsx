@@ -1128,7 +1128,7 @@ export function TaxAuditDeskPage({ can }: { can: (p: string) => boolean }) {
                 <button
                   type="submit"
                   disabled={loading}
-                  style={{ padding: '8px 16px', borderRadius: '4px', border: 'none', backgroundColor: 'var(--accent)', color: '#fff', fontWeight: '600', cursor: 'pointer' }}
+                  style={{ padding: '8px 16px', borderRadius: '4px', border: 'none', backgroundColor: 'var(--accent)', color: 'var(--on-accent)', fontWeight: '600', cursor: 'pointer' }}
                 >
                   Create Assessment
                 </button>
@@ -1285,7 +1285,7 @@ export function TaxAuditDeskPage({ can }: { can: (p: string) => boolean }) {
                 <button
                   type="submit"
                   disabled={loading}
-                  style={{ padding: '8px 16px', borderRadius: '4px', border: 'none', backgroundColor: 'var(--accent)', color: '#fff', fontWeight: '600', cursor: 'pointer' }}
+                  style={{ padding: '8px 16px', borderRadius: '4px', border: 'none', backgroundColor: 'var(--accent)', color: 'var(--on-accent)', fontWeight: '600', cursor: 'pointer' }}
                 >
                   Save Clause Response
                 </button>
@@ -1395,7 +1395,7 @@ export function TaxAuditDeskPage({ can }: { can: (p: string) => boolean }) {
               <button
                 type="button"
                 onClick={handleEvaluateApplicability}
-                style={{ padding: '8px', backgroundColor: 'var(--accent)', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: '600' }}
+                style={{ padding: '8px', backgroundColor: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: '600' }}
               >
                 Compute Applicability
               </button>

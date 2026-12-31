@@ -1135,7 +1135,7 @@ export const TdsPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={loading}
-                  style={{ padding: '8px 16px', borderRadius: '6px', border: 'none', background: 'var(--accent)', color: '#fff', fontWeight: 600, cursor: 'pointer' }}
+                  style={{ padding: '8px 16px', borderRadius: '6px', border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', fontWeight: 600, cursor: 'pointer' }}
                 >
                   Save Deduction Entry
                 </button>
@@ -1278,7 +1278,7 @@ export const TdsPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={loading}
-                  style={{ padding: '8px 16px', borderRadius: '6px', border: 'none', background: 'var(--accent)', color: '#fff', fontWeight: 600, cursor: 'pointer' }}
+                  style={{ padding: '8px 16px', borderRadius: '6px', border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', fontWeight: 600, cursor: 'pointer' }}
                 >
                   Save Challan
                 </button>
@@ -1399,7 +1399,7 @@ export const TdsPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={loading}
-                  style={{ padding: '8px 16px', borderRadius: '6px', border: 'none', background: 'var(--accent)', color: '#fff', fontWeight: 600, cursor: 'pointer' }}
+                  style={{ padding: '8px 16px', borderRadius: '6px', border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', fontWeight: 600, cursor: 'pointer' }}
                 >
                   Register Certificate
                 </button>
@@ -1448,7 +1448,7 @@ export const TdsPage: React.FC = () => {
                 type="button"
                 disabled={loading || !selectedChallanId}
                 onClick={handleMapDeductions}
-                style={{ padding: '8px 16px', borderRadius: '6px', border: 'none', background: 'var(--accent)', color: '#fff', fontWeight: 600, cursor: 'pointer' }}
+                style={{ padding: '8px 16px', borderRadius: '6px', border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', fontWeight: 600, cursor: 'pointer' }}
               >
                 Confirm Allocation
               </button>

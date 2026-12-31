@@ -230,22 +230,21 @@ function Login({ onSignedIn }: { onSignedIn: (r: AuthResult) => void }) {
   return (
     <form onSubmit={e => { e.preventDefault(); login() }} className="stack">
       <div className="field">
-        <label>Email address</label>
-        <input type="email" autoComplete="username" placeholder="name@firm.com" value={email} onChange={e => setEmail(e.target.value)} required />
+        <label htmlFor="signin-email">Email address</label>
+        <input id="signin-email" type="email" autoComplete="username" placeholder="name@firm.com" value={email} onChange={e => setEmail(e.target.value)} required />
       </div>
       <div className="field">
-        <div className="row spread">
-          <label>Password</label>
-          <button
-            type="button"
-            className="link small"
-            onClick={() => { setMode('forgot'); setError(null); setForgotDone(null) }}
-          >
-            Forgot password?
-          </button>
-        </div>
-        <input type="password" autoComplete="current-password" placeholder="••••••••••••" value={password}
+        <label htmlFor="signin-password">Password</label>
+        <input id="signin-password" type="password" autoComplete="current-password" placeholder="••••••••••••" value={password}
           onChange={e => setPassword(e.target.value)} required />
+        <button
+          type="button"
+          className="link small"
+          style={{ alignSelf: 'flex-start' }}
+          onClick={() => { setMode('forgot'); setError(null); setForgotDone(null) }}
+        >
+          Forgot password?
+        </button>
       </div>
       <button style={{ marginTop: '8px' }} disabled={busy}>Sign in to CaDesk</button>
       {error && <p className="error small" style={{ margin: 0 }}>{error}</p>}

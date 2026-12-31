@@ -639,7 +639,7 @@ export function BusinessTaxDeskTab({ clients, onSaved, onError, onSuccess }: Pro
             type="button"
             disabled={calculating}
             onClick={handlePreview}
-            style={{ flex: 1, padding: '10px 16px', borderRadius: '6px', background: 'var(--accent)', color: '#fff', fontWeight: 600, border: 'none', cursor: 'pointer' }}
+            style={{ flex: 1, padding: '10px 16px', borderRadius: '6px', background: 'var(--accent)', color: 'var(--on-accent)', fontWeight: 600, border: 'none', cursor: 'pointer' }}
           >
             {calculating ? 'Computing...' : `Calculate ${isFirm ? 'ITR-5 (Firm/LLP)' : 'ITR-6 (Company)'}`}
           </button>

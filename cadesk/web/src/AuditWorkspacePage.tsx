@@ -859,7 +859,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
                     <td style={{ padding: '10px 12px', textAlign: 'right' }}>
                       <button
                         onClick={() => handleSelectEngagement(e)}
-                        style={{ padding: '5px 12px', fontSize: '12px', background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 500 }}
+                        style={{ padding: '5px 12px', fontSize: '12px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 500 }}
                       >
                         Open Desk →
                       </button>
@@ -929,7 +929,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
                 {!selectedEng.isArchived && selectedEng.status === 'partner_signoff' && (
                   <button
                     onClick={handleArchiveEngagement}
-                    style={{ padding: '8px 14px', background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 600, cursor: 'pointer', fontSize: '13px' }}
+                    style={{ padding: '8px 14px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '6px', fontWeight: 600, cursor: 'pointer', fontSize: '13px' }}
                   >
                     Seal &amp; Archive File (SQC 1)
                   </button>
@@ -1306,7 +1306,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
                 {!selectedEng.isArchived && (
                   <button
                     onClick={handleGenerateLeadSchedules}
-                    style={{ padding: '8px 16px', background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 600, fontSize: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+                    style={{ padding: '8px 16px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '6px', fontWeight: 600, fontSize: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
                   >
                     🔄 Ingest / Sync from Trial Balance
                   </button>
@@ -1318,7 +1318,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
                   <p style={{ margin: '0 0 12px 0', fontSize: '14px' }}>No lead schedules generated yet for this engagement.</p>
                   <button
                     onClick={handleGenerateLeadSchedules}
-                    style={{ padding: '8px 18px', background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 600, fontSize: '13px', cursor: 'pointer' }}
+                    style={{ padding: '8px 18px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '6px', fontWeight: 600, fontSize: '13px', cursor: 'pointer' }}
                   >
                     Generate Standard A–Q Lead Schedules from Trial Balance
                   </button>
@@ -1419,7 +1419,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
                     <button
                       onClick={handleCompileDossier}
                       disabled={compilingDossier || selectedEng.isArchived}
-                      style={{ padding: '10px 18px', background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 600, fontSize: '13px', cursor: compilingDossier ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+                      style={{ padding: '10px 18px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '6px', fontWeight: 600, fontSize: '13px', cursor: compilingDossier ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
                     >
                       {compilingDossier ? 'Compiling...' : '1-Click Compile Audit Dossier'}
                     </button>
@@ -1569,7 +1569,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
                     <button
                       onClick={() => setShowNewReqModal(true)}
                       disabled={!selectedCampaignId}
-                      style={{ padding: '8px 14px', borderRadius: '6px', border: 'none', background: 'var(--accent)', color: '#fff', cursor: 'pointer', fontWeight: 600, fontSize: '13px' }}
+                      style={{ padding: '8px 14px', borderRadius: '6px', border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', cursor: 'pointer', fontWeight: 600, fontSize: '13px' }}
                     >
                       + Add Party
                     </button>
@@ -1866,14 +1866,14 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
                   <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                     <button
                       onClick={() => setShowGenerateReportModal(true)}
-                      style={{ padding: '8px 14px', background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 600, fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+                      style={{ padding: '8px 14px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '6px', fontWeight: 600, fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
                     >
                       <span>1-Click Generate Report</span>
                     </button>
                     <button
                       onClick={handleGenerateNotesToAccounts}
                       disabled={loadingReport}
-                      style={{ padding: '8px 14px', background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 600, fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+                      style={{ padding: '8px 14px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '6px', fontWeight: 600, fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
                     >
                       <span>Generate Notes to Accounts</span>
                     </button>
@@ -1962,7 +1962,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
                       </p>
                       <button
                         onClick={() => setShowGenerateReportModal(true)}
-                        style={{ padding: '10px 20px', background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 600, fontSize: '14px', cursor: 'pointer' }}
+                        style={{ padding: '10px 20px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '6px', fontWeight: 600, fontSize: '14px', cursor: 'pointer' }}
                       >
                         Generate SA 700 Audit Report Now
                       </button>
@@ -2152,7 +2152,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
                       <button
                         onClick={handleGenerateNotesToAccounts}
                         disabled={loadingReport}
-                        style={{ padding: '10px 20px', background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 600, fontSize: '14px', cursor: 'pointer' }}
+                        style={{ padding: '10px 20px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '6px', fontWeight: 600, fontSize: '14px', cursor: 'pointer' }}
                       >
                         Generate Schedule III Notes Now
                       </button>
@@ -2327,7 +2327,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
                 {!selectedEng.isArchived && eqrReview && eqrReview.reviewStatus !== 'clearance_granted' && (
                   <button
                     onClick={handleClearEqr}
-                    style={{ padding: '8px 16px', background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 600, fontSize: '13px', cursor: 'pointer' }}
+                    style={{ padding: '8px 16px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '6px', fontWeight: 600, fontSize: '13px', cursor: 'pointer' }}
                   >
                     Grant EQR Clearance (Hot Review)
                   </button>
@@ -2420,7 +2420,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
                       setNoteForm({ workingPaperId: '', raisedByRole: 'manager', category: 'documentation_gap', priority: 'medium', query: '' })
                       setShowNewNoteModal(true)
                     }}
-                    style={{ padding: '6px 12px', background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: '4px', fontWeight: 600, fontSize: '12px', cursor: 'pointer' }}
+                    style={{ padding: '6px 12px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '4px', fontWeight: 600, fontSize: '12px', cursor: 'pointer' }}
                   >
                     + Raise Audit Query
                   </button>
@@ -2605,7 +2605,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
               <button onClick={() => setShowNewEngModal(false)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', border: '1px solid var(--border)', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
-              <button onClick={handleCreateEngagement} style={{ padding: '8px 16px', background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}>Create Engagement</button>
+              <button onClick={handleCreateEngagement} style={{ padding: '8px 16px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}>Create Engagement</button>
             </div>
           </div>
         </div>
@@ -2711,7 +2711,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
               <button onClick={() => setReviewingWp(null)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', border: '1px solid var(--border)', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
-              <button onClick={handleReviewWorkingPaper} style={{ padding: '8px 16px', background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}>Submit Review</button>
+              <button onClick={handleReviewWorkingPaper} style={{ padding: '8px 16px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}>Submit Review</button>
             </div>
           </div>
         </div>
@@ -2844,7 +2844,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
               <button onClick={() => setShowNewNoteModal(false)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', border: '1px solid var(--border)', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
-              <button onClick={handleCreateReviewNote} style={{ padding: '8px 16px', background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}>Raise Query</button>
+              <button onClick={handleCreateReviewNote} style={{ padding: '8px 16px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}>Raise Query</button>
             </div>
           </div>
         </div>
@@ -2870,7 +2870,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
               <button onClick={() => setRespondingNote(null)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', border: '1px solid var(--border)', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
-              <button onClick={handleRespondReviewNote} style={{ padding: '8px 16px', background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}>Submit Response</button>
+              <button onClick={handleRespondReviewNote} style={{ padding: '8px 16px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}>Submit Response</button>
             </div>
           </div>
         </div>
@@ -2972,7 +2972,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
               <button onClick={() => setEditingSchedule(null)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', border: '1px solid var(--border)', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
-              <button onClick={handleSaveLeadSchedule} style={{ padding: '8px 16px', background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}>Save Adjustments</button>
+              <button onClick={handleSaveLeadSchedule} style={{ padding: '8px 16px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}>Save Adjustments</button>
             </div>
           </div>
         </div>
@@ -3053,7 +3053,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
               <button onClick={() => setShowNewCampaignModal(false)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', border: '1px solid var(--border)', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
-              <button onClick={handleCreateCampaign} style={{ padding: '8px 16px', background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}>Create Campaign</button>
+              <button onClick={handleCreateCampaign} style={{ padding: '8px 16px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}>Create Campaign</button>
             </div>
           </div>
         </div>
@@ -3146,7 +3146,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '16px' }}>
               <button onClick={() => setShowNewReqModal(false)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', border: '1px solid var(--border)', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
-              <button onClick={handleCreateRequest} style={{ padding: '8px 16px', background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}>Create Request</button>
+              <button onClick={handleCreateRequest} style={{ padding: '8px 16px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}>Create Request</button>
             </div>
           </div>
         </div>
@@ -3241,7 +3241,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
               <button onClick={() => setEvaluatingReq(null)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', border: '1px solid var(--border)', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
-              <button onClick={handleUpdateEvaluation} style={{ padding: '8px 16px', background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}>Save Evaluation</button>
+              <button onClick={handleUpdateEvaluation} style={{ padding: '8px 16px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}>Save Evaluation</button>
             </div>
           </div>
         </div>
@@ -3321,7 +3321,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
               <button onClick={() => setShowGenerateReportModal(false)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', border: '1px solid var(--border)', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
-              <button onClick={handleGenerateAuditorReport} disabled={loadingReport} style={{ padding: '8px 16px', background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}>
+              <button onClick={handleGenerateAuditorReport} disabled={loadingReport} style={{ padding: '8px 16px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}>
                 {loadingReport ? 'Generating...' : 'Generate Report'}
               </button>
             </div>

@@ -360,7 +360,7 @@ export function InteractiveTestDriveModal({ isOpen, onClose, onStartTrial }: Int
           <button
             type="button"
             onClick={() => { onClose(); onStartTrial(); }}
-            style={{ padding: '9px 20px', background: 'var(--accent)', color: '#ffffff', border: 'none', borderRadius: '6px', fontSize: '13px', fontWeight: 700, cursor: 'pointer' }}
+            style={{ padding: '9px 20px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '6px', fontSize: '13px', fontWeight: 700, cursor: 'pointer' }}
           >
             🚀 Launch Full Demo Workspace (Free 14-Day Trial)
           </button>

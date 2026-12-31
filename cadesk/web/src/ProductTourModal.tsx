@@ -240,7 +240,7 @@ export function ProductTourModal({ isOpen, onClose, onStartTrial }: ProductTourM
             ) : (
               <button
                 onClick={() => { onClose(); onStartTrial(); }}
-                style={{ padding: '8px 20px', background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '13px', fontWeight: 700, cursor: 'pointer' }}
+                style={{ padding: '8px 20px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '6px', fontSize: '13px', fontWeight: 700, cursor: 'pointer' }}
               >
                 Start 14-Day Free Trial
               </button>

@@ -54,7 +54,7 @@ export function LandingPage({ onStartTrial, onSignIn, onOpenTour, onOpenTestDriv
             </button>
             <button
               onClick={onStartTrial}
-              style={{ padding: '9px 18px', background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: '7px', fontSize: '13px', fontWeight: 700, cursor: 'pointer' }}
+              style={{ padding: '9px 18px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '7px', fontSize: '13px', fontWeight: 700, cursor: 'pointer' }}
             >
               Start 14-Day Free Trial
             </button>
@@ -244,7 +244,7 @@ export function LandingPage({ onStartTrial, onSignIn, onOpenTour, onOpenTestDriv
             </button>
             <button
               onClick={() => setBillingCycle('annual')}
-              style={{ padding: '8px 20px', border: 'none', borderRadius: '6px', fontSize: '13px', fontWeight: 600, background: billingCycle === 'annual' ? 'var(--accent)' : 'transparent', color: billingCycle === 'annual' ? '#fff' : 'var(--muted)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+              style={{ padding: '8px 20px', border: 'none', borderRadius: '6px', fontSize: '13px', fontWeight: 600, background: billingCycle === 'annual' ? 'var(--accent)' : 'transparent', color: billingCycle === 'annual' ? 'var(--on-accent)' : 'var(--muted)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
             >
               <span>Annual Billing</span>
               <span style={{ fontSize: '10px', background: 'var(--success)', color: '#fff', padding: '2px 6px', borderRadius: '10px', fontWeight: 700 }}>Save ~17% · 2 Months Free</span>
@@ -279,7 +279,7 @@ export function LandingPage({ onStartTrial, onSignIn, onOpenTour, onOpenTestDriv
 
             {/* Growth */}
             <div style={{ padding: '32px', borderRadius: '12px', border: '2px solid var(--accent)', background: 'var(--card)', position: 'relative', display: 'flex', flexDirection: 'column', boxShadow: '0 16px 36px -12px rgba(29, 78, 216, 0.2)' }}>
-              <div style={{ position: 'absolute', top: '-12px', right: '24px', background: 'var(--accent)', color: '#fff', padding: '4px 12px', borderRadius: '12px', fontSize: '11px', fontWeight: 800 }}>
+              <div style={{ position: 'absolute', top: '-12px', right: '24px', background: 'var(--accent)', color: 'var(--on-accent)', padding: '4px 12px', borderRadius: '12px', fontSize: '11px', fontWeight: 800 }}>
                 MOST POPULAR
               </div>
               <div style={{ fontSize: '18px', fontWeight: 700, color: 'var(--text)' }}>Growth (Mid-Sized Firm)</div>
@@ -301,7 +301,7 @@ export function LandingPage({ onStartTrial, onSignIn, onOpenTour, onOpenTestDriv
               </ul>
               <button
                 onClick={onStartTrial}
-                style={{ width: '100%', padding: '10px', background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 700, fontSize: '14px', cursor: 'pointer' }}
+                style={{ width: '100%', padding: '10px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '6px', fontWeight: 700, fontSize: '14px', cursor: 'pointer' }}
               >
                 Start 14-Day Free Trial
               </button>

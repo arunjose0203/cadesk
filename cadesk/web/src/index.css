@@ -95,7 +95,7 @@
   /* Typography */
   --text: #0f172a;
   --text-secondary: #334155;
-  --muted: #64748b;
+  --muted: #556479; /* 4.5:1 or better on every light surface */
   --muted-light: #94a3b8;
 
   /* Borders */
@@ -185,12 +185,12 @@
   --border-subtle: #334155;
   --border-focus: #60a5fa;
 
-  --accent: #3b82f6;
-  --accent-hover: #60a5fa;
-  --accent-active: #93c5fd;
+  --accent: #60a5fa;
+  --accent-hover: #93c5fd;
+  --accent-active: #bfdbfe;
   --accent-subtle: rgba(59, 130, 246, 0.16);
   --accent-glow: rgba(59, 130, 246, 0.28);
-  --on-accent: #ffffff;
+  --on-accent: #09152e;
 
   --binding: #070e1e;
   --binding-deep: #050a16;
@@ -250,12 +250,12 @@
     --border: #24324d;
     --border-subtle: #334155;
     --border-focus: #60a5fa;
-    --accent: #3b82f6;
-    --accent-hover: #60a5fa;
-    --accent-active: #93c5fd;
+    --accent: #60a5fa;
+    --accent-hover: #93c5fd;
+    --accent-active: #bfdbfe;
     --accent-subtle: rgba(59, 130, 246, 0.16);
     --accent-glow: rgba(59, 130, 246, 0.28);
-    --on-accent: #ffffff;
+    --on-accent: #09152e;
     --binding: #070e1e;
     --binding-deep: #050a16;
     --binding-gradient: linear-gradient(180deg, #070e1e 0%, #0b1730 100%);
@@ -360,6 +360,8 @@
     transition: background-color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
     text-decoration: none;
   }
+
+  .button-like:has(input:focus-visible) { outline: 2px solid var(--border-focus); outline-offset: 2px; }
 
   button:hover, .button-like:hover {
     background-color: var(--accent-hover);
@@ -661,8 +663,7 @@
     font-weight: 600;
     padding: 2px 6px;
     border-radius: 5px;
-    border: 1px solid currentColor;
-    opacity: 0.72;
+    border: 1px solid color-mix(in srgb, currentColor 60%, transparent);
     line-height: 1.25;
   }
 
@@ -763,18 +764,26 @@
     text-overflow: ellipsis;
   }
 
-  .sidebar-pin {
+  .sidebar-nav-item { position: relative; }
+  .sidebar-nav-item:has(.sidebar-pin) .sidebar-nav-btn { padding-right: 32px; }
+
+  button.sidebar-pin {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(calc(-50% - 1px)); /* the row has a 2px bottom margin */
     opacity: 0;
     background: transparent;
     border: 0;
+    box-shadow: none;
     padding: 2px;
-    color: inherit;
+    color: var(--binding-text);
     cursor: pointer;
     display: inline-flex;
     border-radius: 4px;
   }
 
-  .sidebar-nav-btn:hover .sidebar-pin,
+  .sidebar-nav-item:hover .sidebar-pin,
   .sidebar-pin:focus-visible,
   .sidebar-pin[aria-pressed="true"] { opacity: 0.78; }
   .sidebar-pin:hover { opacity: 1 !important; }

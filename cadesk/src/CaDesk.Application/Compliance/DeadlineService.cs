@@ -148,25 +148,37 @@ public sealed class DeadlineService(IAppDbContext db, ISettings settings, ITenan
         var page = await rows.OrderBy(x => x.d.DueDate).ThenBy(x => x.Name).ThenBy(x => x.d.TypeCode)
             .Skip(Math.Max(0, q.Skip)).Take(Math.Clamp(q.Take, 1, 500)).ToListAsync(ct);
 
-        var types = await db.ComplianceTypes.AsNoTracking().ToDictionaryAsync(t => t.Code, t => t.Name, ct);
+        var pageCodes = page.Select(x => x.d.TypeCode).Distinct().ToList();
+        var types = pageCodes.Count == 0
+            ? new Dictionary<string, string>()
+            : await db.ComplianceTypes.AsNoTracking().Where(t => pageCodes.Contains(t.Code)).ToDictionaryAsync(t => t.Code, t => t.Name, ct);
         var userIds = page.Where(x => x.d.AssignedUserId != null).Select(x => x.d.AssignedUserId!.Value).Distinct().ToList();
-        var users = await db.Users.AsNoTracking().Where(u => userIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Name, ct);
+        var users = userIds.Count == 0
+            ? new Dictionary<Guid, string>()
+            : await db.Users.AsNoTracking().Where(u => userIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Name, ct);
         var extKeys = await ExtendedKeysAsync(page.Select(x => x.d), ct);
 
         var items = page.Select(x => ToDto(x.d, x.Code, x.Name, types, users, today, extKeys)).ToList();
 
-        // summary over the same client / assignee filters, ignoring dates and status
+        // summary over the same client / assignee filters, ignoring dates and status (single conditional aggregate pass)
         var s = summaryBase;
         if (q.ClientId is { } c2) s = s.Where(x => x.d.ClientId == c2);
         if (q.AssignedUserId is { } u2) s = s.Where(x => x.d.AssignedUserId == u2);
-        var open = s.Where(x => x.d.Status == DeadlineStatus.Pending || x.d.Status == DeadlineStatus.InProgress);
         var weekEnd = today.AddDays(7);
         var monthStart = new DateOnly(today.Year, today.Month, 1);
-        var summary = new DeadlineSummary(
-            await open.CountAsync(x => x.d.DueDate < today, ct),
-            await open.CountAsync(x => x.d.DueDate >= today && x.d.DueDate <= weekEnd, ct),
-            await open.CountAsync(ct),
-            await s.CountAsync(x => x.d.Status == DeadlineStatus.Filed && x.d.FiledOn >= monthStart, ct));
+        var agg = await s
+            .GroupBy(_ => 1)
+            .Select(g => new
+            {
+                Overdue = g.Sum(x => (x.d.Status == DeadlineStatus.Pending || x.d.Status == DeadlineStatus.InProgress) && x.d.DueDate < today ? 1 : 0),
+                DueThisWeek = g.Sum(x => (x.d.Status == DeadlineStatus.Pending || x.d.Status == DeadlineStatus.InProgress) && x.d.DueDate >= today && x.d.DueDate <= weekEnd ? 1 : 0),
+                Open = g.Sum(x => x.d.Status == DeadlineStatus.Pending || x.d.Status == DeadlineStatus.InProgress ? 1 : 0),
+                FiledThisMonth = g.Sum(x => x.d.Status == DeadlineStatus.Filed && x.d.FiledOn >= monthStart ? 1 : 0),
+            })
+            .FirstOrDefaultAsync(ct);
+        var summary = agg is null
+            ? new DeadlineSummary(0, 0, 0, 0)
+            : new DeadlineSummary(agg.Overdue, agg.DueThisWeek, agg.Open, agg.FiledThisMonth);
 
         return new DeadlinePage(items, total, summary);
     }

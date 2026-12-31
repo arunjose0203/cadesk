@@ -220,7 +220,7 @@ export default function Gstr1ExportPage() {
         <div className="row" style={{ marginTop: 16 }}>
           <label className="button-like" style={{ cursor: gstinOk ? 'pointer' : 'not-allowed', opacity: gstinOk ? 1 : 0.55 }}>
             Upload sales register (Excel or CSV)
-            <input type="file" accept=".xlsx,.xlsm,.xls,.csv,text/csv" disabled={!gstinOk} style={{ display: 'none' }}
+            <input type="file" accept=".xlsx,.xlsm,.xls,.csv,text/csv" disabled={!gstinOk} className="sr-only"
               onChange={e => { void onFile(e.target.files?.[0]); e.target.value = '' }} />
           </label>
           <button className="ghost" onClick={() => download('CaDesk-sales-register-template.csv', templateCsv(), 'text/csv;charset=utf-8')}>

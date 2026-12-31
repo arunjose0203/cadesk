@@ -198,7 +198,7 @@ export function GstReconciliationPage() {
               setShowModal(true)
               loadSampleData()
             }}
-            style={{ padding: '8px 16px', background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}
+            style={{ padding: '8px 16px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}
           >
             + New Reconciliation Batch
           </button>
@@ -288,7 +288,7 @@ export function GstReconciliationPage() {
                       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
                         <button
                           onClick={() => handleSelectBatch(b)}
-                          style={{ padding: '4px 10px', fontSize: '12px', background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 500 }}
+                          style={{ padding: '4px 10px', fontSize: '12px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 500 }}
                         >
                           View Results →
                         </button>
@@ -680,7 +680,7 @@ export function GstReconciliationPage() {
               <button
                 onClick={handleRunReconcile}
                 disabled={running}
-                style={{ padding: '8px 16px', background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}
+                style={{ padding: '8px 16px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}
               >
                 {running ? 'Reconciling...' : 'Run Reconciliation Engine'}
               </button>

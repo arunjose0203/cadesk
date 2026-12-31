@@ -79,16 +79,16 @@ export default function ClientsPage({ can, meId }: { can: (p: string) => boolean
         </div>
         {notice && <ul className="warn small">{notice.map(m => <li key={m}>{m}</li>)}</ul>}
         <div className="grid">
-          <input placeholder="Search name, code, PAN, GSTIN…" value={search} onChange={e => setSearch(e.target.value)} />
-          <select value={groupId} onChange={e => setGroupId(e.target.value)}>
+          <input aria-label="Search clients" placeholder="Search name, code, PAN, GSTIN…" value={search} onChange={e => setSearch(e.target.value)} />
+          <select aria-label="Group" value={groupId} onChange={e => setGroupId(e.target.value)}>
             <option value="">All groups</option>
             {groups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
           </select>
-          <select value={entityType} onChange={e => setEntityType(e.target.value)}>
+          <select aria-label="Entity type" value={entityType} onChange={e => setEntityType(e.target.value)}>
             <option value="">All types</option>
             {info.entityTypes.map(t => <option key={t}>{t}</option>)}
           </select>
-          <select value={active} onChange={e => setActive(e.target.value)}>
+          <select aria-label="Status" value={active} onChange={e => setActive(e.target.value)}>
             <option value="true">Active</option><option value="false">Inactive</option><option value="">All</option>
           </select>
         </div>

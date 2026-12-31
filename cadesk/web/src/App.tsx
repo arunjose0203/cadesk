@@ -439,7 +439,7 @@ function Workspace() {
   const togglePin = (id: Page) => setPinned(list => list.includes(id) ? list.filter(p => p !== id) : [...list, id])
 
   const navButton = (item: NavItem) => (
-    <div key={item.id} style={{ position: 'relative' }}>
+    <div key={item.id} className="sidebar-nav-item">
       <button
         className={`sidebar-nav-btn ${page === item.id ? 'active' : ''}`}
         aria-current={page === item.id ? 'page' : undefined}
@@ -448,21 +448,19 @@ function Workspace() {
         <span className="sidebar-btn-icon">{item.icon}</span>
         <span className="sidebar-btn-label">{item.label}</span>
         {lockedPlan(plan, item.id) && <span className="sidebar-plan-badge" title={`In the ${PLAN_NAMES[lockedPlan(plan, item.id)!]} plan`}>{PLAN_NAMES[lockedPlan(plan, item.id)!]}</span>}
-        {item.id !== 'today' && (
-          <span
-            role="button"
-            tabIndex={0}
-            className="sidebar-pin"
-            aria-pressed={pinned.includes(item.id)}
-            aria-label={pinned.includes(item.id) ? `Unpin ${item.label}` : `Pin ${item.label}`}
-            title={pinned.includes(item.id) ? 'Unpin' : 'Pin to the top'}
-            onClick={e => { e.stopPropagation(); togglePin(item.id) }}
-            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); togglePin(item.id) } }}
-          >
-            <PinIcon on={pinned.includes(item.id)} />
-          </span>
-        )}
       </button>
+      {item.id !== 'today' && (
+        <button
+          type="button"
+          className="sidebar-pin"
+          aria-pressed={pinned.includes(item.id)}
+          aria-label={`Pin ${item.label}`}
+          title={pinned.includes(item.id) ? 'Unpin' : 'Pin to the top'}
+          onClick={() => togglePin(item.id)}
+        >
+          <PinIcon on={pinned.includes(item.id)} />
+        </button>
+      )}
     </div>
   )
 

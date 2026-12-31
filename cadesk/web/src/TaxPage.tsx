@@ -968,7 +968,7 @@ export function TaxPage() {
                         {c.status === 'approved' && (
                           <button
                             onClick={() => handleStatusChange(c.id, 'filed')}
-                            style={{ padding: '4px 8px', fontSize: '11px', background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+                            style={{ padding: '4px 8px', fontSize: '11px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
                           >
                             Mark Filed
                           </button>
@@ -1253,7 +1253,7 @@ export function TaxPage() {
                 <button
                   type="submit"
                   disabled={importingAis}
-                  style={{ padding: '8px 20px', borderRadius: '6px', border: 'none', background: 'var(--accent)', color: '#FFFFFF', fontWeight: 600, cursor: 'pointer' }}
+                  style={{ padding: '8px 20px', borderRadius: '6px', border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', fontWeight: 600, cursor: 'pointer' }}
                 >
                   {importingAis ? 'Importing & Computing...' : 'Import & Compute Tax'}
                 </button>

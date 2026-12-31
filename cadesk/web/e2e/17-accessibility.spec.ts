@@ -66,7 +66,7 @@ test('skip link and Ctrl+K command palette work with keyboard on workspace scree
   await expect(dialog).toBeVisible()
   await page.keyboard.type('GSTR-1')
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('heading', { name: /GSTR-1/i }).first()).toBeVisible()
+  await expect(page.getByRole('heading', { name: /GST returns/i }).first()).toBeVisible()
 
   await page.keyboard.press('Control+k')
   await expect(dialog).toBeVisible()

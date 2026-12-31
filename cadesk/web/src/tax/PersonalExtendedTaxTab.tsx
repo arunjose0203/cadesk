@@ -875,7 +875,7 @@ export function PersonalExtendedTaxTab({ clients, firmName, onSaved, onError, on
             type="button"
             onClick={handlePreview}
             disabled={calculating}
-            style={{ flex: 1, padding: '10px 14px', background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}
+            style={{ flex: 1, padding: '10px 14px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}
           >
             {calculating ? `Evaluating ${req.returnFormType}...` : `Compute ${req.returnFormType} & Compare Regimes`}
           </button>

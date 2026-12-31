@@ -317,7 +317,7 @@ export function OnboardingWizard({ onSignedIn, onCancel, onSignIn }: OnboardingW
             <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
               <button
                 type="submit"
-                style={{ padding: '10px 24px', background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 700, fontSize: '13px', cursor: 'pointer' }}
+                style={{ padding: '10px 24px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '6px', fontWeight: 700, fontSize: '13px', cursor: 'pointer' }}
               >
                 Next: Partner Identity →
               </button>
@@ -436,7 +436,7 @@ export function OnboardingWizard({ onSignedIn, onCancel, onSignIn }: OnboardingW
               </button>
               <button
                 type="submit"
-                style={{ padding: '10px 24px', background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 700, fontSize: '13px', cursor: 'pointer' }}
+                style={{ padding: '10px 24px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '6px', fontWeight: 700, fontSize: '13px', cursor: 'pointer' }}
               >
                 Next: Practice Customization →
               </button>
@@ -526,7 +526,7 @@ export function OnboardingWizard({ onSignedIn, onCancel, onSignIn }: OnboardingW
               <button
                 type="submit"
                 disabled={busy || !agreed}
-                style={{ padding: '10px 28px', background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 700, fontSize: '14px', cursor: 'pointer', opacity: busy || !agreed ? 0.6 : 1 }}
+                style={{ padding: '10px 28px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '6px', fontWeight: 700, fontSize: '14px', cursor: 'pointer', opacity: busy || !agreed ? 0.6 : 1 }}
               >
                 {busy ? 'Creating Your CaDesk Workspace...' : '🚀 Launch My 14-Day Free Trial'}
               </button>
