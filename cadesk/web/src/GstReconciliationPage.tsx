@@ -31,10 +31,10 @@ export function GstReconciliationPage() {
 
   // Form state
   const [formClientId, setFormClientId] = useState('')
-  const [formPeriod, setFormPeriod] = useState('042024')
+  const [formPeriod, setFormPeriod] = useState('')
   const [formFy, setFormFy] = useState('2024-25')
   const [formTolerance, setFormTolerance] = useState(1.0)
-  const [formNotes, setFormNotes] = useState('April 2024 monthly GSTR-2B purchase reconciliation')
+  const [formNotes, setFormNotes] = useState('')
 
   const [prInvoices, setPrInvoices] = useState<PurchaseRegisterInvoice[]>([])
   const [twoBInvoices, setTwoBInvoices] = useState<Gstr2BInvoice[]>([])

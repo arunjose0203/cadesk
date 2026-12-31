@@ -11,6 +11,7 @@ import {
   type SalaryEmployerInput,
   type TaxComputationDto,
 } from '../api'
+import { ReturnDetailFields } from './ReturnDetailFields'
 import { JsonExportPanel } from '../components/JsonExportPanel'
 import { PdfActions } from '../pdf/PdfActions'
 import { importCapitalGainsFile, type ImportedCapitalGainsSummary } from './capitalGainsImport'
@@ -55,11 +56,11 @@ function emptyRequest(formType: 'ITR-2' | 'ITR-3' = 'ITR-2'): CalculatePersonalE
     statusType: 'I',
     optedRegime: 'auto',
     notes: '',
-    grossSalary: 1_500_000,
+    grossSalary: 0,
     hraReceived: 0,
     rentPaid: 0,
     isMetro: false,
-    professionalTax: 2_500,
+    professionalTax: 0,
     employers: [],
     annualRentReceived: 0,
     municipalTaxesPaid: 0,
@@ -68,67 +69,67 @@ function emptyRequest(formType: 'ITR-2' | 'ITR-3' = 'ITR-2'): CalculatePersonalE
     houseProperties: [],
     stcg111ASaleValue: 0,
     stcg111ACost: 0,
-    stcg111A: 120_000,
+    stcg111A: 0,
     stcgNormal: 0,
     ltcg112ASaleValue: 0,
     ltcg112ACost: 0,
-    ltcg112A: 250_000,
+    ltcg112A: 0,
     ltcg112SaleValue: 0,
     ltcg112Cost: 0,
     ltcg112: 0,
     vdaConsideration: 0,
     vdaCostOfAcquisition: 0,
     vdaIncome115BBH: 0,
-    savingsInterest: 15_000,
-    fdInterest: 25_000,
+    savingsInterest: 0,
+    fdInterest: 0,
     dividendIncome: 0,
     otherSourcesIncome: 0,
-    section80C: 150_000,
+    section80C: 0,
     section80Ccd1B: 0,
-    section80D: 25_000,
+    section80D: 0,
     section80E: 0,
     section80G: 0,
-    section80Tta: 10_000,
+    section80Tta: 0,
     deduction10AA: 0,
     deduction35AD: 0,
-    businessName: 'Proprietary Enterprise',
+    businessName: '',
     natureOfBusinessCode: '16013',
     isTaxAuditApplicable: false,
-    propCapital: 2_500_000,
+    propCapital: 0,
     reservesAndSurplus: 0,
     securedLoans: 0,
     unsecuredLoans: 0,
-    tradePayables: 450_000,
+    tradePayables: 0,
     otherCurrentLiabilities: 0,
-    fixedAssetsGrossBlock: 1_200_000,
+    fixedAssetsGrossBlock: 0,
     fixedAssetsAccumulatedDep: 0,
-    fixedAssetsNetBlock: 1_200_000,
-    inventories: 650_000,
-    tradeReceivables: 750_000,
-    cashAndBankBalances: 350_000,
+    fixedAssetsNetBlock: 0,
+    inventories: 0,
+    tradeReceivables: 0,
+    cashAndBankBalances: 0,
     loansAndAdvancesAsset: 0,
-    revenueFromOperations: formType === 'ITR-3' ? 8_500_000 : 0,
+    revenueFromOperations: 0,
     otherBusinessIncome: 0,
-    purchasesAndDirectCost: formType === 'ITR-3' ? 5_400_000 : 0,
+    purchasesAndDirectCost: 0,
     changesInInventories: 0,
-    employeeBenefitExpense: formType === 'ITR-3' ? 720_000 : 0,
+    employeeBenefitExpense: 0,
     financeCost: 0,
-    depreciationPerBooks: formType === 'ITR-3' ? 140_000 : 0,
+    depreciationPerBooks: 0,
     auditFee: 0,
-    otherBusinessExpenses: formType === 'ITR-3' ? 420_000 : 0,
+    otherBusinessExpenses: 0,
     disallowSec36: 0,
     disallowSec37: 0,
     disallowSec40a: 0,
     disallowSec40A3: 0,
     disallowSec43B: 0,
     disallowSec43BhMsme: 0,
-    incomeTaxDepreciationSec32: formType === 'ITR-3' ? 180_000 : 0,
+    incomeTaxDepreciationSec32: 0,
     broughtForwardBusinessLoss: 0,
     depreciationBlocks: [],
-    tdsSalary: 150_000,
+    tdsSalary: 0,
     tdsOtherThanSalary: 0,
     tcsPaid: 0,
-    advanceTaxPaid: 50_000,
+    advanceTaxPaid: 0,
     selfAssessmentTaxPaid: 0,
     interest234A: 0,
     interest234B: 0,
@@ -170,8 +171,9 @@ export function PersonalExtendedTaxTab({ clients, firmName, onSaved, onError, on
   const [generatingJson, setGeneratingJson] = useState(false)
   const [verifName, setVerifName] = useState('')
   const [verifPan, setVerifPan] = useState('')
-  const [city, setCity] = useState('Kochi')
-  const [pinCode, setPinCode] = useState('682031')
+  const [city, setCity] = useState('')
+  const [pinCode, setPinCode] = useState('')
+  const [returnDetails, setReturnDetails] = useState({ dob: '', stateCode: '' })
   const [cgImport, setCgImport] = useState<ImportedCapitalGainsSummary | null>(null)
 
   const handleBrokerCgFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -303,8 +305,10 @@ export function PersonalExtendedTaxTab({ clients, firmName, onSaved, onError, on
         verificationName: verifName || selectedClient?.legalName || selectedClient?.name || 'Assessee',
         verificationPan: verifPan || selectedClient?.taxIds?.['PAN'] || undefined,
         capacity: req.statusType === 'H' ? 'K' : 'S',
-        city: city || 'Kochi',
-        pinCode: pinCode || '682031',
+        city,
+        pinCode,
+        dob: returnDetails.dob || undefined,
+        stateCode: returnDetails.stateCode || undefined,
       }
       const res = req.returnFormType === 'ITR-3'
         ? await taxApi.exportItr3(savedComp.id, opts)
@@ -324,7 +328,7 @@ export function PersonalExtendedTaxTab({ clients, firmName, onSaved, onError, on
   const addEmployer = () => {
     const next: SalaryEmployerInput[] = [
       ...employers,
-      { employerName: `Employer ${employers.length + 1}`, natureOfEmployment: 'OTH', grossSalary: 600_000, tdsDeducted: 50_000 },
+      { employerName: `Employer ${employers.length + 1}`, natureOfEmployment: 'OTH', grossSalary: 0, tdsDeducted: 0 },
     ]
     const totalSal = next.reduce((s, e) => s + e.grossSalary, 0)
     const totalTds = next.reduce((s, e) => s + e.tdsDeducted, 0)
@@ -335,14 +339,14 @@ export function PersonalExtendedTaxTab({ clients, firmName, onSaved, onError, on
     const next: HousePropertyInput[] = [
       ...properties,
       {
-        address: `Property ${properties.length + 1}`,
-        city: 'Kochi',
-        stateCode: '16',
-        pinCode: '682031',
+        address: '',
+        city: '',
+        stateCode: '',
+        pinCode: '',
         usageType: properties.length === 0 ? 'S' : 'L',
-        annualRent: properties.length === 0 ? 0 : 240_000,
+        annualRent: 0,
         municipalTaxes: 0,
-        loanInterest: 120_000,
+        loanInterest: 0,
         isCoOwned: false,
         assesseeSharePercent: 100,
       },
@@ -354,15 +358,15 @@ export function PersonalExtendedTaxTab({ clients, firmName, onSaved, onError, on
     const next: ForeignAssetInput[] = [
       ...foreignAssets,
       {
-        countryName: 'United States',
-        countryCode: '2',
-        institutionName: 'Charles Schwab',
-        address: 'San Francisco',
-        zipCode: '94105',
-        accountNumber: `FA${foreignAssets.length + 101}`,
-        openDate: '2023-04-01',
-        peakBalanceInr: 1_000_000,
-        closingBalanceInr: 850_000,
+        countryName: '',
+        countryCode: '',
+        institutionName: '',
+        address: '',
+        zipCode: '',
+        accountNumber: '',
+        openDate: '',
+        peakBalanceInr: 0,
+        closingBalanceInr: 0,
         incomeAccruedInr: 0,
       },
     ]
@@ -470,6 +474,13 @@ export function PersonalExtendedTaxTab({ clients, firmName, onSaved, onError, on
                 })
                 setVerifName(cl?.legalName || cl?.name || '')
                 setVerifPan(cl?.taxIds?.['PAN'] || '')
+                // Nothing entered or saved for the previous client may carry over into this client's return.
+                setCity('')
+                setPinCode('')
+                setReturnDetails({ dob: '', stateCode: '' })
+                setPreview(null)
+                setSavedComp(null)
+                setJsonResult(null)
               }}
               style={inputStyle}
             >
@@ -614,10 +625,18 @@ export function PersonalExtendedTaxTab({ clients, firmName, onSaved, onError, on
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
               {properties.map((hp, i) => (
-                <div key={i} style={{ display: 'grid', gridTemplateColumns: '1.3fr 0.7fr 0.9fr 0.9fr auto', gap: '8px', alignItems: 'end' }}>
+                <div key={i} style={{ display: 'grid', gridTemplateColumns: '1.3fr 0.9fr 0.7fr 0.7fr 0.9fr 0.9fr auto', gap: '8px', alignItems: 'end' }}>
                   <div>
                     <label style={labelStyle}>Property Address</label>
                     <input value={hp.address} onChange={e => setReq(prev => ({ ...prev, houseProperties: properties.map((x, idx) => idx === i ? { ...x, address: e.target.value } : x) }))} style={inputStyle} />
+                  </div>
+                  <div>
+                    <label style={labelStyle}>City</label>
+                    <input value={hp.city || ''} onChange={e => setReq(prev => ({ ...prev, houseProperties: properties.map((x, idx) => idx === i ? { ...x, city: e.target.value } : x) }))} style={inputStyle} />
+                  </div>
+                  <div>
+                    <label style={labelStyle}>PIN</label>
+                    <input value={hp.pinCode || ''} maxLength={6} onChange={e => setReq(prev => ({ ...prev, houseProperties: properties.map((x, idx) => idx === i ? { ...x, pinCode: e.target.value } : x) }))} style={inputStyle} />
                   </div>
                   <div>
                     <label style={labelStyle}>Usage</label>
@@ -844,14 +863,34 @@ export function PersonalExtendedTaxTab({ clients, firmName, onSaved, onError, on
           {foreignAssets.length > 0 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
               {foreignAssets.map((fa, i) => (
-                <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr 1.2fr 1fr 1fr auto', gap: '6px', alignItems: 'end' }}>
+                <div key={i} style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr) auto', gap: '6px', alignItems: 'end' }}>
                   <div>
                     <label style={labelStyle}>Country</label>
                     <input value={fa.countryName} onChange={e => setReq(prev => ({ ...prev, foreignAssets: foreignAssets.map((x, idx) => idx === i ? { ...x, countryName: e.target.value } : x) }))} style={inputStyle} />
                   </div>
                   <div>
+                    <label style={labelStyle}>Country Code (ITR list)</label>
+                    <input value={fa.countryCode} maxLength={5} onChange={e => setReq(prev => ({ ...prev, foreignAssets: foreignAssets.map((x, idx) => idx === i ? { ...x, countryCode: e.target.value } : x) }))} style={inputStyle} />
+                  </div>
+                  <div>
                     <label style={labelStyle}>Institution</label>
                     <input value={fa.institutionName} onChange={e => setReq(prev => ({ ...prev, foreignAssets: foreignAssets.map((x, idx) => idx === i ? { ...x, institutionName: e.target.value } : x) }))} style={inputStyle} />
+                  </div>
+                  <div>
+                    <label style={labelStyle}>Institution Address</label>
+                    <input value={fa.address} onChange={e => setReq(prev => ({ ...prev, foreignAssets: foreignAssets.map((x, idx) => idx === i ? { ...x, address: e.target.value } : x) }))} style={inputStyle} />
+                  </div>
+                  <div>
+                    <label style={labelStyle}>ZIP Code</label>
+                    <input value={fa.zipCode} maxLength={8} onChange={e => setReq(prev => ({ ...prev, foreignAssets: foreignAssets.map((x, idx) => idx === i ? { ...x, zipCode: e.target.value } : x) }))} style={inputStyle} />
+                  </div>
+                  <div>
+                    <label style={labelStyle}>Account Number</label>
+                    <input value={fa.accountNumber} maxLength={34} onChange={e => setReq(prev => ({ ...prev, foreignAssets: foreignAssets.map((x, idx) => idx === i ? { ...x, accountNumber: e.target.value } : x) }))} style={inputStyle} />
+                  </div>
+                  <div>
+                    <label style={labelStyle}>Account Opened On</label>
+                    <input value={fa.openDate} type="date" onChange={e => setReq(prev => ({ ...prev, foreignAssets: foreignAssets.map((x, idx) => idx === i ? { ...x, openDate: e.target.value } : x) }))} style={inputStyle} />
                   </div>
                   <div>
                     <label style={labelStyle}>Peak Balance (INR)</label>
@@ -1000,6 +1039,7 @@ export function PersonalExtendedTaxTab({ clients, firmName, onSaved, onError, on
                 <input value={verifPan} onChange={e => setVerifPan(e.target.value.toUpperCase())} maxLength={10} placeholder="Signer PAN" style={inputStyle} />
                 <input value={city} onChange={e => setCity(e.target.value)} placeholder="City" style={inputStyle} />
                 <input value={pinCode} onChange={e => setPinCode(e.target.value)} maxLength={6} placeholder="PIN" style={inputStyle} />
+                <ReturnDetailFields value={returnDetails} onChange={patch => setReturnDetails(p => ({ dob: patch.dob ?? p.dob, stateCode: patch.stateCode ?? p.stateCode }))} showDob />
               </div>
             </JsonExportPanel>
           </div>

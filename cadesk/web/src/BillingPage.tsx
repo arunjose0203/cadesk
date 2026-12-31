@@ -33,7 +33,7 @@ export default function BillingPage({ can, meId }: { can: (p: string) => boolean
   const [invAddress, setInvAddress] = useState('')
   const [invNotes, setInvNotes] = useState('Payment due within 15 days.')
   const [invItems, setInvItems] = useState<Array<{ description: string; sacCode: string; quantity: number; unitPrice: number; gstRate: number; timeEntryId?: string }>>([
-    { description: 'Professional Accounting & Filing Services', sacCode: '9982', quantity: 1, unitPrice: 5000, gstRate: 18 }
+    { description: 'Professional Accounting & Filing Services', sacCode: '9982', quantity: 1, unitPrice: 0, gstRate: 18 }
   ])
   const [selectedTimeEntries, setSelectedTimeEntries] = useState<TimeEntry[]>([])
   const [availableTimeEntries, setAvailableTimeEntries] = useState<TimeEntry[]>([])
@@ -48,8 +48,8 @@ export default function BillingPage({ can, meId }: { can: (p: string) => boolean
   // Form states: Log Time
   const [timeClient, setTimeClient] = useState('')
   const [timeDate, setTimeDate] = useState(() => new Date().toISOString().slice(0, 10))
-  const [timeHours, setTimeHours] = useState(2.0)
-  const [timeRate, setTimeRate] = useState(1500)
+  const [timeHours, setTimeHours] = useState(0)
+  const [timeRate, setTimeRate] = useState(0)
   const [timeDesc, setTimeDesc] = useState('')
   const [timeBillable, setTimeBillable] = useState(true)
 

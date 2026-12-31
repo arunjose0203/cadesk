@@ -58,11 +58,11 @@ export const TdsPage: React.FC = () => {
     certificateId: undefined,
     paymentDate: new Date().toISOString().split('T')[0],
     deductionDate: new Date().toISOString().split('T')[0],
-    amountPaid: 100000,
+    amountPaid: 0,
     customRate: null,
     deducteeCode: '',
-    remittanceCode: '21',
-    countryCode: '267',
+    remittanceCode: '',
+    countryCode: '',
     taxRateSource: 'A',
     ackNumber: '',
     optedOutNewRegime: false,
@@ -73,17 +73,17 @@ export const TdsPage: React.FC = () => {
     clientId: '',
     financialYear: '2026-27',
     quarter: 'Q1',
-    bsrCode: '0210043',
+    bsrCode: '',
     challanDate: new Date().toISOString().split('T')[0],
-    challanSerialNumber: '00124',
+    challanSerialNumber: '',
     sectionCode: '194C',
     minorHead: '200',
-    tdsAmount: 2000,
+    tdsAmount: 0,
     surcharge: 0,
     cess: 0,
     interest: 0,
     lateFee234E: 0,
-    notes: 'TDS deposit ITNS 281',
+    notes: '',
     isBookEntry: false,
     isNil: false,
   })
@@ -96,8 +96,8 @@ export const TdsPage: React.FC = () => {
     section: '194C',
     validFrom: '2026-04-01',
     validTo: '2027-03-31',
-    specifiedRate: 0.5,
-    thresholdAmount: 5000000,
+    specifiedRate: 0,
+    thresholdAmount: 0,
     deducteePan: '',
     deducteeName: ''
   })
@@ -108,7 +108,7 @@ export const TdsPage: React.FC = () => {
 
   // Calculator State
   const [calcForm, setCalcForm] = useState({
-    tdsAmount: 2000,
+    tdsAmount: 0,
     paymentDate: '2024-10-10',
     deductionDate: '2024-11-15',
     depositDate: '2025-01-10'
@@ -1009,20 +1009,24 @@ export const TdsPage: React.FC = () => {
                   <div>
                     <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>Nature of Remittance (27Q / 144):</label>
                     <select
-                      value={deductionForm.remittanceCode || '21'}
+                      value={deductionForm.remittanceCode || ''}
+                      required
                       onChange={(e) => setDeductionForm(prev => ({ ...prev, remittanceCode: e.target.value }))}
                       style={{ width: '100%', padding: '7px', borderRadius: '6px', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)', fontSize: '12px' }}
                     >
+                      <option value="">Select nature of remittance</option>
                       {REMITTANCE_27Q_CODES.map(r => <option key={r.code} value={r.code}>{r.name}</option>)}
                     </select>
                   </div>
                   <div>
                     <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>Country of Residence:</label>
                     <select
-                      value={deductionForm.countryCode || '267'}
+                      value={deductionForm.countryCode || ''}
+                      required
                       onChange={(e) => setDeductionForm(prev => ({ ...prev, countryCode: e.target.value }))}
                       style={{ width: '100%', padding: '7px', borderRadius: '6px', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)', fontSize: '12px' }}
                     >
+                      <option value="">Select country</option>
                       {COUNTRY_27Q_CODES.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}
                     </select>
                   </div>

@@ -44,13 +44,13 @@ public static class Itr2JsonBuilder
         };
 
         var schedS = BuildScheduleS(input, active, client, req);
-        var schedHp = BuildScheduleHp(input, active, client, req);
+        var schedHp = BuildScheduleHp(input, active, client, req, issues);
         var (schedCg, sched112A, schedVda) = BuildCapitalGainsAndVda(input, active, isItr3: false);
         var schedOs = BuildScheduleOs(input, active, isItr3: false);
         var (cyla, bfla) = BuildCylaAndBfla(active, isItr3: false);
         var schedVia = BuildPersonalScheduleVia(input, active);
         var schedSi = BuildPersonalScheduleSi(active);
-        var schedFa = BuildScheduleFa(input);
+        var schedFa = BuildScheduleFa(input, issues);
         var schedAl = BuildScheduleAl(input, active, client, req, isItr3: false);
 
         long salNet = ToRupees(active.NetSalary);

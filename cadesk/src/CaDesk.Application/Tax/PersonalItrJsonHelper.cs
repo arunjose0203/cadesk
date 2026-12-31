@@ -21,6 +21,7 @@ internal static class PersonalItrJsonHelper
     {
         string pan = NormalizePan(ExtractTaxId(client, "PAN"), issues, panPath);
         string name = Trunc(client.LegalName ?? client.Name, 125, "Assessee");
+        WarnMissingContactDetails(issues, panPath.Replace(".PAN", ""), client, req, needsDob: true);
         string dob = !string.IsNullOrWhiteSpace(req?.Dob) ? req.Dob! : "1985-04-01";
 
         return new JsonObject
@@ -186,7 +187,7 @@ internal static class PersonalItrJsonHelper
         };
     }
 
-    public static JsonObject? BuildScheduleHp(CalculatePersonalExtendedTaxRequest input, PersonalRegimeBreakdownDto active, Client client, ExportItrJsonRequest? req)
+    public static JsonObject? BuildScheduleHp(CalculatePersonalExtendedTaxRequest input, PersonalRegimeBreakdownDto active, Client client, ExportItrJsonRequest? req, List<IncomeTaxJsonExportIssue> issues)
     {
         bool hasHpInput = input.HouseProperties is { Count: > 0 } || input.AnnualRentReceived > 0m || input.HousingLoanInterest > 0m;
         if (!hasHpInput) return null;
@@ -215,7 +216,7 @@ internal static class PersonalItrJsonHelper
             arr.Add(new JsonObject
             {
                 ["HPSNo"] = idx++,
-                ["AddressDetailWithZipCode"] = BuildAddressDetailWithZipCode(hp.Address, hp.City ?? req?.City, hp.StateCode ?? req?.StateCode, hp.PinCode ?? req?.PinCode, client),
+                ["AddressDetailWithZipCode"] = BuildAddressDetailWithZipCode(hp.Address, hp.City, hp.StateCode ?? req?.StateCode, hp.PinCode, client, req, issues, $"House property {idx - 1}:"),
                 ["PropertyOwner"] = "SE",
                 ["PropCoOwnedFlg"] = hp.IsCoOwned ? "YES" : "NO",
                 ["AsseseeShareProperty"] = Math.Round(hp.AssesseeSharePercent, 2),
@@ -841,12 +842,23 @@ internal static class PersonalItrJsonHelper
         };
     }
 
-    public static JsonObject? BuildScheduleFa(CalculatePersonalExtendedTaxRequest input)
+    public static JsonObject? BuildScheduleFa(CalculatePersonalExtendedTaxRequest input, List<IncomeTaxJsonExportIssue> issues)
     {
         if (input.ForeignAssets is null || input.ForeignAssets.Count == 0) return null;
         var bankArr = new JsonArray();
         foreach (var fa in input.ForeignAssets)
         {
+            var missing = new List<string>();
+            if (string.IsNullOrWhiteSpace(fa.CountryName)) missing.Add("country");
+            if (string.IsNullOrWhiteSpace(fa.CountryCode)) missing.Add("country code");
+            if (string.IsNullOrWhiteSpace(fa.InstitutionName)) missing.Add("institution");
+            if (string.IsNullOrWhiteSpace(fa.Address)) missing.Add("address");
+            if (string.IsNullOrWhiteSpace(fa.ZipCode)) missing.Add("ZIP code");
+            if (string.IsNullOrWhiteSpace(fa.AccountNumber)) missing.Add("account number");
+            if (string.IsNullOrWhiteSpace(fa.OpenDate)) missing.Add("opening date");
+            if (missing.Count > 0)
+                issues.Add(new("warning", "ScheduleFA.DetailsForiegnBank", "CBDT-FA-DETAILS",
+                    $"Foreign account {bankArr.Count + 1}: {string.Join(", ", missing)} missing. Placeholders used; enter the real details before upload."));
             bankArr.Add(new JsonObject
             {
                 ["CountryName"] = Trunc(fa.CountryName, 55, "United States"),

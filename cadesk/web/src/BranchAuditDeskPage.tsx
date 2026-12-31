@@ -52,12 +52,12 @@ export function BranchAuditDeskPage({ can }: { can: (p: string) => boolean }) {
     auditEngagementId: null,
     financialYear: '2024-25',
     title: 'Statutory Consolidation & Branch Audit FY 2024-25',
-    headOfficeAssets: 500000000,      // ₹50 Cr
-    headOfficeLiabilities: 200000000,  // ₹20 Cr
-    headOfficeRevenue: 1000000000,    // ₹100 Cr
-    headOfficeExpenses: 800000000,    // ₹80 Cr
-    headOfficeNetProfit: 200000000,   // ₹20 Cr
-    principalAuditorNotes: 'Principal audit team covering Head Office standalone books and consolidated statements.'
+    headOfficeAssets: 0,      // ₹50 Cr
+    headOfficeLiabilities: 0,  // ₹20 Cr
+    headOfficeRevenue: 0,    // ₹100 Cr
+    headOfficeExpenses: 0,    // ₹80 Cr
+    headOfficeNetProfit: 0,   // ₹20 Cr
+    principalAuditorNotes: ''
   })
 
   // Branch Office Form
@@ -94,15 +94,15 @@ export function BranchAuditDeskPage({ can }: { can: (p: string) => boolean }) {
   // External Portal Simulator Form
   const [portalSimForm, setPortalSimForm] = useState<SubmitBranchReturnsRequest>({
     token: '',
-    totalAssets: 150000000,
-    totalLiabilities: 50000000,
-    totalRevenue: 300000000,
-    totalExpenses: 250000000,
-    netProfit: 50000000,
+    totalAssets: 0,
+    totalLiabilities: 0,
+    totalRevenue: 0,
+    totalExpenses: 0,
+    netProfit: 0,
     branchReportType: 'Clean',
     hasQualifications: false,
     qualificationsSummary: '',
-    branchAuditReportRef: 'BR/AUD/2025/01',
+    branchAuditReportRef: '',
     accountingPoliciesConsistent: true,
     relatedPartyTransactionsDisclosed: true,
     contingentLiabilitiesReported: false,
@@ -110,7 +110,7 @@ export function BranchAuditDeskPage({ can }: { can: (p: string) => boolean }) {
     fraudOrIrregularitiesReported: false,
     internalControlsCommensurate: true,
     caroApplicableToBranch: true,
-    caroReportSummary: 'Clean CARO return submitted for branch assets and inventories.'
+    caroReportSummary: ''
   })
 
   const selectedEngagementIdRef = useRef<string | null>(null)

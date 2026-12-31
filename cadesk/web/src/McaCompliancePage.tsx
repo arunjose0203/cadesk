@@ -45,13 +45,13 @@ export const McaCompliancePage: React.FC = () => {
     cin: '',
     companyName: '',
     companyClass: 'Private',
-    authorizedCapital: 1000000,
-    paidUpCapital: 500000,
+    authorizedCapital: 0,
+    paidUpCapital: 0,
     registeredOfficeAddress: '',
     rocJurisdiction: 'RoC-Mumbai',
-    incorporationDate: '2021-04-15',
+    incorporationDate: '',
     companyStatus: 'Active',
-    lastAgmDate: '2024-09-28',
+    lastAgmDate: null,
     financialYearEndMonth: 3
   })
 
@@ -62,11 +62,11 @@ export const McaCompliancePage: React.FC = () => {
     directorName: '',
     pan: '',
     designation: 'Director',
-    appointmentDate: '2021-04-15',
+    appointmentDate: '',
     cessationDate: null,
-    dscExpiryDate: '2026-10-15',
+    dscExpiryDate: null,
     dir3KycStatus: 'Complied',
-    dir3KycLastFiledDate: '2024-09-12',
+    dir3KycLastFiledDate: null,
     isSignatory: true
   })
 
@@ -77,24 +77,24 @@ export const McaCompliancePage: React.FC = () => {
     formType: 'AOC-4',
     dueDate: '2024-10-30',
     filingDate: new Date().toISOString().split('T')[0],
-    srn: 'AA1234567',
+    srn: '',
     status: 'Approved',
-    normalFee: 400,
-    remarks: 'Financial statements with director report'
+    normalFee: 0,
+    remarks: ''
   })
 
   // Resolution Form State
   const [resolutionForm, setResolutionForm] = useState<CreateResolutionRequest>({
     companyId: '',
-    resolutionNumber: 'BR/2024-25/001',
+    resolutionNumber: '',
     meetingType: 'BoardMeeting',
     meetingDate: new Date().toISOString().split('T')[0],
     category: 'Ordinary',
-    subject: 'Approval of Annual Accounts and Statutory Audit Report',
-    verbiage: 'RESOLVED THAT the audited balance sheet, profit and loss account, and auditors report for the year ended March 31, 2024 be and are hereby approved.',
+    subject: '',
+    verbiage: '',
     passedUnanimously: true,
-    signatoryDin: '01234567',
-    signatoryName: 'Arun Kumar Sharma'
+    signatoryDin: '',
+    signatoryName: ''
   })
 
   // Calculator State
@@ -102,7 +102,7 @@ export const McaCompliancePage: React.FC = () => {
     formType: 'AOC-4',
     dueDate: '2024-10-30',
     filingDate: '2024-11-20',
-    paidUpCapital: 500000
+    paidUpCapital: 0
   })
   const [calcResult, setCalcResult] = useState<McaLateFeeCalculationResult | null>(null)
 

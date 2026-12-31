@@ -31,6 +31,11 @@ public static class Itr7JsonBuilder
         string furnSec = input.ReturnFurnishedSection is "139-4A" or "139-4B" or "139-4C" or "139-4D" ? input.ReturnFurnishedSection : "139-4A";
         string exempSec = string.IsNullOrWhiteSpace(input.SectionExemptionClaimed) ? "11" : input.SectionExemptionClaimed;
 
+        WarnMissingContactDetails(issues, "ITR.ITR7.PartA_GEN1.OrgFirmInfo.Address", client, req);
+        WarnMissingDate(issues, "ITR.ITR7.PartA_GEN1.OrgFirmInfo.DateOFFormOrIncorp", "date of formation", input.IncorporationDate);
+        if (!string.IsNullOrWhiteSpace(input.Registration12AbNo))
+            WarnMissingDate(issues, "ITR.ITR7.PartA_GEN1.RegApprovalDate", "12AB approval date", input.Registration12AbDate);
+
         var orgInfo = new JsonObject
         {
             ["AssesseeName"] = new JsonObject { ["SurNameOrOrgName"] = name },

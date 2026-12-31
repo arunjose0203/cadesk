@@ -43,8 +43,10 @@ export function TaxAuditDeskPage({ can }: { can: (p: string) => boolean }) {
     auditorMembershipNo: '',
     caFirmName: '',
     firmRegNum: '',
-    auditorCity: 'Kochi',
-    auditorPinCode: '682031',
+    assesseeCity: '',
+    assesseePinCode: '',
+    auditorCity: '',
+    auditorPinCode: '',
   })
 
   // Modals
@@ -57,10 +59,10 @@ export function TaxAuditDeskPage({ can }: { can: (p: string) => boolean }) {
   const [evalForm, setEvalForm] = useState({
     entityType: 'Company',
     isBusiness: true,
-    turnoverOrGrossReceipts: 35000000,
-    cashReceipts: 4000000,
-    totalPayments: 25000000,
-    cashPayments: 1000000,
+    turnoverOrGrossReceipts: 0,
+    cashReceipts: 0,
+    totalPayments: 0,
+    cashPayments: 0,
     isAuditedUnderOtherLaw: true,
     declaresLowerPresumptiveProfit: false,
     is44AdLockout: false,
@@ -77,10 +79,10 @@ export function TaxAuditDeskPage({ can }: { can: (p: string) => boolean }) {
     auditType: 'Form3CA',
     status: 'Company',
     isBusiness: true,
-    totalTurnoverOrGrossReceipts: 35000000,
-    totalCashReceipts: 1500000,
-    totalPayments: 28000000,
-    totalCashPayments: 1000000,
+    totalTurnoverOrGrossReceipts: 0,
+    totalCashReceipts: 0,
+    totalPayments: 0,
+    totalCashPayments: 0,
     assesseeName: '',
     pan: '',
     address: '',
@@ -105,7 +107,7 @@ export function TaxAuditDeskPage({ can }: { can: (p: string) => boolean }) {
 
   // Helper calculators for editing modal
   const [calcResidentTdsBase, setCalcResidentTdsBase] = useState(0)
-  const [calcMsmeDays, setCalcMsmeDays] = useState(50)
+  const [calcMsmeDays, setCalcMsmeDays] = useState(0)
   const [calcMsmeHasAgreement, setCalcMsmeHasAgreement] = useState(true)
 
   const loadData = useCallback(async () => {
@@ -140,11 +142,18 @@ export function TaxAuditDeskPage({ can }: { can: (p: string) => boolean }) {
     loadClients()
   }, [loadData, loadClients])
 
+  /** The auditor stays the same from one audit to the next; the client's city and PIN do not. */
+  function clearClientExportDetails() {
+    setForm3CdExport(null)
+    setForm3CdOpts(prev => ({ ...prev, assesseeCity: '', assesseePinCode: '' }))
+  }
+
   async function handleSelectAssessment(id: string) {
     setLoading(true)
     setError(null)
     try {
       const data = await taxAuditApi.getAssessmentById(id)
+      if (selectedAssessment?.id !== id) clearClientExportDetails()
       setSelectedAssessment(data)
       setActiveTab('clauses')
     } catch (err: unknown) {
@@ -170,6 +179,7 @@ export function TaxAuditDeskPage({ can }: { can: (p: string) => boolean }) {
       })
       setShowNewModal(false)
       await loadData()
+      clearClientExportDetails()
       setSelectedAssessment(created)
       setActiveTab('clauses')
     } catch (err: unknown) {
@@ -924,7 +934,7 @@ export function TaxAuditDeskPage({ can }: { can: (p: string) => boolean }) {
                     />
                     <input
                       type="text"
-                      placeholder="Place / City"
+                      placeholder="Auditor City / Place"
                       value={form3CdOpts.auditorCity || ''}
                       onChange={e => setForm3CdOpts(p => ({ ...p, auditorCity: e.target.value }))}
                       style={{ padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border)', backgroundColor: 'var(--card)', color: 'var(--text)', fontSize: '12px' }}
@@ -935,6 +945,21 @@ export function TaxAuditDeskPage({ can }: { can: (p: string) => boolean }) {
                       placeholder="Auditor PIN Code"
                       value={form3CdOpts.auditorPinCode || ''}
                       onChange={e => setForm3CdOpts(p => ({ ...p, auditorPinCode: e.target.value }))}
+                      style={{ padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border)', backgroundColor: 'var(--card)', color: 'var(--text)', fontSize: '12px' }}
+                    />
+                    <input
+                      type="text"
+                      placeholder="Client City"
+                      value={form3CdOpts.assesseeCity || ''}
+                      onChange={e => setForm3CdOpts(p => ({ ...p, assesseeCity: e.target.value }))}
+                      style={{ padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border)', backgroundColor: 'var(--card)', color: 'var(--text)', fontSize: '12px' }}
+                    />
+                    <input
+                      type="text"
+                      maxLength={6}
+                      placeholder="Client PIN Code"
+                      value={form3CdOpts.assesseePinCode || ''}
+                      onChange={e => setForm3CdOpts(p => ({ ...p, assesseePinCode: e.target.value }))}
                       style={{ padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border)', backgroundColor: 'var(--card)', color: 'var(--text)', fontSize: '12px' }}
                     />
                   </div>

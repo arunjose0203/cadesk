@@ -209,7 +209,7 @@ public sealed class EngagementService(IAppDbContext db, ITenantContext tenant) :
         letter.AcceptedDate = DateTime.UtcNow;
         letter.ClientSignatoryName = (req.SignatoryName ?? "Authorized Signatory").Trim();
         letter.ClientSignatoryDesignation = (req.SignatoryDesignation ?? "Director").Trim();
-        letter.AcceptanceIp = (req.IpAddress ?? "127.0.0.1").Trim();
+        letter.AcceptanceIp = (req.IpAddress ?? "").Trim();
 
         await db.SaveChangesAsync(ct);
 

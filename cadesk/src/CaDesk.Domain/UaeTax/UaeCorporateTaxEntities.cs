@@ -1,9 +1,11 @@
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using CaDesk.Domain.Clients;
 using CaDesk.Domain.Common;
 
 namespace CaDesk.Domain.UaeTax;
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum UaeTaxpayerCategory
 {
     ResidentJuridicalPerson = 1, // UAE Mainland LLC / PJSC
@@ -13,6 +15,7 @@ public enum UaeTaxpayerCategory
     ResidentNaturalPerson = 5 // UAE resident individual in business > AED 1M turnover
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum FreeZoneRegime
 {
     Mainland = 1,
@@ -20,6 +23,7 @@ public enum FreeZoneRegime
     FinancialFreeZone = 3 // DIFC, ADGM
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum SmallBusinessReliefStatus
 {
     NotEligible = 1,
@@ -27,6 +31,7 @@ public enum SmallBusinessReliefStatus
     Elected = 3 // Taxable Income treated as AED 0 under Ministerial Decision No. 73 of 2023
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum ReturnFilingStatus
 {
     Draft = 1,

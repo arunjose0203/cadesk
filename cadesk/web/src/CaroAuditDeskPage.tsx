@@ -42,9 +42,9 @@ export function CaroAuditDeskPage({ can }: { can: (p: string) => boolean }) {
     financialYear: '2024-25',
     companyType: 'Private',
     isHoldingOrSubsidiaryOfPublic: false,
-    paidUpCapitalAndReserves: 5000000,
-    totalBorrowings: 2000000,
-    totalRevenue: 30000000,
+    paidUpCapitalAndReserves: 0,
+    totalBorrowings: 0,
+    totalRevenue: 0,
     auditorConclusion: ''
   })
 

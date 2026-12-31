@@ -177,7 +177,7 @@ public class UaeCorporateTaxService : IUaeCorporateTaxService
             DueDate = dueDate,
             Status = ReturnFilingStatus.Draft,
             FunctionalCurrency = "AED",
-            ExchangeRateToInr = req.ExchangeRateToInr > 0 ? req.ExchangeRateToInr : 22.85m,
+            ExchangeRateToInr = Math.Max(0m, req.ExchangeRateToInr),
 
             GrossRevenue = req.GrossRevenue,
             CostOfSales = req.CostOfSales,

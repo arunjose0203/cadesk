@@ -1,7 +1,9 @@
+using System.Text.Json.Serialization;
 using CaDesk.Domain.Common;
 
 namespace CaDesk.Domain.Gstr9;
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum Gstr9FilingStatus
 {
     Draft,
@@ -10,6 +12,7 @@ public enum Gstr9FilingStatus
     Filed
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum Gstr9TableSection
 {
     Table4,
@@ -21,6 +24,7 @@ public enum Gstr9TableSection
     Table10_14
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum Gstr9cCertificationStatus
 {
     Draft,
@@ -28,6 +32,7 @@ public enum Gstr9cCertificationStatus
     Certified
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum DiscrepancyCategory
 {
     TurnoverTimingDifference,

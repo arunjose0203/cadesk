@@ -96,7 +96,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
   const [showGenerateReportModal, setShowGenerateReportModal] = useState<boolean>(false)
   const [reportGenForm, setReportGenForm] = useState<GenerateAuditorReportRequest>({
     opinionType: 'Unmodified',
-    placeOfSignature: 'Mumbai',
+    placeOfSignature: '',
     qualificationDetails: '',
     includeKeyAuditMatters: true,
     emphasisOfMatter: '',
@@ -137,31 +137,31 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
     auditType: 'statutory',
     title: 'Statutory Audit FY 2024-25',
     benchmarkType: 'revenue',
-    benchmarkAmount: 50000000,
+    benchmarkAmount: 0,
     eqrRequired: true,
     notes: ''
   })
 
   // New WP form
   const [wpForm, setWpForm] = useState({
-    refCode: 'WP/REV/02',
+    refCode: '',
     area: 'Revenue & Receivables',
-    title: 'Debtors Direct Balance Confirmation (SA 505)',
+    title: '',
     assertion: 'existence',
-    objective: 'Circularize debtor balances exceeding performance materiality to obtain independent external confirmations.',
-    proceduresPerformed: 'Selected top 15 debtors accounting for 68% of outstanding trade receivables and issued balance confirmation letters.',
+    objective: '',
+    proceduresPerformed: '',
     samplingMethod: 'risk_targeted',
-    populationValue: 12000000,
-    sampleValue: 8160000,
-    itemsTestedCount: 15,
-    exceptionsNoted: '2 debtors reported minor reconciliation differences due to transit receipts.',
+    populationValue: 0,
+    sampleValue: 0,
+    itemsTestedCount: 0,
+    exceptionsNoted: '',
     conclusion: 'satisfactory'
   })
 
   // Review WP form
   const [reviewForm, setReviewForm] = useState({
     status: 'reviewed',
-    reviewNotes: 'Verified supporting third-party balance confirmations. Reconciliations verified.'
+    reviewNotes: ''
   })
 
   // Signoff form

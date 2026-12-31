@@ -1,15 +1,18 @@
+using System.Text.Json.Serialization;
 using System.Text;
 using CaDesk.Domain.Clients;
 using CaDesk.Domain.Common;
 
 namespace CaDesk.Domain.Payroll;
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum PayrollTaxRegime
 {
     NewRegime = 1,
     OldRegime = 2
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum PayrollRunStatus
 {
     Draft = 1,

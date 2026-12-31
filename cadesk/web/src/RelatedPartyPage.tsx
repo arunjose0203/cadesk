@@ -84,8 +84,8 @@ export function RelatedPartyPage() {
     transactionDate: new Date().toISOString().substring(0, 10),
     transactionType: 'SaleOfGoods',
     currency: 'INR',
-    annualTurnoverBenchmark: 100000000,
-    netWorthBenchmark: 50000000,
+    annualTurnoverBenchmark: 0,
+    netWorthBenchmark: 0,
     isOrdinaryCourseOfBusiness: true,
     armLengthMethod: 'CUP',
     auditCommitteeApprovalStatus: 'Approved',
@@ -97,7 +97,7 @@ export function RelatedPartyPage() {
     financialYear: '2024-25',
     auditCommitteeMeetingDate: new Date().toISOString().substring(0, 10),
     validityPeriodTo: new Date(new Date().getFullYear() + 1, 2, 31).toISOString().substring(0, 10),
-    maximumApprovedLimit: 10000000
+    maximumApprovedLimit: 0
   })
 
   const [approveForm, setApproveForm] = useState({

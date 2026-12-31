@@ -1172,7 +1172,7 @@ export const tdsApi = {
 // ---------------------------------------------------------------------------
 // Sprint 26: Advance Tax Planner & Section 234A/B/C Interest Engine
 // ---------------------------------------------------------------------------
-export type AdvanceTaxRegime = 'NewRegime' | 'OldRegime' | number
+export type AdvanceTaxRegime = 'NewRegime' | 'OldRegime'
 export type AdvanceTaxPlanStatus = 'Draft' | 'Active' | 'Completed'
 
 export type AdvanceTaxPlanDto = {
@@ -1482,10 +1482,10 @@ export const presumptiveApi = {
 
 
 // ---------------------------------------------------------------- UAE Corporate Tax & EmaraTax Desk
-export type UaeTaxpayerCategory = 'ResidentJuridicalPerson' | 'NonResidentJuridicalPerson' | 'QualifyingFreeZonePerson' | 'ResidentNaturalPerson'
-export type FreeZoneRegime = 'Mainland' | 'DesignatedFreeZone' | 'NonDesignatedFreeZone'
+export type UaeTaxpayerCategory = 'ResidentJuridicalPerson' | 'QualifyingFreeZonePerson' | 'NonQualifyingFreeZonePerson' | 'NonResidentPermanentEstablishment' | 'ResidentNaturalPerson'
+export type FreeZoneRegime = 'Mainland' | 'CommercialDesignatedFreeZone' | 'FinancialFreeZone'
 export type SmallBusinessReliefStatus = 'NotEligible' | 'EligibleNotElected' | 'Elected'
-export type ReturnFilingStatus = 'Draft' | 'SubmittedForReview' | 'Approved' | 'Exported' | 'Filed'
+export type ReturnFilingStatus = 'Draft' | 'UnderReview' | 'PartnerApproved' | 'SubmittedToEmaraTax' | 'Acknowledged'
 
 export type UaeTaxProfileDto = {
   id: string

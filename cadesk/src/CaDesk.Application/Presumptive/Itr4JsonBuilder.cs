@@ -27,6 +27,8 @@ public static class Itr4JsonBuilder
         var email = CbdtJsonExportHelper.ResolveEmail(opts?.EmailAddress, client.Email);
         var dob = string.IsNullOrWhiteSpace(opts?.Dob) ? "1990-01-01" : opts.Dob.Trim();
 
+        CbdtJsonExportHelper.WarnMissingContactDetails(issues, "$.ITR.ITR4.PersonalInfo", client, opts, needsDob: true);
+
         var sec = (comp.Section ?? PresumptiveSection.Sec44AD).ToUpperInvariant();
         if (comp.IsAuditMandatory)
             issues.Add(new("error", "$.ITR.ITR4.ScheduleBP", "ITR4-AUDIT-REQD",

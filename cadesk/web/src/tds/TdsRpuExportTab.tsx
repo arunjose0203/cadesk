@@ -40,7 +40,7 @@ const emptyProfile = (): SaveTdsDeductorProfileRequest => ({
   streetRoad: '',
   areaLocality: '',
   cityDistrict: '',
-  stateCode: '16',
+  stateCode: '',
   pincode: '',
   countryName: 'INDIA',
   email: '',
@@ -56,7 +56,7 @@ const emptyProfile = (): SaveTdsDeductorProfileRequest => ({
   respStreetRoad: '',
   respAreaLocality: '',
   respCityDistrict: '',
-  respStateCode: '16',
+  respStateCode: '',
   respPincode: '',
   respCountryName: 'INDIA',
   respEmail: '',
@@ -121,7 +121,7 @@ export const TdsRpuExportTab: React.FC<Props> = ({
             streetRoad: pick('streetRoad', dto.streetRoad || ''),
             areaLocality: pick('areaLocality', dto.areaLocality || ''),
             cityDistrict: pick('cityDistrict', dto.cityDistrict || ''),
-            stateCode: pick('stateCode', dto.stateCode || '16'),
+            stateCode: pick('stateCode', dto.stateCode || ''),
             pincode: pick('pincode', dto.pincode || ''),
             countryName: pick('countryName', dto.countryName || 'INDIA'),
             email: pick('email', dto.email || ''),
@@ -137,7 +137,7 @@ export const TdsRpuExportTab: React.FC<Props> = ({
             respStreetRoad: pick('respStreetRoad', dto.respStreetRoad || ''),
             respAreaLocality: pick('respAreaLocality', dto.respAreaLocality || ''),
             respCityDistrict: pick('respCityDistrict', dto.respCityDistrict || ''),
-            respStateCode: pick('respStateCode', dto.respStateCode || '16'),
+            respStateCode: pick('respStateCode', dto.respStateCode || ''),
             respPincode: pick('respPincode', dto.respPincode || ''),
             respCountryName: pick('respCountryName', dto.respCountryName || 'INDIA'),
             respEmail: pick('respEmail', dto.respEmail || ''),
@@ -607,10 +607,12 @@ export const TdsRpuExportTab: React.FC<Props> = ({
           <div>
             <label style={labelStyle}>State Code (Protean 01–37)</label>
             <select
+              required
               value={profile.stateCode}
               onChange={(e) => setProfile((p) => ({ ...p, stateCode: e.target.value }))}
               style={inputStyle}
             >
+              <option value="">Select state</option>
               {TDS_STATE_CODES.map((s) => (
                 <option key={s.code} value={s.code}>{s.name}</option>
               ))}
@@ -702,10 +704,12 @@ export const TdsRpuExportTab: React.FC<Props> = ({
             <div>
               <label style={labelStyle}>Responsible State</label>
               <select
+                required
                 value={profile.respStateCode}
                 onChange={(e) => setProfile((p) => ({ ...p, respStateCode: e.target.value }))}
                 style={inputStyle}
               >
+                <option value="">Select state</option>
                 {TDS_STATE_CODES.map((s) => (
                   <option key={s.code} value={s.code}>{s.name}</option>
                 ))}

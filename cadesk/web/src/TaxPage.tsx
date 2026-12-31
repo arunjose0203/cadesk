@@ -10,6 +10,7 @@ import {
   taxApi,
   api
 } from './api'
+import { ReturnDetailFields } from './tax/ReturnDetailFields'
 import { JsonExportPanel } from './components/JsonExportPanel'
 import { PdfActions } from './pdf/PdfActions'
 import { BusinessTaxDeskTab } from './tax/BusinessTaxDeskTab'
@@ -21,6 +22,16 @@ import { buildTaxComputationPdfBlocks, buildTaxComputationPreviewPdfBlocks } fro
 
 const fmtInr = (n: number) =>
   new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(n)
+
+const emptyItr1Opts = (): ExportItrJsonRequest => ({
+  fatherName: '',
+  dob: '',
+  city: '',
+  pinCode: '',
+  stateCode: '',
+  ifscCode: '',
+  bankAccountNo: '',
+})
 
 export function TaxPage() {
   const [activeTab, setActiveTab] = useState<'calculator' | 'extended' | 'business' | 'trust' | 'updated' | 'npo' | 'history'>('calculator')
@@ -34,13 +45,7 @@ export function TaxPage() {
   const [selectedComputation, setSelectedComputation] = useState<TaxComputationDto | null>(null)
   const [itr1Export, setItr1Export] = useState<IncomeTaxJsonExportResult | null>(null)
   const [exportingItr1, setExportingItr1] = useState(false)
-  const [itr1Opts, setItr1Opts] = useState<ExportItrJsonRequest>({
-    fatherName: '',
-    pinCode: '682001',
-    city: 'Kochi',
-    ifscCode: '',
-    bankAccountNo: '',
-  })
+  const [itr1Opts, setItr1Opts] = useState<ExportItrJsonRequest>(emptyItr1Opts)
 
   // Filter state
   const [filterAy, setFilterAy] = useState('2026-27')
@@ -88,7 +93,7 @@ export function TaxPage() {
     tcsPaid: 0,
     advanceTaxPaid: 0,
     selfAssessmentTaxPaid: 0,
-    notes: 'Salaried IT professional with equity investments'
+    notes: ''
   })
 
   // Regime preview state
@@ -143,6 +148,8 @@ export function TaxPage() {
       setShowAisModal(false)
       setAisJsonPayload('')
       await loadComputations()
+      setItr1Export(null)
+      setItr1Opts(emptyItr1Opts())
       setSelectedComputation(res)
       setActiveTab('history')
     } catch (err: unknown) {
@@ -976,6 +983,7 @@ export function TaxPage() {
                         <button
                           onClick={() => {
                             setItr1Export(null)
+                            if (selectedComputation?.id !== c.id) setItr1Opts(emptyItr1Opts())
                             setSelectedComputation(c)
                           }}
                           style={{ padding: '4px 8px', fontSize: '11px', background: 'var(--card-subtle)', border: '1px solid var(--border)', color: 'var(--text)', borderRadius: '4px', cursor: 'pointer' }}
@@ -1158,6 +1166,7 @@ export function TaxPage() {
                       onChange={e => setItr1Opts(p => ({ ...p, pinCode: e.target.value }))}
                       style={{ padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)', fontSize: '12px' }}
                     />
+                    <ReturnDetailFields value={itr1Opts} onChange={patch => setItr1Opts(p => ({ ...p, ...patch }))} showDob />
                     <input
                       type="text"
                       maxLength={11}

@@ -1,9 +1,11 @@
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using CaDesk.Domain.Clients;
 using CaDesk.Domain.Common;
 
 namespace CaDesk.Domain.TaxNotices;
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum TaxAuthority
 {
     IncomeTax = 1,
@@ -12,6 +14,7 @@ public enum TaxAuthority
     Other = 4
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum NoticeCategory
 {
     Intimation143_1 = 1,
@@ -29,6 +32,7 @@ public enum NoticeCategory
     GeneralNotice = 99
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum NoticeStatus
 {
     Received = 1,
@@ -40,6 +44,7 @@ public enum NoticeStatus
     Appealed = 7
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum DinStatus
 {
     Unverified = 0,
@@ -48,6 +53,7 @@ public enum DinStatus
     NotApplicable = 3
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum HearingType
 {
     WrittenSubmission = 1,
@@ -55,6 +61,7 @@ public enum HearingType
     PhysicalHearing = 3
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum HearingStatus
 {
     Scheduled = 1,
@@ -64,6 +71,7 @@ public enum HearingStatus
     Cancelled = 5
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum ResponseStatus
 {
     Draft = 1,
@@ -72,6 +80,7 @@ public enum ResponseStatus
     UploadedToPortal = 4
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum AppealStatus
 {
     NotAppealed = 1,

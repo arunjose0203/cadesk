@@ -29,6 +29,8 @@ public static class Itr6JsonBuilder
         string subTypeLower = (input.SubType ?? "").Trim().ToLowerInvariant();
         string companyTypeCode = subTypeLower.Contains("public") ? "6" : "7";
 
+        WarnMissingContactDetails(issues, "ITR.ITR6.PartA_GEN1.OrgFirmInfo.Address", client, req);
+        WarnMissingDate(issues, "ITR.ITR6.PartA_GEN1.OrgFirmInfo.DateOFFormOrIncorp", "date of incorporation", req?.DateOfIncorporation ?? input.IncorporationDate);
         string incorpDate = string.IsNullOrWhiteSpace(req?.DateOfIncorporation)
             ? (string.IsNullOrWhiteSpace(input.IncorporationDate) ? "2020-04-01" : input.IncorporationDate)
             : req.DateOfIncorporation!;
@@ -100,7 +102,7 @@ public static class Itr6JsonBuilder
                 {
                     ["PersonName"] = Trunc(kp.Name, 125, "Director"),
                     ["Designation"] = string.IsNullOrWhiteSpace(kp.Designation) ? "DIR" : kp.Designation.Trim().ToUpperInvariant(),
-                    ["AddressDetailWithZipCode"] = BuildAddressDetailWithZipCode(kp.Address, kp.City, kp.StateCode, kp.PinCode, client),
+                    ["AddressDetailWithZipCode"] = BuildAddressDetailWithZipCode(kp.Address, kp.City, kp.StateCode, kp.PinCode, client, req, issues, $"Key person '{kp.Name}':"),
                 };
                 if (!string.IsNullOrWhiteSpace(kp.Pan)) kpObj["KeyPerPAN"] = kp.Pan.Trim().ToUpperInvariant();
                 if (!string.IsNullOrWhiteSpace(kp.Din) && kp.Din.Trim().Length == 8 && kp.Din.All(char.IsAsciiDigit))

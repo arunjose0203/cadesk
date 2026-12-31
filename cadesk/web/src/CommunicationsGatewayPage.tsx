@@ -18,9 +18,9 @@ export default function CommunicationsGatewayPage({ isFeatureEnabled }: { isFeat
   const [error, setError] = useState<string | null>(null)
 
   // Test Console State
-  const [testPhone, setTestPhone] = useState('9876543210')
+  const [testPhone, setTestPhone] = useState('')
   const [testWaText, setTestWaText] = useState('')
-  const [testEmail, setTestEmail] = useState('partner@cadesk.in')
+  const [testEmail, setTestEmail] = useState('')
   const [testEmailSubject, setTestEmailSubject] = useState('Test Notice from CA Desk Gateway')
   const [testEmailBody, setTestEmailBody] = useState('This is a test transactional email sent via CA Desk.')
 

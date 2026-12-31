@@ -1,9 +1,11 @@
+using System.Text.Json.Serialization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using CaDesk.Domain.Common;
 
 namespace CaDesk.Domain.TaxNotices;
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum PrecedentCategory
 {
     JurisdictionAndLimitation = 1,
@@ -18,6 +20,7 @@ public enum PrecedentCategory
     GeneralPrinciples = 10
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum DefenseDraftStatus
 {
     Draft = 1,

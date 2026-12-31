@@ -1,8 +1,10 @@
+using System.Text.Json.Serialization;
 using System.Text.Json;
 using CaDesk.Domain.Common;
 
 namespace CaDesk.Domain.PracticeHealth;
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum ValuationMethod
 {
     BlendedWeight = 0,
@@ -11,6 +13,7 @@ public enum ValuationMethod
     EbitdaMultiple = 3
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum ValuationStatus
 {
     Draft = 0,
@@ -18,6 +21,7 @@ public enum ValuationStatus
     ApprovedByPartners = 2
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum PartnerVestingStatus
 {
     FullyVested = 0,
@@ -25,6 +29,7 @@ public enum PartnerVestingStatus
     Retired = 2
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum PartnerTransitionRole
 {
     SeniorPartner = 0,
@@ -34,6 +39,7 @@ public enum PartnerTransitionRole
     RetiredHonorary = 4
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum RetirementPlanStatus
 {
     Draft = 0,
@@ -42,6 +48,7 @@ public enum RetirementPlanStatus
     FullySettled = 3
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum TransitionStage
 {
     Identified = 0,
@@ -51,6 +58,7 @@ public enum TransitionStage
     FullyHandedOver = 4
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum ClientRetentionRisk
 {
     Low = 0,
@@ -58,6 +66,7 @@ public enum ClientRetentionRisk
     High = 2
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum FirmTierBenchmark
 {
     Tier1MetroBig10 = 0,

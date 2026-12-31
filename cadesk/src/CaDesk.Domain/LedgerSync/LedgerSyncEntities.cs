@@ -60,7 +60,8 @@ public enum AuditReasonCategory
     StatutoryAuditAdjustmentSA700 = 2,
     GstReconciliationAdjustment = 3,
     PrepaidExpensesAmortization = 4,
-    ProvisionForBadDebts = 5
+    ProvisionForBadDebts = 5,
+    ForeignExchangeAdjustment = 6
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter))]

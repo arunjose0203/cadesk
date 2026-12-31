@@ -1130,10 +1130,10 @@ export const connectedBankingApi = {
 export type ErpType = 'TallyPrime' | 'BusyAccounting'
 export type AgentSyncStatus = 'Offline' | 'Connected' | 'Syncing' | 'Error'
 export type ErpVoucherType = 'Payment' | 'Receipt' | 'Journal' | 'Contra' | 'Sales' | 'Purchase'
-export type VoucherReconciliationStatus = 'Unreconciled' | 'AutoMatched' | 'ManuallyReconciled' | 'Disputed' | 'Excluded'
-export type OutgoingVoucherStatus = 'PendingApproval' | 'QueuedForAgent' | 'PostedToErp' | 'Failed' | 'Rejected'
-export type AuditReasonCategory = 'DepreciationSec32' | 'TaxProvisionAy2526' | 'Sa700AuditAdjustment' | 'PrepaidAmortization' | 'BadDebtsWriteoff' | 'ForeignExchangeFxAdjustment' | 'OtherAuditEntry'
-export type ReconciliationMatchRule = 'ExactAmountAndDate' | 'ChequeOrUtrMatch' | 'TdsNetDeductionMatch' | 'ToleranceRoundingMatch' | 'MultiInvoiceBundleMatch'
+export type VoucherReconciliationStatus = 'Unreconciled' | 'AutoMatched' | 'ManuallyReconciled' | 'Discrepancy'
+export type OutgoingVoucherStatus = 'PendingApproval' | 'QueuedForAgent' | 'PostedSuccessfully' | 'FailedInErp'
+export type AuditReasonCategory = 'DepreciationEntrySec32' | 'TaxProvisionAY2526' | 'StatutoryAuditAdjustmentSA700' | 'GstReconciliationAdjustment' | 'PrepaidExpensesAmortization' | 'ProvisionForBadDebts' | 'ForeignExchangeAdjustment'
+export type ReconciliationMatchRule = 'ExactAmountAndDate' | 'ChequeOrUtrMatch' | 'TdsNetDeductionMatch' | 'ToleranceRoundingMatch' | 'MultiInvoiceBundleMatch' | 'ManualMatch'
 export type ReconciliationMatchStatus = 'Suggested' | 'Approved' | 'Rejected'
 
 export type ErpSyncAgentConfigDto = {

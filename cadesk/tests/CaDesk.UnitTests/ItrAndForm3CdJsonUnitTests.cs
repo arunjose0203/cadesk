@@ -68,6 +68,16 @@ public class ItrAndForm3CdJsonUnitTests
 
         var res = Itr1JsonBuilder.Build(entity, client, new ExportItrJsonRequest(FatherName: "Narayanan Menon", City: "Kochi", PinCode: "682031"));
         Assert.Equal("ITR-1", res.FormType);
+        Assert.Contains(res.Issues, i => i.Code == "CBDT-DOB");
+        Assert.DoesNotContain(res.Issues, i => i.Code is "CBDT-CITY" or "CBDT-PIN" or "CBDT-STATE" or "CBDT-MOBILE" or "CBDT-EMAIL");
+
+        // Whatever is filled with a placeholder must be named, so an invented address is never filed unnoticed.
+        var bare = SampleClient("Individual", gstin: null);
+        bare.Phone = null;
+        bare.Email = null;
+        var blank = Itr1JsonBuilder.Build(entity, bare, new ExportItrJsonRequest(City: "", PinCode: ""));
+        foreach (var code in new[] { "CBDT-CITY", "CBDT-PIN", "CBDT-STATE", "CBDT-MOBILE", "CBDT-EMAIL", "CBDT-DOB" })
+            Assert.Contains(blank.Issues, i => i.Code == code && i.Severity == "warning");
         Assert.True(res.SchemaErrorCount == 0, string.Join("\n", res.Issues.Select(i => $"{i.Path}: [{i.Code}] {i.Message}")));
         Assert.True(res.ValidAgainstSchema);
 

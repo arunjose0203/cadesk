@@ -61,7 +61,7 @@ export function TaxLitigationDeskPage() {
   // Fee Calculator State
   const [feeForm, setFeeForm] = useState<CalculateFilingFeeRequest>({
     forum: 'Itat',
-    assessedTotalIncome: 5000000,
+    assessedTotalIncome: 0,
     isOtherMatter: false
   })
   const [feeResult, setFeeResult] = useState<FilingFeeResultDto | null>(null)
@@ -73,18 +73,18 @@ export function TaxLitigationDeskPage() {
     appealNumber: '',
     assessmentYear: '2024-25',
     financialYear: '2023-24',
-    assessingOfficerWardOrCircle: 'Circle 1(1)(1), New Delhi',
-    impugnedOrderSection: 'Sec 143(3) r.w.s. 144B',
+    assessingOfficerWardOrCircle: '',
+    impugnedOrderSection: '',
     impugnedOrderNumber: '',
     impugnedOrderDate: new Date().toISOString().split('T')[0],
     dateOfServiceOfOrder: new Date().toISOString().split('T')[0],
-    assessedTotalIncome: 7500000,
-    returnedTotalIncome: 2500000,
-    totalDisputedAdditions: 5000000,
-    disputedTaxDemand: 1650000,
+    assessedTotalIncome: 0,
+    returnedTotalIncome: 0,
+    totalDisputedAdditions: 0,
+    disputedTaxDemand: 0,
     condonationReason: '',
-    statementOfFacts: '1. The Appellant is an incorporated Indian entity filing regular returns of income.\n2. In the course of assessment under Section 143(3) r.w.s. 144B, the learned AO made additions without affording reasonable opportunity.',
-    reliefSought: 'It is humbly prayed that the impugned addition made by the AO and confirmed by the CIT(A) be deleted in full with all consequential relief.'
+    statementOfFacts: '',
+    reliefSought: ''
   })
 
   // Ground Form State
@@ -92,10 +92,10 @@ export function TaxLitigationDeskPage() {
     taxAppealId: '',
     groundNumber: 1,
     groundType: 'MeritsAddition',
-    title: 'Disallowance of Business Expenditure u/s 37(1)',
-    groundText: 'The learned AO erred in law and on facts in disallowing genuine business expenditure incurred wholly and exclusively for the purpose of business.',
-    statutorySection: 'Sec 37(1)',
-    disputedAdditionAmount: 2500000,
+    title: '',
+    groundText: '',
+    statutorySection: '',
+    disputedAdditionAmount: 0,
     isWithoutPrejudice: false,
     isAlternativeGround: false,
     orderIndex: 1
@@ -106,10 +106,10 @@ export function TaxLitigationDeskPage() {
     taxAppealId: '',
     itemNumber: 1,
     documentDate: new Date().toISOString().split('T')[0],
-    descriptionOfDocument: 'Written submissions filed before AO in response to show cause notice',
-    relevance: 'Proves that comprehensive vouchers and ledger accounts were submitted during assessment',
+    descriptionOfDocument: '',
+    relevance: '',
     evidenceType: 'PartLowerAuthoritiesRecord',
-    pageCount: 15,
+    pageCount: 0,
     isCertified: true,
     orderIndex: 1
   })
@@ -117,14 +117,14 @@ export function TaxLitigationDeskPage() {
   // Citation Form State
   const [citationForm, setCitationForm] = useState<AddJudicialCitationRequest>({
     taxAppealId: '',
-    caseTitle: 'CIT v. Excel Industries Ltd',
-    citation: '[2013] 358 ITR 295 (SC)',
-    courtOrTribunal: 'Supreme Court of India',
-    judgmentYear: 2013,
-    statutorySection: 'Sec 28(i) / Sec 4',
-    keyRatioProposition: 'Real income theory: Income does not accrue until a legal right to receive the income arises. Book entries alone do not constitute taxable real income.',
-    paragraphReference: 'Paras 28-32',
-    relevanceToGround: 'Applies to Ground 1 regarding hypothetical / premature revenue recognition additions.'
+    caseTitle: '',
+    citation: '',
+    courtOrTribunal: '',
+    judgmentYear: new Date().getFullYear(),
+    statutorySection: '',
+    keyRatioProposition: '',
+    paragraphReference: '',
+    relevanceToGround: ''
   })
 
   // Certify Form State

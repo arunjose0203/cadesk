@@ -7,6 +7,7 @@ import {
   type TaxComputationDto,
   type TrustTaxResultDto,
 } from '../api'
+import { ReturnDetailFields } from './ReturnDetailFields'
 import { JsonExportPanel } from '../components/JsonExportPanel'
 import { PdfActions } from '../pdf/PdfActions'
 import { buildTaxComputationPreviewPdfBlocks } from './taxComputationPdf'
@@ -48,45 +49,45 @@ function defaultTrustRequest(): CalculateTrustTaxRequest {
     returnFurnishedSection: '139-4A',
     sectionExemptionClaimed: '11',
     statusOrCompanyType: '5',
-    registration12AbNo: 'AAABT1234AE20214',
-    registration12AbDate: '2021-06-15',
-    incorporationDate: '2018-04-01',
+    registration12AbNo: '',
+    registration12AbDate: '',
+    incorporationDate: '',
     notes: '',
-    corpusDonations80G: 500_000,
+    corpusDonations80G: 0,
     corpusDonationsOther: 0,
-    grantsReceivedGovt: 1_200_000,
-    grantsReceivedCorporate: 400_000,
-    otherSpecificAndGeneralDonations: 2_000_000,
+    grantsReceivedGovt: 0,
+    grantsReceivedCorporate: 0,
+    otherSpecificAndGeneralDonations: 0,
     foreignContributions: 0,
-    anonymousDonationsReceived: 350_000,
-    receiptsFromMainObjects: 650_000,
+    anonymousDonationsReceived: 0,
+    receiptsFromMainObjects: 0,
     receiptsIncidental: 0,
     rentIncome: 0,
     dividendIncome: 0,
-    interestIncome: 140_000,
-    revenueApplicationCharitable: 3_400_000,
-    capitalApplicationCharitable: 450_000,
+    interestIncome: 0,
+    revenueApplicationCharitable: 0,
+    capitalApplicationCharitable: 0,
     activityCategory: 'Educational',
     disallowedApplication40aOr40A3: 0,
     form10AccumulationUs11_2: 0,
     form10Furnished: false,
     specifiedViolationIncome115BBI: 0,
-    corpusFundClosing: 2_500_000,
-    accumulatedFundClosing: 1_500_000,
+    corpusFundClosing: 0,
+    accumulatedFundClosing: 0,
     securedLoans: 0,
     unsecuredLoans: 0,
-    fixedAssetsGrossBlock: 1_800_000,
+    fixedAssetsGrossBlock: 0,
     fixedAssetsDepreciation: 0,
-    fixedAssetsNetBlock: 1_800_000,
-    investmentsSec11_5: 1_500_000,
+    fixedAssetsNetBlock: 0,
+    investmentsSec11_5: 0,
     sundryDebtors: 0,
-    cashAndBankBalances: 700_000,
+    cashAndBankBalances: 0,
     loansAndAdvances: 0,
     sundryCreditors: 0,
     provisions: 0,
-    tdsCredit: 15_000,
+    tdsCredit: 0,
     tcsCredit: 0,
-    advanceTaxPaid: 25_000,
+    advanceTaxPaid: 0,
     selfAssessmentTaxPaid: 0,
     interest234A: 0,
     interest234B: 0,
@@ -110,10 +111,11 @@ export function TrustTaxTab({ clients, onSaved, onError, onSuccess }: Props) {
   const [savedComp, setSavedComp] = useState<TaxComputationDto | null>(null)
   const [jsonResult, setJsonResult] = useState<IncomeTaxJsonExportResult | null>(null)
   const [generatingJson, setGeneratingJson] = useState(false)
-  const [verifName, setVerifName] = useState('Managing Trustee')
+  const [verifName, setVerifName] = useState('')
   const [verifPan, setVerifPan] = useState('')
-  const [city, setCity] = useState('Kochi')
-  const [pinCode, setPinCode] = useState('682031')
+  const [city, setCity] = useState('')
+  const [pinCode, setPinCode] = useState('')
+  const [stateCode, setStateCode] = useState('')
 
   const selectedClient = useMemo(
     () => clients.find(c => c.id === req.clientId) ?? null,
@@ -164,11 +166,12 @@ export function TrustTaxTab({ clients, onSaved, onError, onSuccess }: Props) {
       setGeneratingJson(true)
       onError(null)
       const res = await taxApi.exportItr7(savedComp.id, {
-        verificationName: verifName || 'Managing Trustee',
+        verificationName: verifName || undefined,
         verificationPan: verifPan || undefined,
         capacity: req.statusOrCompanyType === '6' ? 'MD' : 'DR',
-        city: city || 'Kochi',
-        pinCode: pinCode || '682031',
+        city,
+        pinCode,
+        stateCode: stateCode || undefined,
       })
       setJsonResult(res)
     } catch (err: unknown) {
@@ -195,7 +198,19 @@ export function TrustTaxTab({ clients, onSaved, onError, onSuccess }: Props) {
             <label style={labelStyle}>Trust / Institution Client</label>
             <select
               value={req.clientId}
-              onChange={e => setReq({ ...req, clientId: e.target.value })}
+              onChange={e => {
+                const clientId = e.target.value
+                // Nothing entered or saved for the previous trust may carry over into this one's return.
+                setReq(prev => ({ ...prev, clientId, registration12AbNo: '', registration12AbDate: '', incorporationDate: '' }))
+                setVerifName('')
+                setVerifPan('')
+                setCity('')
+                setPinCode('')
+                setStateCode('')
+                setPreview(null)
+                setSavedComp(null)
+                setJsonResult(null)
+              }}
               style={inputStyle}
             >
               <option value="">-- Select Trust / Sec 8 / Institution --</option>
@@ -220,6 +235,14 @@ export function TrustTaxTab({ clients, onSaved, onError, onSuccess }: Props) {
           <div>
             <label style={labelStyle}>12AB Registration No.</label>
             <input value={req.registration12AbNo || ''} onChange={e => setReq({ ...req, registration12AbNo: e.target.value })} style={inputStyle} />
+          </div>
+          <div>
+            <label style={labelStyle} htmlFor="trust-12ab-date">12AB Approval Date</label>
+            <input id="trust-12ab-date" type="date" value={req.registration12AbDate || ''} onChange={e => setReq(prev => ({ ...prev, registration12AbDate: e.target.value }))} style={inputStyle} />
+          </div>
+          <div>
+            <label style={labelStyle} htmlFor="trust-formed-date">Date of Formation</label>
+            <input id="trust-formed-date" type="date" value={req.incorporationDate || ''} onChange={e => setReq(prev => ({ ...prev, incorporationDate: e.target.value }))} style={inputStyle} />
           </div>
         </div>
 
@@ -381,6 +404,7 @@ export function TrustTaxTab({ clients, onSaved, onError, onSuccess }: Props) {
                 <input value={verifPan} onChange={e => setVerifPan(e.target.value.toUpperCase())} maxLength={10} placeholder="Signer PAN" style={inputStyle} />
                 <input value={city} onChange={e => setCity(e.target.value)} placeholder="City" style={inputStyle} />
                 <input value={pinCode} onChange={e => setPinCode(e.target.value)} maxLength={6} placeholder="PIN" style={inputStyle} />
+                <ReturnDetailFields value={{ stateCode }} onChange={patch => setStateCode(patch.stateCode ?? '')} />
               </div>
             </JsonExportPanel>
           </div>

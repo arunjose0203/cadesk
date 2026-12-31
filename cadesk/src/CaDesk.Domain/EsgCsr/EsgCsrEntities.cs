@@ -1,9 +1,11 @@
+using System.Text.Json.Serialization;
 using System.Text;
 using CaDesk.Domain.Clients;
 using CaDesk.Domain.Common;
 
 namespace CaDesk.Domain.EsgCsr;
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum ScheduleViiCategory
 {
     EradicatingHungerPovertyAndMalnutrition = 1,
@@ -20,12 +22,14 @@ public enum ScheduleViiCategory
     DisasterManagementAndRelief = 12
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum CsrProjectNature
 {
     OngoingProject = 1,          // Multi-year up to 3 years u/s 135(6)
     OtherThanOngoingProject = 2  // Single-year allocation u/s 135(5)
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum CsrComplianceStatus
 {
     Draft = 1,

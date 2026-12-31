@@ -1,15 +1,18 @@
+using System.Text.Json.Serialization;
 using System.Text;
 using CaDesk.Domain.Clients;
 using CaDesk.Domain.Common;
 
 namespace CaDesk.Domain.ForeignRemittance;
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum FirmsFilingType
 {
     FcGpr,
     FcTrs
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum CapitalInstrumentType
 {
     EquityShares,
@@ -18,12 +21,14 @@ public enum CapitalInstrumentType
     ShareWarrants
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum FdiEntryRoute
 {
     AutomaticRoute,
     GovernmentApprovalRoute
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum TransferDirectionType
 {
     ResidentToNonResident,
@@ -31,6 +36,7 @@ public enum TransferDirectionType
     NonResidentToNonResident
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum TransferModeType
 {
     Sale,
@@ -39,6 +45,7 @@ public enum TransferModeType
     Merger
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum FirmsFilingStatus
 {
     Draft,
@@ -48,12 +55,14 @@ public enum FirmsFilingStatus
     ApprovedByRbi
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum FlaAuditStatus
 {
     Audited,
     UnauditedProvisional
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum FlaReturnStatus
 {
     Draft,

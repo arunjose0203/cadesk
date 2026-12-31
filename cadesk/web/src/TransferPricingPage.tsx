@@ -49,7 +49,7 @@ export const TransferPricingPage: React.FC = () => {
   const [showCompModal, setShowCompModal] = useState<boolean>(false)
 
   // Benchmark Calculator State
-  const [calcInputMargins, setCalcInputMargins] = useState<string>('12.5, 14.0, 15.2, 16.8, 18.0, 20.5, 22.1')
+  const [calcInputMargins, setCalcInputMargins] = useState<string>('')
   const [calcToleranceBand, setCalcToleranceBand] = useState<number>(3.0)
   const [calcResult, setCalcResult] = useState<BenchmarkCalculationResult | null>(null)
 
@@ -63,7 +63,7 @@ export const TransferPricingPage: React.FC = () => {
     auditPeriodStart: `${new Date().getFullYear() - 1}-04-01`,
     auditPeriodEnd: `${new Date().getFullYear()}-03-31`,
     rule10DDocumentationMaintained: true,
-    rule10DDocumentationPath: '/docs/tp/LocalFile_TP_Study.pdf',
+    rule10DDocumentationPath: '',
     accountantName: '',
     accountantFirmName: '',
     membershipNumber: '',
@@ -85,8 +85,8 @@ export const TransferPricingPage: React.FC = () => {
     taxIdentificationNumber: '',
     registeredAddress: '',
     relationshipSection: 'Sec 92A(2)(a) - Holding >= 26% Voting Power',
-    ownershipPercentage: 100,
-    briefActivityDescription: 'Marketing and overseas distribution of parent products',
+    ownershipPercentage: 0,
+    briefActivityDescription: '',
   })
   const [editingAeId, setEditingAeId] = useState<string | null>(null)
 
@@ -95,17 +95,17 @@ export const TransferPricingPage: React.FC = () => {
     associatedEnterpriseId: undefined,
     transactionCategory: 'InternationalTransaction',
     clauseNumber: 13,
-    descriptionOfTransaction: 'Provision of Software Development & Engineering Services',
+    descriptionOfTransaction: '',
     currencyCode: 'USD',
-    foreignCurrencyAmount: 1000000,
-    exchangeRate: 83.50,
+    foreignCurrencyAmount: 0,
+    exchangeRate: 0,
     mostAppropriateMethod: 'TNMM',
     profitLevelIndicator: 'OP_TC',
-    testedPartyCostBase: 70000000,
-    testedPartyMargin: 15.0,
+    testedPartyCostBase: 0,
+    testedPartyMargin: 0,
     toleranceBandPercentage: 3.0,
-    methodSelectionRationale: 'TNMM selected as most appropriate method given captive services profile.',
-    documentationReference: 'Rule 10D Study Report Chapter 5',
+    methodSelectionRationale: '',
+    documentationReference: '',
   })
   const [editingTxId, setEditingTxId] = useState<string | null>(null)
 
@@ -115,9 +115,9 @@ export const TransferPricingPage: React.FC = () => {
     comparableCompanyName: '',
     cinOrIdentifier: '',
     financialYear: `${new Date().getFullYear() - 1}-${new Date().getFullYear().toString().slice(-2)}`,
-    operatingRevenue: 100000000,
-    operatingCost: 85000000,
-    operatingProfit: 15000000,
+    operatingRevenue: 0,
+    operatingCost: 0,
+    operatingProfit: 0,
     weight: 1.0,
     isAccepted: true,
     rejectionReason: '',
@@ -807,8 +807,8 @@ export const TransferPricingPage: React.FC = () => {
                       taxIdentificationNumber: '',
                       registeredAddress: '',
                       relationshipSection: 'Sec 92A(2)(a) - Holding >= 26% Voting Power',
-                      ownershipPercentage: 100,
-                      briefActivityDescription: 'Marketing and overseas distribution of parent products',
+                      ownershipPercentage: 0,
+                      briefActivityDescription: '',
                     })
                     setShowAeModal(true)
                   }}
@@ -909,9 +909,9 @@ export const TransferPricingPage: React.FC = () => {
                       comparableCompanyName: '',
                       cinOrIdentifier: '',
                       financialYear: currentStudy.financialYear,
-                      operatingRevenue: 100000000,
-                      operatingCost: 85000000,
-                      operatingProfit: 15000000,
+                      operatingRevenue: 0,
+                      operatingCost: 0,
+                      operatingProfit: 0,
                       weight: 1.0,
                       isAccepted: true,
                       rejectionReason: '',
@@ -1563,9 +1563,10 @@ export const TransferPricingPage: React.FC = () => {
                   <label className="font-semibold text-gray-700">Exchange Rate (₹)</label>
                   <input
                     type="number"
-                    step="0.01"
+                    step="any"
+                    min="0.0001"
                     value={txForm.exchangeRate}
-                    onChange={(e) => setTxForm(prev => ({ ...prev, exchangeRate: parseFloat(e.target.value) || 1.0 }))}
+                    onChange={(e) => setTxForm(prev => ({ ...prev, exchangeRate: parseFloat(e.target.value) || 0 }))}
                     required
                     className="mt-1 w-full px-3 py-2 border rounded-lg text-sm font-mono"
                   />

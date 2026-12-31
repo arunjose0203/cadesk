@@ -33,10 +33,10 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ can }) => {
   const [showTargetModal, setShowTargetModal] = useState<boolean>(false)
   const [targetForm, setTargetForm] = useState<SetPracticeTargetRequest>({
     financialYear: '2026-27',
-    targetAnnualRevenue: 5000000,
-    targetBillableHours: 2400,
-    targetRecoveryPercentage: 85,
-    targetComplianceSlaPct: 95
+    targetAnnualRevenue: 0,
+    targetBillableHours: 0,
+    targetRecoveryPercentage: 0,
+    targetComplianceSlaPct: 0
   })
 
   const loadAllReports = useCallback(async () => {

@@ -1,9 +1,11 @@
+using System.Text.Json.Serialization;
 using System.Text;
 using CaDesk.Domain.Clients;
 using CaDesk.Domain.Common;
 
 namespace CaDesk.Domain.TaxLitigation;
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum AppealForum
 {
     CitAppeals = 1,       // First Appellate Authority - Form 35 (Sec 246A / 249)
@@ -12,6 +14,7 @@ public enum AppealForum
     SupremeCourt = 4      // Supreme Court - Special Leave Petition (Art 136) / Civil Appeal
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum AppealStatus
 {
     Drafting = 1,
@@ -25,6 +28,7 @@ public enum AppealStatus
     DisposedDismissed = 9
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum GroundType
 {
     General = 1,
@@ -35,6 +39,7 @@ public enum GroundType
     WithoutPrejudice = 6
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum PaperBookEvidenceType
 {
     PartLowerAuthoritiesRecord = 1, // Already on record before AO or CIT(A)

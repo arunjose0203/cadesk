@@ -60,7 +60,7 @@ export function AntiProfiteeringPage() {
   // Form states
   const [assessmentForm, setAssessmentForm] = useState<SaveAssessmentRequest>({
     clientId: '',
-    assessmentReference: 'APA-2024-001',
+    assessmentReference: '',
     title: 'Section 171 Anti-Profiteering Audit Review',
     financialYear: '2024-25',
     auditPeriodFrom: '2024-07-01',
@@ -76,11 +76,11 @@ export function AntiProfiteeringPage() {
     hsnOrSacCode: '',
     productName: '',
     unitOfMeasurement: 'PCS',
-    preCutBasePrice: 100,
-    oldGstRate: 18,
-    newGstRate: 12,
-    postCutActualBasePrice: 100,
-    quantitySoldPostCut: 1000,
+    preCutBasePrice: 0,
+    oldGstRate: 0,
+    newGstRate: 0,
+    postCutActualBasePrice: 0,
+    quantitySoldPostCut: 0,
     hasRawMaterialCostJustification: false,
     justificationRemarks: ''
   })
@@ -104,8 +104,8 @@ export function AntiProfiteeringPage() {
     effectiveDate: new Date().toISOString().substring(0, 10),
     hsnOrSacCode: '',
     description: '',
-    previousRatePercentage: 18,
-    revisedRatePercentage: 12,
+    previousRatePercentage: 0,
+    revisedRatePercentage: 0,
     isActive: true,
     notes: ''
   })
@@ -247,17 +247,19 @@ export function AntiProfiteeringPage() {
         justificationRemarks: sku.justificationRemarks
       })
     } else {
+      // The rate cut being audited is known from the linked GST notification, so carry its HSN and rates over.
+      const notice = notifications.find(n => n.id === currentAssessment?.gstNotificationId)
       setEditingSku(null)
       setSkuForm({
         productCode: `SKU-${(skus.length + 1).toString().padStart(3, '0')}`,
-        hsnOrSacCode: currentAssessment?.gstNotificationId ? (notifications.find(n => n.id === currentAssessment.gstNotificationId)?.hsnOrSacCode || '8418') : '8418',
+        hsnOrSacCode: notice?.hsnOrSacCode ?? '',
         productName: '',
         unitOfMeasurement: 'PCS',
-        preCutBasePrice: 1000,
-        oldGstRate: 18,
-        newGstRate: 12,
-        postCutActualBasePrice: 1000,
-        quantitySoldPostCut: 100,
+        preCutBasePrice: 0,
+        oldGstRate: notice?.previousRatePercentage ?? 0,
+        newGstRate: notice?.revisedRatePercentage ?? 0,
+        postCutActualBasePrice: 0,
+        quantitySoldPostCut: 0,
         hasRawMaterialCostJustification: false,
         justificationRemarks: ''
       })
@@ -941,8 +943,8 @@ export function AntiProfiteeringPage() {
                   effectiveDate: new Date().toISOString().substring(0, 10),
                   hsnOrSacCode: '',
                   description: '',
-                  previousRatePercentage: 18,
-                  revisedRatePercentage: 12,
+                  previousRatePercentage: 0,
+                  revisedRatePercentage: 0,
                   isActive: true,
                   notes: ''
                 })

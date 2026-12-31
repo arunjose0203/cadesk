@@ -1,14 +1,17 @@
+using System.Text.Json.Serialization;
 using CaDesk.Domain.Clients;
 using CaDesk.Domain.Common;
 
 namespace CaDesk.Domain.AdvanceTax;
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum AdvanceTaxRegime
 {
     NewRegime = 1,
     OldRegime = 2
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum AdvanceTaxPlanStatus
 {
     Draft = 1,

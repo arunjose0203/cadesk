@@ -1,9 +1,11 @@
+using System.Text.Json.Serialization;
 using System.Text;
 using CaDesk.Domain.Clients;
 using CaDesk.Domain.Common;
 
 namespace CaDesk.Domain.Ibc;
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum CirpStage
 {
     AdmissionAndMoratorium = 1,
@@ -17,6 +19,7 @@ public enum CirpStage
     Section12AWithdrawn = 9
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum CreditorCategory
 {
     SecuredFinancialCreditor = 1,
@@ -26,6 +29,7 @@ public enum CreditorCategory
     OperationalCreditorVendors = 5
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum PufeType
 {
     PreferentialSec43 = 1,
@@ -34,6 +38,7 @@ public enum PufeType
     FraudulentTradingSec66 = 4
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum AssetValuationClass
 {
     LandAndBuilding = 1,
@@ -41,6 +46,7 @@ public enum AssetValuationClass
     SecuritiesAndFinancialAssets = 3
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum VotingResolutionStatus
 {
     Pending = 1,

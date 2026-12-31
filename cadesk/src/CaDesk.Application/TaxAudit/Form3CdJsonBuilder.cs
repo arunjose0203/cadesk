@@ -56,6 +56,8 @@ public static class Form3CdJsonBuilder
         var auditorCity = CbdtJsonExportHelper.Trunc(opts?.AuditorCity, 50, assesseeCity);
         var auditorState = CbdtJsonExportHelper.ResolveStateCode(opts?.AuditorStateCode, client);
         var auditorPin = CbdtJsonExportHelper.ResolvePinString(opts?.AuditorPinCode, assesseePin);
+        CbdtJsonExportHelper.WarnMissingPlace(issues, "$.PartA.AddressDetail", "The assessee's", opts?.AssesseeCity, opts?.AssesseePinCode);
+        CbdtJsonExportHelper.WarnMissingPlace(issues, "$.Verification", "The auditor's", opts?.AuditorCity, opts?.AuditorPinCode);
         var auditorAddr1 = CbdtJsonExportHelper.Trunc(opts?.AuditorAddress, 100, auditorCity);
         var gstin = !string.IsNullOrWhiteSpace(assessment.Gstin)
             ? assessment.Gstin.Trim().ToUpperInvariant()

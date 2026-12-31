@@ -3,7 +3,6 @@ import { toError,
   advanceTaxApi,
   api,
   type AdvanceTaxPlanDto,
-  type AdvanceTaxRegime,
   type AdvanceTaxInstallmentDto,
   type TaxInterestComputationDto,
   type AdvanceTaxSummaryDto,
@@ -60,19 +59,19 @@ export const AdvanceTaxPage: React.FC<AdvanceTaxPageProps> = ({ can }) => {
     regime: 'NewRegime',
     isPresumptive: false,
     isSeniorCitizen: false,
-    estimatedGrossIncome: 1200000,
-    estimatedDeductions: 75000,
-    estimatedTaxBeforeCredits: 140000,
-    estimatedTdsTcs: 40000,
+    estimatedGrossIncome: 0,
+    estimatedDeductions: 0,
+    estimatedTaxBeforeCredits: 0,
+    estimatedTdsTcs: 0,
     otherReliefs: 0,
     notes: 'Advance Tax Assessment FY 2024-25'
   })
 
   // Payment Form State
   const [payForm, setPayForm] = useState<RecordInstallmentPaymentRequest>({
-    amountPaid: 15000,
-    challanBsrCode: '0210045',
-    challanNumber: 'CH-2024-001',
+    amountPaid: 0,
+    challanBsrCode: '',
+    challanNumber: '',
     challanDate: new Date().toISOString().split('T')[0]
   })
 
@@ -171,10 +170,10 @@ export const AdvanceTaxPage: React.FC<AdvanceTaxPageProps> = ({ can }) => {
       regime: 'NewRegime',
       isPresumptive: false,
       isSeniorCitizen: false,
-      estimatedGrossIncome: 1200000,
-      estimatedDeductions: 75000,
-      estimatedTaxBeforeCredits: 140000,
-      estimatedTdsTcs: 40000,
+      estimatedGrossIncome: 0,
+      estimatedDeductions: 0,
+      estimatedTaxBeforeCredits: 0,
+      estimatedTdsTcs: 0,
       otherReliefs: 0,
       notes: `Advance Tax Assessment for FY ${selectedFy}`
     })
@@ -206,8 +205,7 @@ export const AdvanceTaxPage: React.FC<AdvanceTaxPageProps> = ({ can }) => {
     setSuccess(null)
     try {
       const payload: SaveAdvanceTaxPlanRequest = {
-        ...planForm,
-        regime: (planForm.regime === 'OldRegime' || (planForm.regime as unknown) === 2 ? 2 : 1) as AdvanceTaxRegime
+        ...planForm
       }
       if (editingPlanId) {
         await advanceTaxApi.updatePlan(editingPlanId, payload)

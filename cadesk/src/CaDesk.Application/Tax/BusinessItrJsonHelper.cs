@@ -44,14 +44,30 @@ internal static partial class BusinessItrJsonHelper
         string? city,
         string? stateCode,
         string? pinCode,
-        Client client) => new()
+        Client client,
+        ExportItrJsonRequest? req,
+        List<IncomeTaxJsonExportIssue> issues,
+        string whose)
     {
-        ["AddrDetail"] = Trunc(address, 200, "Registered Office"),
-        ["CityOrTownOrDistrict"] = Trunc(city, 50, "Kochi"),
-        ["StateCode"] = ResolveStateCode(stateCode, client),
-        ["CountryCode"] = "91",
-        ["PinCode"] = ResolvePinInt(pinCode),
-    };
+        // An address that was not entered falls back to the taxpayer's own city and PIN, and says so.
+        if (string.IsNullOrWhiteSpace(address) || string.IsNullOrWhiteSpace(city) || string.IsNullOrWhiteSpace(pinCode))
+            issues.Add(new("warning", "AddressDetailWithZipCode", "CBDT-ADDRESS",
+                $"{whose} full address (address, city and PIN code) was not entered. The taxpayer's city and PIN are used for the missing parts; check them before upload."));
+        return new JsonObject
+        {
+            ["AddrDetail"] = Trunc(address, 200, "Registered Office"),
+            ["CityOrTownOrDistrict"] = Trunc(string.IsNullOrWhiteSpace(city) ? req?.City : city, 50, "Kochi"),
+            ["StateCode"] = ResolveStateCode(string.IsNullOrWhiteSpace(stateCode) ? req?.StateCode : stateCode, client),
+            ["CountryCode"] = "91",
+            ["PinCode"] = ResolvePinInt(string.IsNullOrWhiteSpace(pinCode) ? req?.PinCode : pinCode),
+        };
+    }
+
+    public static void WarnMissingDate(List<IncomeTaxJsonExportIssue> issues, string path, string what, string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            issues.Add(new("warning", path, "CBDT-DATE", $"The {what} is missing. A placeholder date is used; enter the real one before upload."));
+    }
 
     public static JsonObject BuildNatOfBus(string? code, string name) => new()
     {

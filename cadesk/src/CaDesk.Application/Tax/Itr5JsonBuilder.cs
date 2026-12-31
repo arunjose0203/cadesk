@@ -33,6 +33,8 @@ public static class Itr5JsonBuilder
             _ => "1" // Firm / LLP
         };
 
+        WarnMissingContactDetails(issues, "ITR.ITR5.PartA_GEN1.OrgFirmInfo.Address", client, req);
+        WarnMissingDate(issues, "ITR.ITR5.PartA_GEN1.OrgFirmInfo.DateOFFormOrIncorp", "date of formation", req?.DateOfIncorporation ?? input.IncorporationDate);
         var addr = BuildBusinessAddress(client, req);
         string incorpDate = string.IsNullOrWhiteSpace(req?.DateOfIncorporation)
             ? (string.IsNullOrWhiteSpace(input.IncorporationDate) ? "2020-04-01" : input.IncorporationDate)
@@ -87,7 +89,7 @@ public static class Itr5JsonBuilder
                 var pObj = new JsonObject
                 {
                     ["PartnerOrMemberName"] = Trunc(p.Name, 125, "Partner"),
-                    ["AddressDetailWithZipCode"] = BuildAddressDetailWithZipCode(p.Address, p.City, p.StateCode, p.PinCode, client),
+                    ["AddressDetailWithZipCode"] = BuildAddressDetailWithZipCode(p.Address, p.City, p.StateCode, p.PinCode, client, req, issues, $"Partner '{p.Name}':"),
                     ["SharePercentage"] = Math.Round(p.SharePercent, 2),
                     ["Status"] = string.IsNullOrWhiteSpace(p.Status) ? "IND_WORKING" : p.Status,
                     ["RateOfInterest"] = Math.Round(p.InterestRatePercent, 2),

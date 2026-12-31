@@ -43,9 +43,11 @@ public static class EngagementEndpoints
             return Results.Ok(letter);
         }).RequirePermission(Perms.EngagementManage);
 
-        gEng.MapPost("/{id:guid}/accept", async (Guid id, AcceptEngagementLetterRequest req, IEngagementService svc, CancellationToken ct) =>
+        gEng.MapPost("/{id:guid}/accept", async (Guid id, AcceptEngagementLetterRequest req, IEngagementService svc, HttpContext http, CancellationToken ct) =>
         {
-            var letter = await svc.AcceptLetterAsync(id, req, ct);
+            var letter = await svc.AcceptLetterAsync(id, string.IsNullOrWhiteSpace(req.IpAddress)
+                ? req with { IpAddress = http.Connection.RemoteIpAddress?.ToString() }
+                : req, ct);
             return Results.Ok(letter);
         }).RequirePermission(Perms.EngagementManage);
 

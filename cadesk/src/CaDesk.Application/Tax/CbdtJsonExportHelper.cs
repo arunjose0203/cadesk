@@ -118,18 +118,53 @@ public static partial class CbdtJsonExportHelper
     public static long ResolvePinInt(string? explicitPin, int fallback = 682001) =>
         long.Parse(ResolvePinString(explicitPin, fallback.ToString()));
 
+    /// <summary>
+    /// The CBDT schemas make these fields mandatory, so a missing one is filled with a placeholder to keep the
+    /// file well-formed. Every placeholder is reported here, so it is never mistaken for the client's own detail.
+    /// </summary>
+    public static void WarnMissingContactDetails(
+        List<IncomeTaxJsonExportIssue> issues, string path, Client client, ExportItrJsonRequest? opts, bool needsDob = false)
+    {
+        WarnMissingPlace(issues, path, "The taxpayer's", opts?.City, opts?.PinCode);
+        if (string.IsNullOrWhiteSpace(opts?.StateCode) && !GstinPrefixToCbdtState.ContainsKey(GstinPrefix(client)))
+            issues.Add(new("warning", $"{path}.StateCode", "CBDT-STATE", "The taxpayer's state is missing. Placeholder 'Kerala' used; select the real one before upload."));
+        if (ResolveMobileLong(opts?.MobileNo, client.Phone) == PlaceholderMobile)
+            issues.Add(new("warning", $"{path}.MobileNo", "CBDT-MOBILE", $"The taxpayer's mobile number is missing. Placeholder '{PlaceholderMobile}' used; add the real one to the client record before upload."));
+        if (ResolveEmail(opts?.EmailAddress, client.Email) == PlaceholderEmail)
+            issues.Add(new("warning", $"{path}.EmailAddress", "CBDT-EMAIL", $"The taxpayer's email is missing. Placeholder '{PlaceholderEmail}' used; add the real one to the client record before upload."));
+        if (needsDob && string.IsNullOrWhiteSpace(opts?.Dob))
+            issues.Add(new("warning", $"{path}.DOB", "CBDT-DOB", "The taxpayer's date of birth is missing. A placeholder date is used; enter the real one before upload."));
+    }
+
+    public static void WarnMissingPlace(List<IncomeTaxJsonExportIssue> issues, string path, string whose, string? city, string? pin)
+    {
+        if (string.IsNullOrWhiteSpace(city))
+            issues.Add(new("warning", $"{path}.CityOrTownOrDistrict", "CBDT-CITY", $"{whose} city is missing. Placeholder 'Kochi' used; enter the real one before upload."));
+        if (!PinRegex().IsMatch(DigitsOnly(pin, 6)))
+            issues.Add(new("warning", $"{path}.PinCode", "CBDT-PIN", $"{whose} 6-digit PIN code is missing. Placeholder '682001' used; enter the real one before upload."));
+    }
+
+    private static string GstinPrefix(Client client)
+    {
+        var gstin = ExtractTaxId(client, "GSTIN");
+        return gstin.Length >= 2 ? gstin[..2] : "";
+    }
+
+    private const long PlaceholderMobile = 9847000001L;
+    private const string PlaceholderEmail = "accounts@client.in";
+
     public static long ResolveMobileLong(string? explicitMob, string? clientPhone)
     {
         var d = DigitsOnly(!string.IsNullOrWhiteSpace(explicitMob) ? explicitMob : clientPhone, 10);
         if (d.Length > 10) d = d[^10..];
         if (d.Length >= 5 && long.TryParse(d, out var val) && d[0] != '0') return val;
-        return 9847000001L;
+        return PlaceholderMobile;
     }
 
     public static string ResolveEmail(string? explicitEmail, string? clientEmail)
     {
         var em = (!string.IsNullOrWhiteSpace(explicitEmail) ? explicitEmail : clientEmail)?.Trim();
-        return !string.IsNullOrWhiteSpace(em) && em.Contains('@') && em.Contains('.') ? Trunc(em, 125) : "accounts@client.in";
+        return !string.IsNullOrWhiteSpace(em) && em.Contains('@') && em.Contains('.') ? Trunc(em, 125) : PlaceholderEmail;
     }
 
     public static string Trunc(string? value, int maxLen, string fallback = "NA")

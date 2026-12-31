@@ -10,6 +10,7 @@ import {
   type TaxComputationDto,
   taxApi,
 } from '../api'
+import { ReturnDetailFields } from './ReturnDetailFields'
 import { JsonExportPanel } from '../components/JsonExportPanel'
 import { PdfActions } from '../pdf/PdfActions'
 import { buildTaxComputationPreviewPdfBlocks } from './taxComputationPdf'
@@ -51,56 +52,56 @@ const defaultRequest = (clientId = ''): CalculateBusinessTaxRequest => ({
   subType: 'Private',
   corporateRegime: 'auto',
   isSmallTurnover25Percent: true,
-  incorporationDate: '2021-04-01',
+  incorporationDate: '',
   isTaxAuditApplicable: true,
   isIndAsApplicable: false,
   natureOfBusinessCode: '16013',
   notes: '',
-  partnerOrShareCapital: 1000000,
-  authorisedShareCapital: 5000000,
-  reservesAndSurplus: 2500000,
-  longTermBorrowings: 1200000,
-  shortTermBorrowings: 400000,
+  partnerOrShareCapital: 0,
+  authorisedShareCapital: 0,
+  reservesAndSurplus: 0,
+  longTermBorrowings: 0,
+  shortTermBorrowings: 0,
   deferredTaxLiability: 0,
-  tradePayables: 650000,
-  otherCurrentLiabilities: 250000,
-  fixedAssetsGrossBlock: 3600000,
-  fixedAssetsAccumulatedDep: 800000,
-  fixedAssetsNetBlock: 2800000,
+  tradePayables: 0,
+  otherCurrentLiabilities: 0,
+  fixedAssetsGrossBlock: 0,
+  fixedAssetsAccumulatedDep: 0,
+  fixedAssetsNetBlock: 0,
   capitalWip: 0,
   nonCurrentInvestments: 0,
   currentInvestments: 0,
-  inventories: 900000,
-  tradeReceivables: 1400000,
-  cashAndBankBalances: 900000,
+  inventories: 0,
+  tradeReceivables: 0,
+  cashAndBankBalances: 0,
   loansAndAdvances: 0,
   otherCurrentAssets: 0,
-  revenueFromOperations: 35000000,
-  otherIncome: 150000,
+  revenueFromOperations: 0,
+  otherIncome: 0,
   interestIncome: 0,
   dividendIncome: 0,
   rentIncome: 0,
-  purchasesAndDirectCost: 22000000,
+  purchasesAndDirectCost: 0,
   changesInInventories: 0,
-  employeeBenefitExpense: 4200000,
+  employeeBenefitExpense: 0,
   partnerRemunerationDebited: 0,
-  financeCost: 220000,
+  financeCost: 0,
   partnerInterestDebited: 0,
-  depreciationPerBooks: 550000,
-  auditFee: 75000,
-  otherExpenses: 1850000,
-  taxProvisionCurrent: 1200000,
+  depreciationPerBooks: 0,
+  auditFee: 0,
+  otherExpenses: 0,
+  taxProvisionCurrent: 0,
   taxProvisionDeferred: 0,
   balanceBroughtForwardPl: 0,
   disallowSec36: 0,
   disallowSec37: 0,
-  disallowSec40a: 45000,
+  disallowSec40a: 0,
   disallowSec40A3: 0,
   disallowSec43B: 0,
-  disallowSec43BhMsme: 85000,
+  disallowSec43BhMsme: 0,
   otherDisallowances: 0,
   allowableDeductionsUs32Etc: 0,
-  incomeTaxDepreciationSec32: 680000,
+  incomeTaxDepreciationSec32: 0,
   deductionSec10AA: 0,
   deductionSec35AD: 0,
   housePropertyIncome: 0,
@@ -119,8 +120,8 @@ const defaultRequest = (clientId = ''): CalculateBusinessTaxRequest => ({
   amtCreditBroughtForward: 0,
   matAdditionsOther: 0,
   matDeductionsOther: 0,
-  advanceTaxPaid: 850000,
-  tdsCredit: 180000,
+  advanceTaxPaid: 0,
+  tdsCredit: 0,
   tcsCredit: 0,
   selfAssessmentTaxPaid: 0,
   interest234A: 0,
@@ -128,8 +129,8 @@ const defaultRequest = (clientId = ''): CalculateBusinessTaxRequest => ({
   interest234C: 0,
   lateFee234F: 0,
   partners: [
-    { name: 'Managing Partner', pan: '', status: 'IND_WORKING', sharePercent: 50, capitalBalance: 1000000, interestRatePercent: 12, interestPaid: 120000, remunerationPaid: 600000 },
-    { name: 'Working Partner', pan: '', status: 'IND_WORKING', sharePercent: 50, capitalBalance: 1000000, interestRatePercent: 12, interestPaid: 120000, remunerationPaid: 600000 },
+    { name: 'Managing Partner', pan: '', status: 'IND_WORKING', sharePercent: 0, capitalBalance: 0, interestRatePercent: 12, interestPaid: 0, remunerationPaid: 0 },
+    { name: 'Working Partner', pan: '', status: 'IND_WORKING', sharePercent: 0, capitalBalance: 0, interestRatePercent: 12, interestPaid: 0, remunerationPaid: 0 },
   ],
   keyPersons: [
     { name: 'Managing Director', designation: 'MD', pan: '', din: '' },
@@ -138,6 +139,19 @@ const defaultRequest = (clientId = ''): CalculateBusinessTaxRequest => ({
   depreciationBlocks: [],
   advanceTaxChallans: [],
   tdsCreditEntries: [],
+})
+
+const emptyExportOpts = (): ExportItrJsonRequest => ({
+  verificationName: '',
+  verificationPan: '',
+  fatherName: 'NA',
+  capacity: 'MD',
+  city: '',
+  pinCode: '',
+  stateCode: '',
+  ifscCode: '',
+  bankAccountNo: '',
+  bankAccountType: 'CA',
 })
 
 export function BusinessTaxDeskTab({ clients, onSaved, onError, onSuccess }: Props) {
@@ -150,17 +164,7 @@ export function BusinessTaxDeskTab({ clients, onSaved, onError, onSuccess }: Pro
   const [savedComp, setSavedComp] = useState<TaxComputationDto | null>(null)
   const [showBsSection, setShowBsSection] = useState(false)
 
-  const [exportOpts, setExportOpts] = useState<ExportItrJsonRequest>({
-    verificationName: '',
-    verificationPan: '',
-    fatherName: 'NA',
-    capacity: 'MD',
-    city: 'Kochi',
-    pinCode: '682001',
-    ifscCode: '',
-    bankAccountNo: '',
-    bankAccountType: 'CA',
-  })
+  const [exportOpts, setExportOpts] = useState<ExportItrJsonRequest>(emptyExportOpts)
   const [exporting, setExporting] = useState(false)
   const [exportResult, setExportResult] = useState<IncomeTaxJsonExportResult | null>(null)
 
@@ -177,8 +181,8 @@ export function BusinessTaxDeskTab({ clients, onSaved, onError, onSuccess }: Pro
       entityType,
       subType: entityType === 'firm' ? 'Partnership' : 'Private',
       corporateRegime: entityType === 'firm' ? 'normal' : 'auto',
-      partnerRemunerationDebited: entityType === 'firm' ? (prev.partnerRemunerationDebited || 1200000) : 0,
-      partnerInterestDebited: entityType === 'firm' ? (prev.partnerInterestDebited || 240000) : 0,
+      partnerRemunerationDebited: entityType === 'firm' ? prev.partnerRemunerationDebited : 0,
+      partnerInterestDebited: entityType === 'firm' ? prev.partnerInterestDebited : 0,
     }))
     setExportOpts(prev => ({ ...prev, capacity: entityType === 'firm' ? 'MP' : 'MD' }))
   }
@@ -275,7 +279,7 @@ export function BusinessTaxDeskTab({ clients, onSaved, onError, onSuccess }: Pro
       ...prev,
       partners: [
         ...(prev.partners || []),
-        { name: `Partner ${(prev.partners?.length || 0) + 1}`, pan: '', status: 'IND_WORKING', sharePercent: 25, capitalBalance: 500000, interestRatePercent: 12, interestPaid: 60000, remunerationPaid: 300000 },
+        { name: `Partner ${(prev.partners?.length || 0) + 1}`, pan: '', status: 'IND_WORKING', sharePercent: 0, capitalBalance: 0, interestRatePercent: 12, interestPaid: 0, remunerationPaid: 0 },
       ],
     }))
   }
@@ -382,9 +386,15 @@ export function BusinessTaxDeskTab({ clients, onSaved, onError, onSuccess }: Pro
                 setForm(prev => ({
                   ...prev,
                   clientId: cid,
+                  incorporationDate: '',
                   entityType: cl ? nextEntity : prev.entityType,
                   subType: cl ? (et.includes('llp') ? 'LLP' : et.includes('public') ? 'Public' : nextEntity === 'firm' ? 'Partnership' : 'Private') : prev.subType,
                 }))
+                // Nothing entered or saved for the previous client may carry over into this client's return.
+                setExportOpts({ ...emptyExportOpts(), capacity: (cl ? nextEntity : form.entityType) === 'firm' ? 'MP' : 'MD' })
+                setPreview(null)
+                setSavedComp(null)
+                setExportResult(null)
               }}
               style={inputStyle}
             >
@@ -411,6 +421,11 @@ export function BusinessTaxDeskTab({ clients, onSaved, onError, onSuccess }: Pro
               <option value="2026-27">AY 2026-27 (FY 2025-26)</option>
               <option value="2025-26">AY 2025-26 (FY 2024-25)</option>
             </select>
+          </div>
+
+          <div>
+            <label style={labelStyle} htmlFor="biz-formation-date">{isFirm ? 'Date of Formation' : 'Date of Incorporation'}</label>
+            <input id="biz-formation-date" type="date" value={form.incorporationDate || ''} onChange={e => setForm(prev => ({ ...prev, incorporationDate: e.target.value }))} style={inputStyle} />
           </div>
 
           {!isFirm ? (
@@ -797,6 +812,7 @@ export function BusinessTaxDeskTab({ clients, onSaved, onError, onSuccess }: Pro
               <input type="text" maxLength={6} placeholder="PIN Code" value={exportOpts.pinCode || ''} onChange={e => setExportOpts(p => ({ ...p, pinCode: e.target.value }))} style={inputStyle} />
               <input type="text" maxLength={11} placeholder="Bank IFSC (opt)" value={exportOpts.ifscCode || ''} onChange={e => setExportOpts(p => ({ ...p, ifscCode: e.target.value.toUpperCase() }))} style={inputStyle} />
               <input type="text" placeholder="Bank A/c No (opt)" value={exportOpts.bankAccountNo || ''} onChange={e => setExportOpts(p => ({ ...p, bankAccountNo: e.target.value }))} style={inputStyle} />
+              <ReturnDetailFields value={exportOpts} onChange={patch => setExportOpts(p => ({ ...p, ...patch }))} />
             </div>
           </JsonExportPanel>
         )}

@@ -23,13 +23,23 @@ test('Income-tax Sprint 67: ITR-1, ITR-4 & Form 3CA-3CD official JSON export, sc
   await page.getByRole('button', { name: 'View / Export JSON' }).first().click()
   await expect(page.getByText('Official ITR-1 (Sahaj) JSON Export (AY 2026-27 V1.1)')).toBeVisible()
 
+  // nothing is made up for the client: the boxes start empty and the file lists what is missing
+  await expect(page.getByPlaceholder('City (e.g. Kochi)')).toHaveValue('')
+  await expect(page.getByPlaceholder('PIN Code (e.g. 682001)')).toHaveValue('')
+  await page.getByRole('button', { name: 'Generate & Validate Official JSON' }).click()
+  await expect(page.getByText(/6-digit PIN code is missing/)).toBeVisible()
+  await expect(page.getByText(/date of birth is missing/)).toBeVisible()
+
   await page.getByPlaceholder("Father's Name").fill('Raghavan Nair')
   await page.getByPlaceholder('City (e.g. Kochi)').fill('Kochi')
   await page.getByPlaceholder('PIN Code (e.g. 682001)').fill('682031')
+  await page.getByLabel('Date of birth').fill('1979-08-21')
 
   await page.getByRole('button', { name: 'Generate & Validate Official JSON' }).click()
   await expect(page.getByText('CBDT Schema Validated (0 errors)')).toBeVisible()
   await expect(page.locator('pre')).toContainText('"FormName": "ITR-1"')
+  await expect(page.locator('pre')).toContainText('"DOB": "1979-08-21"')
+  await expect(page.getByText(/PIN code is missing|date of birth is missing/)).toHaveCount(0)
 
   const itr1DownloadPromise = page.waitForEvent('download')
   await page.getByRole('button', { name: /Download .*_ITR1_202627\.json/ }).click()
@@ -58,6 +68,7 @@ test('Income-tax Sprint 67: ITR-1, ITR-4 & Form 3CA-3CD official JSON export, sc
 
   await page.getByPlaceholder("Father's Name").fill('Raghavan Nair')
   await page.getByPlaceholder('City (e.g. Kochi)').fill('Kochi')
+  await expect(page.getByPlaceholder('PIN Code')).toHaveValue('')
   await page.getByPlaceholder('PIN Code').fill('682031')
 
   await page.getByRole('button', { name: 'Generate & Validate Official JSON' }).click()
@@ -94,10 +105,15 @@ test('Income-tax Sprint 67: ITR-1, ITR-4 & Form 3CA-3CD official JSON export, sc
 
   await page.getByPlaceholder('FRN (e.g. 004321S)').fill('004321S')
   await page.getByPlaceholder('CA Firm Name').fill('Menon & Associates')
+  await page.getByPlaceholder('Auditor City / Place').fill('Kochi')
+  await page.getByPlaceholder('Auditor PIN Code').fill('682031')
+  await page.getByPlaceholder('Client City').fill('Aluva')
+  await page.getByPlaceholder('Client PIN Code').fill('683101')
   await page.getByRole('button', { name: 'Generate & Validate Official JSON' }).click()
 
   await expect(page.getByText('CBDT Schema Validated (0 errors)')).toBeVisible()
   await expect(page.locator('pre')).toContainText('"FORM3CA"')
+  await expect(page.locator('pre')).toContainText('683101')
 
   const form3CdDownloadPromise = page.waitForEvent('download')
   await page.getByRole('button', { name: /Download .*_FORM3CA_202627\.json/ }).click()

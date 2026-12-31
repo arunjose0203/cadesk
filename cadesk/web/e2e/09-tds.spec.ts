@@ -31,6 +31,7 @@ test('TDS Sprint 68: Form 16A CSV import, Deductor Profile, NSDL RPU 140 .txt ex
 
   const profileForm = page.locator('form')
   await profileForm.locator('input[required][maxlength="25"]').nth(0).fill('14 Marine Drive')
+  await profileForm.locator('select[required]').first().selectOption('16')
   await profileForm.locator('input[required][maxlength="6"]').nth(0).fill('682031')
   await profileForm.locator('input[required][type="email"]').nth(0).fill('accounts@malabar.test')
   await profileForm.locator('input[required][maxlength="10"]').nth(2).fill('9847011223') // Deductor phone

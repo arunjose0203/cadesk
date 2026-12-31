@@ -359,7 +359,7 @@ public class TdsService(IAppDbContext db, ITenantContext tenant)
             StreetRoad: null,
             AreaLocality: null,
             CityDistrict: null,
-            StateCode: "16",
+            StateCode: "",
             Pincode: "",
             CountryName: "INDIA",
             Email: client.Email ?? "",
@@ -375,7 +375,7 @@ public class TdsService(IAppDbContext db, ITenantContext tenant)
             RespStreetRoad: null,
             RespAreaLocality: null,
             RespCityDistrict: null,
-            RespStateCode: "16",
+            RespStateCode: "",
             RespPincode: "",
             RespCountryName: "INDIA",
             RespEmail: client.Email ?? "",
@@ -413,7 +413,7 @@ public class TdsService(IAppDbContext db, ITenantContext tenant)
         p.StreetRoad = TrimNull(req.StreetRoad);
         p.AreaLocality = TrimNull(req.AreaLocality);
         p.CityDistrict = TrimNull(req.CityDistrict);
-        p.StateCode = (req.StateCode ?? "16").Trim();
+        p.StateCode = (req.StateCode ?? "").Trim();
         p.Pincode = (req.Pincode ?? "").Trim();
         p.CountryName = string.IsNullOrWhiteSpace(req.CountryName) ? "INDIA" : req.CountryName.Trim().ToUpperInvariant();
         p.Email = (req.Email ?? "").Trim();
@@ -429,7 +429,7 @@ public class TdsService(IAppDbContext db, ITenantContext tenant)
         p.RespStreetRoad = TrimNull(req.RespStreetRoad);
         p.RespAreaLocality = TrimNull(req.RespAreaLocality);
         p.RespCityDistrict = TrimNull(req.RespCityDistrict);
-        p.RespStateCode = (req.RespStateCode ?? "16").Trim();
+        p.RespStateCode = (req.RespStateCode ?? "").Trim();
         p.RespPincode = (req.RespPincode ?? "").Trim();
         p.RespCountryName = string.IsNullOrWhiteSpace(req.RespCountryName) ? "INDIA" : req.RespCountryName.Trim().ToUpperInvariant();
         p.RespEmail = (req.RespEmail ?? "").Trim();

@@ -56,9 +56,9 @@ export const SecretarialAuditPage: React.FC = () => {
   // Applicability Calculator State
   const [appCalcReq, setAppCalcReq] = useState<ApplicabilityCheckRequest>({
     companyType: 'UnlistedPublic',
-    paidUpShareCapital: 600000000,
-    turnover: 1500000000,
-    outstandingBorrowings: 500000000,
+    paidUpShareCapital: 0,
+    turnover: 0,
+    outstandingBorrowings: 0,
   })
   const [appCalcResult, setAppCalcResult] = useState<ApplicabilityCheckResult | null>(null)
 
@@ -72,9 +72,9 @@ export const SecretarialAuditPage: React.FC = () => {
     auditPeriodEnd: `${new Date().getFullYear()}-03-31`,
     cin: '',
     companyType: 'UnlistedPublic',
-    paidUpShareCapital: 550000000,
-    turnover: 2600000000,
-    outstandingBorrowings: 1200000000,
+    paidUpShareCapital: 0,
+    turnover: 0,
+    outstandingBorrowings: 0,
     auditorName: '',
     auditorFirmName: '',
     membershipType: 'FCS',
@@ -123,9 +123,9 @@ export const SecretarialAuditPage: React.FC = () => {
     meetingDate: `${new Date().getFullYear() - 1}-06-20`,
     previousMeetingDate: '',
     noticeDispatchDate: `${new Date().getFullYear() - 1}-06-12`,
-    totalMembersCount: 6,
-    attendedMembersCount: 5,
-    independentDirectorsAttended: 2,
+    totalMembersCount: 0,
+    attendedMembersCount: 0,
+    independentDirectorsAttended: 0,
     secretarialStandardComplied: true,
     auditorRemarks: '',
   })
@@ -1003,9 +1003,9 @@ export const SecretarialAuditPage: React.FC = () => {
                       meetingDate: `${new Date().getFullYear() - 1}-06-20`,
                       previousMeetingDate: '',
                       noticeDispatchDate: `${new Date().getFullYear() - 1}-06-12`,
-                      totalMembersCount: 6,
-                      attendedMembersCount: 5,
-                      independentDirectorsAttended: 2,
+                      totalMembersCount: 0,
+                      attendedMembersCount: 0,
+                      independentDirectorsAttended: 0,
                       secretarialStandardComplied: true,
                       auditorRemarks: '',
                     })

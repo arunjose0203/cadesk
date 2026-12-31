@@ -11,6 +11,7 @@ import {
   type UaeCorporateTaxReturnDto,
   type EmaraTaxSubmissionExportDto,
   type UaeTaxpayerCategory,
+  type FreeZoneRegime,
   type SmallBusinessReliefStatus,
   type Client
 } from './api'
@@ -46,6 +47,11 @@ const FREE_ZONES = [
   'Fujairah Free Zone'
 ]
 
+function regimeOf(zone: string): FreeZoneRegime {
+  if (zone === 'Mainland') return 'Mainland'
+  return /^(DIFC|ADGM)\b/.test(zone) ? 'FinancialFreeZone' : 'CommercialDesignatedFreeZone'
+}
+
 export function UaeCorporateTaxDesk() {
   const [activeTab, setActiveTab] = useState<'profiles' | 'calculator' | 'returns'>('profiles')
   const [profiles, setProfiles] = useState<UaeTaxProfileDto[]>([])
@@ -61,7 +67,7 @@ export function UaeCorporateTaxDesk() {
   const [showProfileModal, setShowProfileModal] = useState(false)
   const [profileForm, setProfileForm] = useState<CreateOrUpdateTaxProfileRequest>({
     clientId: '',
-    corporateTaxTrn: '100',
+    corporateTaxTrn: '',
     emirate: 'Dubai',
     freeZoneName: 'Mainland',
     category: 'ResidentJuridicalPerson',
@@ -75,10 +81,10 @@ export function UaeCorporateTaxDesk() {
   // Return Studio / Calculator State
   const [calcForm, setCalcForm] = useState<CalculateUaeTaxRequest>({
     category: 'ResidentJuridicalPerson',
-    grossRevenue: 5000000,
-    costOfSales: 2200000,
-    operatingExpenses: 1100000,
-    netAccountingProfitLoss: 1700000,
+    grossRevenue: 0,
+    costOfSales: 0,
+    operatingExpenses: 0,
+    netAccountingProfitLoss: 0,
     smallBusinessReliefElection: 'NotEligible',
     priorYear1Revenue: 0,
     priorYear2Revenue: 0,
@@ -87,15 +93,15 @@ export function UaeCorporateTaxDesk() {
     nonQualifyingRevenue: 0,
     exemptIncome: 0,
     unrealizedGainsLossesAdjustment: 0,
-    entertainmentExpenditureTotal: 40000,
-    finesAndPenaltiesDisallowed: 15000,
-    recoverableVatDisallowed: 5000,
-    donationsToUnapprovedEntitiesDisallowed: 10000,
-    netInterestExpense: 250000,
-    adjustedEbitda: 2000000,
+    entertainmentExpenditureTotal: 0,
+    finesAndPenaltiesDisallowed: 0,
+    recoverableVatDisallowed: 0,
+    donationsToUnapprovedEntitiesDisallowed: 0,
+    netInterestExpense: 0,
+    adjustedEbitda: 0,
     broughtForwardTaxLosses: 0,
     foreignTaxCreditReliefAed: 0,
-    exchangeRateToInr: 22.85
+    exchangeRateToInr: 0
   })
 
   const [returnMeta, setReturnMeta] = useState({
@@ -254,7 +260,7 @@ export function UaeCorporateTaxDesk() {
         adjustedEbitda: Number(calcForm.adjustedEbitda) || 0,
         broughtForwardTaxLosses: Number(calcForm.broughtForwardTaxLosses) || 0,
         foreignTaxCreditReliefAed: Number(calcForm.foreignTaxCreditReliefAed) || 0,
-        exchangeRateToInr: Number(calcForm.exchangeRateToInr) || 22.85
+        exchangeRateToInr: Number(calcForm.exchangeRateToInr) || 0
       }
       const saved = await uaeTaxApi.saveReturn(req)
       setNotice(`UAE Corporate Tax Return (Form CT01 Ref: ${saved.returnReference}) created and saved!`)
@@ -873,7 +879,8 @@ export function UaeCorporateTaxDesk() {
                   >
                     <option value="ResidentJuridicalPerson">Resident Mainland Juridical Person</option>
                     <option value="QualifyingFreeZonePerson">Qualifying Free Zone Person (QFZP)</option>
-                    <option value="NonResidentJuridicalPerson">Non-Resident Juridical Person (PE in UAE)</option>
+                    <option value="NonQualifyingFreeZonePerson">Free Zone Person taxed at mainland rates</option>
+                    <option value="NonResidentPermanentEstablishment">Non-Resident Juridical Person (PE in UAE)</option>
                     <option value="ResidentNaturalPerson">Resident Natural Person (Sole Estab)</option>
                   </select>
                 </div>
@@ -1220,8 +1227,8 @@ export function UaeCorporateTaxDesk() {
                         borderRadius: '12px',
                         fontSize: '11px',
                         fontWeight: 600,
-                        backgroundColor: ret.status === 'Approved' ? 'var(--success-bg)' : ret.status === 'Exported' ? 'var(--accent-subtle)' : 'var(--warning-bg)',
-                        color: ret.status === 'Approved' ? 'var(--success-text)' : ret.status === 'Exported' ? 'var(--accent)' : 'var(--warning-text)'
+                        backgroundColor: ret.status === 'PartnerApproved' ? 'var(--success-bg)' : ret.status === 'SubmittedToEmaraTax' || ret.status === 'Acknowledged' ? 'var(--accent-subtle)' : 'var(--warning-bg)',
+                        color: ret.status === 'PartnerApproved' ? 'var(--success-text)' : ret.status === 'SubmittedToEmaraTax' || ret.status === 'Acknowledged' ? 'var(--accent)' : 'var(--warning-text)'
                       }}>
                         {ret.status}
                       </span>
@@ -1263,7 +1270,7 @@ export function UaeCorporateTaxDesk() {
                 </div>
 
                 <div style={{ display: 'flex', gap: '8px' }}>
-                  {selectedReturn.status !== 'Approved' && selectedReturn.status !== 'Exported' && (
+                  {(selectedReturn.status === 'Draft' || selectedReturn.status === 'UnderReview') && (
                     <button
                       onClick={() => setShowApproveModal(true)}
                       style={{
@@ -1493,7 +1500,8 @@ export function UaeCorporateTaxDesk() {
                   >
                     <option value="ResidentJuridicalPerson">Resident Mainland Juridical Person</option>
                     <option value="QualifyingFreeZonePerson">Qualifying Free Zone Person (QFZP)</option>
-                    <option value="NonResidentJuridicalPerson">Non-Resident Juridical Person</option>
+                    <option value="NonQualifyingFreeZonePerson">Free Zone Person taxed at mainland rates</option>
+                    <option value="NonResidentPermanentEstablishment">Non-Resident Juridical Person (PE in UAE)</option>
                     <option value="ResidentNaturalPerson">Resident Natural Person</option>
                   </select>
                 </div>
@@ -1504,7 +1512,7 @@ export function UaeCorporateTaxDesk() {
                   <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>Free Zone Jurisdiction</label>
                   <select
                     value={profileForm.freeZoneName}
-                    onChange={(e) => setProfileForm({ ...profileForm, freeZoneName: e.target.value })}
+                    onChange={(e) => setProfileForm({ ...profileForm, freeZoneName: e.target.value, freeZoneRegime: regimeOf(e.target.value) })}
                     style={{ width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid var(--border-subtle)' }}
                   >
                     {FREE_ZONES.map(fz => (

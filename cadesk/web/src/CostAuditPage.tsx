@@ -64,25 +64,25 @@ export function CostAuditPage() {
   const [prodForm, setProdForm] = useState<CreateProductCostStatementRequest>({
     productCode: '',
     productName: '',
-    ctaHeading: '3004',
+    ctaHeading: '',
     unitOfMeasurement: 'MT',
-    installedCapacity: 1000,
-    availableCapacity: 800,
-    actualProduction: 650,
-    directMaterialsCost: 3500000,
-    directLaborCost: 1200000,
-    utilitiesCost: 600000,
-    otherDirectExpenses: 200000,
-    worksOverheads: 900000,
-    qualityControlCost: 300000,
-    rndExpenses: 250000,
-    administrationOverheads: 450000,
-    openingWipCost: 300000,
-    closingWipCost: 200000,
-    openingFinishedGoodsCost: 500000,
-    closingFinishedGoodsCost: 300000,
-    sellingAndDistributionOverheads: 800000,
-    netSalesRealization: 9500000,
+    installedCapacity: 0,
+    availableCapacity: 0,
+    actualProduction: 0,
+    directMaterialsCost: 0,
+    directLaborCost: 0,
+    utilitiesCost: 0,
+    otherDirectExpenses: 0,
+    worksOverheads: 0,
+    qualityControlCost: 0,
+    rndExpenses: 0,
+    administrationOverheads: 0,
+    openingWipCost: 0,
+    closingWipCost: 0,
+    openingFinishedGoodsCost: 0,
+    closingFinishedGoodsCost: 0,
+    sellingAndDistributionOverheads: 0,
+    netSalesRealization: 0,
   })
 
   // Reconciliation item state
@@ -91,7 +91,7 @@ export function CostAuditPage() {
     description: '',
     amountInr: 0,
     impact: 'Positive',
-    financialScheduleRef: 'Note 22 Other Income',
+    financialScheduleRef: '',
     notes: '',
   })
 
@@ -113,9 +113,9 @@ export function CostAuditPage() {
   // Applicability Calculator Modal state
   const [appReq, setAppReq] = useState<CostAuditApplicabilityRequest>({
     sectorType: 'Regulated',
-    overallTurnoverInr: 1200000000,
-    productTurnoverInr: 600000000,
-    exportTurnoverInr: 150000000,
+    overallTurnoverInr: 0,
+    productTurnoverInr: 0,
+    exportTurnoverInr: 0,
     isSezUnit: false,
     isCaptivePower: false,
   })
@@ -123,10 +123,10 @@ export function CostAuditPage() {
 
   // Variance Calculator Modal state
   const [varReq, setVarReq] = useState<MaterialVarianceRequest>({
-    standardQuantity: 500,
-    actualQuantity: 520,
-    standardPrice: 200,
-    actualPrice: 195,
+    standardQuantity: 0,
+    actualQuantity: 0,
+    standardPrice: 0,
+    actualPrice: 0,
   })
   const [varResult, setVarResult] = useState<MaterialVarianceResult | null>(null)
 
@@ -139,9 +139,9 @@ export function CostAuditPage() {
     periodEnd: `${new Date().getFullYear() + 1}-03-31`,
     sectorType: 'Regulated',
     sectorCategory: 'DrugsAndPharma',
-    overallTurnoverInr: 1200000000,
-    productTurnoverInr: 600000000,
-    exportTurnoverInr: 150000000,
+    overallTurnoverInr: 0,
+    productTurnoverInr: 0,
+    exportTurnoverInr: 0,
     isSezExempt: false,
     isCaptivePowerExempt: false,
     boardResolutionDate: `${new Date().getFullYear()}-05-20`,
@@ -151,7 +151,7 @@ export function CostAuditPage() {
     costAuditorFirmName: '',
     costAuditorMembershipNo: '',
     costAuditorFirmRegNo: '',
-    auditedFinancialProfitInr: 8500000,
+    auditedFinancialProfitInr: 0,
     seedDefaultHeads: true,
   })
 

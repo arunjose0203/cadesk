@@ -60,10 +60,10 @@ export const BankFeedsPage: React.FC<BankFeedsPageProps> = ({ isFeatureEnabled, 
   const [accountForm, setAccountForm] = useState<CreateBankAccountRequest>({
     clientId: '',
     accountName: '',
-    bankName: 'HDFC Bank',
+    bankName: '',
     branchName: '',
     accountNumber: '',
-    ifscCode: 'HDFC0000123',
+    ifscCode: '',
     accountType: 'Current',
     openingBalance: 0,
     currency: 'INR'

@@ -40,7 +40,7 @@ export const EngagementKycPage: React.FC = () => {
     engagementType: 'StatutoryAudit',
     financialYear: '2024-25',
     feeStructure: 'FixedFee',
-    agreedFeeAmount: 250000,
+    agreedFeeAmount: 0,
     outOfPocketIncluded: false,
     scopeOfWork: '',
     managementResponsibilities: '',
@@ -50,9 +50,9 @@ export const EngagementKycPage: React.FC = () => {
 
   // Accept Form State
   const [acceptForm, setAcceptForm] = useState<AcceptEngagementLetterRequest>({
-    signatoryName: 'Arun Kumar',
-    signatoryDesignation: 'Director',
-    ipAddress: '127.0.0.1'
+    signatoryName: '',
+    signatoryDesignation: '',
+    ipAddress: ''
   })
 
   // KYC Form State
@@ -67,7 +67,7 @@ export const EngagementKycPage: React.FC = () => {
     addressProofType: 'ElectricityBill',
     addressProofNumber: '',
     uboName: '',
-    uboShareholdingPercentage: 51.0,
+    uboShareholdingPercentage: 0,
     uboPan: '',
     sanctionsCheckCleared: false,
     adverseMediaCheckCleared: false,
@@ -80,7 +80,7 @@ export const EngagementKycPage: React.FC = () => {
     clientName: '',
     financialYear: '2024-25',
     feeStructure: 'FixedFee',
-    agreedFeeAmount: 350000
+    agreedFeeAmount: 0
   })
   const [generatedTemplate, setGeneratedTemplate] = useState<GeneratedEngagementTemplate | null>(null)
 

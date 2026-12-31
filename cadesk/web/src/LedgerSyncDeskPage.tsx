@@ -84,11 +84,11 @@ export function LedgerSyncDeskPage() {
     voucherType: 'Journal',
     voucherDate: new Date().toISOString().split('T')[0],
     referenceNumber: `AUD-ADJ-${new Date().getFullYear()}-001`,
-    debitLedger: 'Depreciation on Plant & Machinery',
-    creditLedger: 'Accumulated Depreciation',
-    amount: 50000,
-    narration: 'Statutory depreciation adjustment as per IT Act Sec 32',
-    auditReason: 'DepreciationSec32'
+    debitLedger: '',
+    creditLedger: '',
+    amount: 0,
+    narration: '',
+    auditReason: 'DepreciationEntrySec32'
   })
 
   const loadClients = useCallback(async () => {
@@ -365,7 +365,6 @@ export function LedgerSyncDeskPage() {
     switch (status) {
       case 'Connected':
       case 'Approved':
-      case 'PostedToErp':
       case 'PostedSuccessfully':
       case 'AutoMatched':
         return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">● {status}</span>
@@ -377,7 +376,8 @@ export function LedgerSyncDeskPage() {
         return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800">⚠ {status}</span>
       case 'Offline':
       case 'Rejected':
-      case 'Failed':
+      case 'FailedInErp':
+      case 'Discrepancy':
         return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">✖ {status}</span>
       default:
         return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">{status}</span>
@@ -1146,12 +1146,13 @@ export function LedgerSyncDeskPage() {
                     onChange={e => setOutgoingForm(prev => ({ ...prev, auditReason: e.target.value as AuditReasonCategory }))}
                     className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border"
                   >
-                    <option value="DepreciationSec32">Depreciation Sec 32</option>
-                    <option value="TaxProvisionAy2526">Tax Provision AY 25-26</option>
-                    <option value="Sa700AuditAdjustment">SA 700 Audit Adjustment</option>
-                    <option value="PrepaidAmortization">Prepaid Amortization</option>
-                    <option value="BadDebtsWriteoff">Bad Debts Write-off</option>
-                    <option value="ForeignExchangeFxAdjustment">Forex (FX) Adjustment</option>
+                    <option value="DepreciationEntrySec32">Depreciation Sec 32</option>
+                    <option value="TaxProvisionAY2526">Tax Provision</option>
+                    <option value="StatutoryAuditAdjustmentSA700">SA 700 Audit Adjustment</option>
+                    <option value="GstReconciliationAdjustment">GST Reconciliation Adjustment</option>
+                    <option value="PrepaidExpensesAmortization">Prepaid Amortization</option>
+                    <option value="ProvisionForBadDebts">Provision for Bad Debts</option>
+                    <option value="ForeignExchangeAdjustment">Forex (FX) Adjustment</option>
                   </select>
                 </div>
               </div>

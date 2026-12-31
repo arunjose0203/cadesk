@@ -43,17 +43,17 @@ export function CmaBuilderPanel({ assessment, canSave = true }: Props) {
   const [assump, setAssump] = useState<CmaAssumptionInput>({
     clientName: assessment.clientName || 'Assessee Company',
     baseYear: assessment.financialYear,
-    revenueGrowthPercent: 18,
-    cogsPercentOfRevenue: 62,
-    opexPercentOfRevenue: 18,
-    interestRatePercent: 10.5,
+    revenueGrowthPercent: 0,
+    cogsPercentOfRevenue: 0,
+    opexPercentOfRevenue: 0,
+    interestRatePercent: 0,
     taxRatePercent: 25.17,
-    proposedTermLoan: 15_000_000,
-    proposedWcLimit: 25_000_000,
-    annualTermLoanRepayment: 3_000_000,
-    debtorDays: 60,
-    inventoryDays: 45,
-    creditorDays: 35,
+    proposedTermLoan: 0,
+    proposedWcLimit: 0,
+    annualTermLoanRepayment: 0,
+    debtorDays: 0,
+    inventoryDays: 0,
+    creditorDays: 0,
   })
 
   useEffect(() => {
@@ -77,9 +77,9 @@ export function CmaBuilderPanel({ assessment, canSave = true }: Props) {
       const opex = c.employeeBenefitsExpense + c.otherExpenses
       return {
         revenue: rev,
-        cogs: cogs > 0 ? cogs : Math.round(rev * 0.62),
-        opex: opex > 0 ? opex : Math.round(rev * 0.18),
-        depreciation: c.depreciationAndAmortization || Math.round(rev * 0.03),
+        cogs: cogs,
+        opex: opex,
+        depreciation: c.depreciationAndAmortization,
         financeCost: c.financeCosts || Math.round(assessment.debtServiceCurrent * 0.5),
         equityAndReserves: (c.shareCapital + c.reservesAndSurplus) || assessment.shareholdersEquityCurrent,
         termDebt: c.longTermBorrowings || Math.round(assessment.totalDebtCurrent * 0.6),
@@ -94,9 +94,9 @@ export function CmaBuilderPanel({ assessment, canSave = true }: Props) {
     const rev = Math.max(1, assessment.revenueFromOperationsCurrent)
     return {
       revenue: rev,
-      cogs: assessment.costOfGoodsSoldCurrent || Math.round(rev * 0.62),
-      opex: Math.round(rev * 0.18),
-      depreciation: Math.round(rev * 0.03),
+      cogs: assessment.costOfGoodsSoldCurrent,
+      opex: 0,
+      depreciation: 0,
       financeCost: Math.round(assessment.debtServiceCurrent * 0.5),
       equityAndReserves: assessment.shareholdersEquityCurrent,
       termDebt: Math.round(assessment.totalDebtCurrent * 0.6),

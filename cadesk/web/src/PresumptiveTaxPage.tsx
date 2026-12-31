@@ -9,6 +9,7 @@ import {
   presumptiveApi,
   api
 } from './api'
+import { ReturnDetailFields } from './tax/ReturnDetailFields'
 import { JsonExportPanel } from './components/JsonExportPanel'
 
 const fmtInr = (n: number) =>
@@ -18,6 +19,15 @@ type ClientPage = {
   items: Client[]
   total: number
 }
+
+const emptyItr4Opts = (): ExportItrJsonRequest => ({
+  fatherName: '',
+  dob: '',
+  city: '',
+  pinCode: '',
+  stateCode: '',
+  optOutNewRegime: false,
+})
 
 export function PresumptiveTaxPage({ can }: { can: (p: string) => boolean }) {
   const [computations, setComputations] = useState<PresumptiveTaxComputationDto[]>([])
@@ -37,12 +47,7 @@ export function PresumptiveTaxPage({ can }: { can: (p: string) => boolean }) {
   const [statement, setStatement] = useState<MinimalFinancialsStatementDto | null>(null)
   const [itr4Export, setItr4Export] = useState<IncomeTaxJsonExportResult | null>(null)
   const [exportingItr4, setExportingItr4] = useState(false)
-  const [itr4Opts, setItr4Opts] = useState<ExportItrJsonRequest>({
-    fatherName: '',
-    city: 'Kochi',
-    pinCode: '682001',
-    optOutNewRegime: false,
-  })
+  const [itr4Opts, setItr4Opts] = useState<ExportItrJsonRequest>(emptyItr4Opts)
 
   // Modals
   const [showNewModal, setShowNewModal] = useState(false)
@@ -114,6 +119,8 @@ export function PresumptiveTaxPage({ can }: { can: (p: string) => boolean }) {
   }, [loadData, loadClients])
 
   async function handleOpenDetail(comp: PresumptiveTaxComputationDto) {
+    setItr4Export(null)
+    setItr4Opts(emptyItr4Opts())
     setSelectedComp(comp)
     setActiveTab('computation')
     try {
@@ -1000,6 +1007,7 @@ export function PresumptiveTaxPage({ can }: { can: (p: string) => boolean }) {
                         onChange={e => setItr4Opts(p => ({ ...p, pinCode: e.target.value }))}
                         style={{ padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border-subtle)', fontSize: '12px' }}
                       />
+                    <ReturnDetailFields value={itr4Opts} onChange={patch => setItr4Opts(p => ({ ...p, ...patch }))} showDob />
                       <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--text-secondary)', cursor: 'pointer' }}>
                         <input
                           type="checkbox"

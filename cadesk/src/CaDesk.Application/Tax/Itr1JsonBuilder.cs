@@ -28,6 +28,7 @@ public static class Itr1JsonBuilder
         var mobile = CbdtJsonExportHelper.ResolveMobileLong(opts?.MobileNo, client.Phone);
         var email = CbdtJsonExportHelper.ResolveEmail(opts?.EmailAddress, client.Email);
         var dob = string.IsNullOrWhiteSpace(opts?.Dob) ? "1990-01-01" : opts.Dob.Trim();
+        CbdtJsonExportHelper.WarnMissingContactDetails(issues, "$.ITR.ITR1.PersonalInfo", client, opts, needsDob: true);
         var optOutNew = opts?.OptOutNewRegime ?? string.Equals(comp.OptedRegime, "old", StringComparison.OrdinalIgnoreCase);
 
         if (!string.Equals(comp.TaxpayerCategory, TaxpayerCategory.Individual, StringComparison.OrdinalIgnoreCase))

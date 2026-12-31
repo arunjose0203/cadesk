@@ -46,13 +46,13 @@ export function PracticeHealthDeskPage() {
   const [valuations, setValuations] = useState<PracticeValuationDto[]>([])
   const [selectedValuation, setSelectedValuation] = useState<PracticeValuationDto | null>(null)
   const [calcForm, setCalcForm] = useState<CalculateValuationRequest>({
-    annualGrossRevenue: 18000000, // ₹1.8 Cr
-    recurringComplianceRevenue: 13000000, // 72%
-    advisoryAndOneOffRevenue: 5000000,
-    ebitda: 5200000, // ~29%
-    partnerNormalizedCompensation: 3600000,
-    netWorkingCapital: 2500000,
-    netTangibleAssets: 3500000,
+    annualGrossRevenue: 0, // ₹1.8 Cr
+    recurringComplianceRevenue: 0, // 72%
+    advisoryAndOneOffRevenue: 0,
+    ebitda: 0, // ~29%
+    partnerNormalizedCompensation: 0,
+    netWorkingCapital: 0,
+    netTangibleAssets: 0,
     projectedRevenueGrowthRate: 0.12,
     discountRateWacc: 0.14,
     terminalGrowthRate: 0.05,
@@ -76,13 +76,13 @@ export function PracticeHealthDeskPage() {
     partnerName: '',
     partnerEmail: '',
     partnerMembershipNo: '',
-    equityPercentage: 25.0,
-    capitalAccountBalance: 3000000,
-    joiningDate: '2018-04-01',
-    targetRetirementDate: '2030-03-31',
+    equityPercentage: 0,
+    capitalAccountBalance: 0,
+    joiningDate: '',
+    targetRetirementDate: null,
     vestingStatus: 'FullyVested',
     vestedPercentage: 100.0,
-    annualDrawShare: 2400000,
+    annualDrawShare: 0,
     role: 'SeniorPartner'
   })
 
@@ -91,12 +91,12 @@ export function PracticeHealthDeskPage() {
   const [showRetirementModal, setShowRetirementModal] = useState(false)
   const [retirementForm, setRetirementForm] = useState<CreateRetirementPlanRequest>({
     partnerEquityId: '',
-    retirementDate: '2026-03-31',
-    agreedFirmValuationAtRetirement: 25000000,
-    capitalAccountRefundAmount: 3500000,
+    retirementDate: '',
+    agreedFirmValuationAtRetirement: 0,
+    capitalAccountRefundAmount: 0,
     payoutPeriodYears: 5,
     annualInterestRatePct: 8.0,
-    partnershipNotes: 'Goodwill buyout agreed by majority deed resolution'
+    partnershipNotes: ''
   })
 
   // Client Transitions
@@ -106,11 +106,11 @@ export function PracticeHealthDeskPage() {
     retiringPartnerId: '',
     successorPartnerId: '',
     clientId: '',
-    annualClientFees: 450000,
+    annualClientFees: 0,
     stage: 'Identified',
     risk: 'Low',
-    targetHandoverDate: '2025-12-31',
-    handoverNotes: 'Statutory audit client for 6 years; introduction planned post-AGM'
+    targetHandoverDate: '',
+    handoverNotes: ''
   })
 
   // Benchmarking State
@@ -1613,7 +1613,7 @@ export function PracticeHealthDeskPage() {
                     setRetirementForm({
                       ...retirementForm,
                       partnerEquityId: e.target.value,
-                      capitalAccountRefundAmount: eq?.capitalAccountBalance || 2500000
+                      capitalAccountRefundAmount: eq?.capitalAccountBalance ?? 0
                     })
                   }}
                   style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}

@@ -1,8 +1,10 @@
+using System.Text.Json.Serialization;
 using CaDesk.Domain.Clients;
 using CaDesk.Domain.Common;
 
 namespace CaDesk.Domain.FixedAssets;
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum AssetClass
 {
     Building = 1,
@@ -14,12 +16,14 @@ public enum AssetClass
     Intangibles = 7
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum CompanyDepreciationMethod
 {
     SLM = 1, // Straight Line Method
     WDV = 2  // Written Down Value
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum ShiftType
 {
     SingleShift = 1, // 1.0x standard rate
@@ -27,6 +31,7 @@ public enum ShiftType
     TripleShift = 3  // 2.0x standard rate (+100%)
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum AssetStatus
 {
     Active = 1,
@@ -35,6 +40,7 @@ public enum AssetStatus
     WrittenOff = 4
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum PhysicalVerificationStatus
 {
     FoundAndGood = 1,

@@ -96,7 +96,7 @@ export function TaxCopilotDesk({ can, initialNoticeId, onOpenNoticeLedger }: Tax
   const [success, setSuccess] = useState<string | null>(null)
 
   // Scanner state
-  const [rawNoticeText, setRawNoticeText] = useState(SAMPLE_NOTICES.sec148a)
+  const [rawNoticeText, setRawNoticeText] = useState('')
   const [selectedClientId, setSelectedClientId] = useState<string>('')
   const [clients, setClients] = useState<Client[]>([])
   const [parsedNotice, setParsedNotice] = useState<ParsedNoticeResultDto | null>(null)
@@ -482,7 +482,7 @@ export function TaxCopilotDesk({ can, initialNoticeId, onOpenNoticeLedger }: Tax
                   <span>📄</span> Ingest Notice Text or OCR Scan
                 </h3>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-slate-500 font-medium">Quick Presets:</span>
+                  <span className="text-xs text-slate-500 font-medium">Try a sample:</span>
                   <select
                     onChange={e => {
                       const val = e.target.value as keyof typeof SAMPLE_NOTICES
@@ -492,6 +492,7 @@ export function TaxCopilotDesk({ can, initialNoticeId, onOpenNoticeLedger }: Tax
                     }}
                     className="text-xs border border-slate-300 rounded px-2 py-1 bg-slate-50 font-medium text-slate-700"
                   >
+                    <option value="">Choose…</option>
                     <option value="sec148a">Sec 148A(b) Escaped Income (₹75L)</option>
                     <option value="gstDrc01c">GST DRC-01C Rule 88D (ITC ₹8.45L)</option>
                     <option value="sec143_1">Sec 143(1) Intimation (TDS ₹1.48L)</option>

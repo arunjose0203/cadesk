@@ -32,11 +32,18 @@ test('Income-tax ITR-2, ITR-3 & Official Computation Sheet PDF: Multi-HP, CG, VD
   await expect(page.locator('input[value="Employer 1"]')).toBeVisible()
 
   await page.getByRole('button', { name: '+ Add Property' }).click()
-  await expect(page.locator('input[value="Property 1"]')).toBeVisible()
+  const box = (label: string) => page.locator('label', { hasText: label }).locator('..').locator('input')
+  await expect(box('Property Address')).toHaveValue('')
+  await box('Property Address').fill('12 Lake View Road')
 
+  await page.locator('label', { hasText: 'Gross Salary' }).last().locator('..').locator('input').fill('1800000')
   await page.locator('label', { hasText: 'VDA Sale Value (Sec 115BBH)' }).locator('..').locator('input').fill('450000')
   await page.getByRole('button', { name: '+ Add Foreign Asset (FA)' }).click()
-  await expect(page.locator('input[value="United States"]')).toBeVisible()
+  await expect(box('Institution Address')).toHaveValue('')
+  await box('Country Code').fill('2')
+  await box('Institution Address').fill('1 Market Street')
+  await box('ZIP Code').fill('94105')
+  await box('Account Number').fill('AC-778')
 
   await page.getByRole('button', { name: 'Compute ITR-2 & Compare Regimes' }).click()
   await expect(page.getByText('Capital Gains + VDA (115BBH)')).toBeVisible()
@@ -64,6 +71,7 @@ test('Income-tax ITR-2, ITR-3 & Official Computation Sheet PDF: Multi-HP, CG, VD
   await expect(page.locator('pre')).toContainText('"FormName": "ITR-2"')
   await expect(page.locator('pre')).toContainText('"ScheduleVDA"')
   await expect(page.locator('pre')).toContainText('"ScheduleFA"')
+  await expect(page.getByText(/Foreign account 1:.*opening date missing/)).toBeVisible()
 
   const itr2DownloadPromise = page.waitForEvent('download')
   await page.getByRole('button', { name: /Download .*_ITR2_AY2026-27\.json/ }).click()

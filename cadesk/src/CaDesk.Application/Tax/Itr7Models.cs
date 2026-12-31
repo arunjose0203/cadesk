@@ -8,9 +8,9 @@ public record CalculateTrustTaxRequest(
     string SectionExemptionClaimed = "11", // 11 | 23CIV | 23CV | 23CVI | 23CIIIAD | 13A
     string StatusOrCompanyType = "5", // 5=Trust, 6=Sec 8 Company, 7=Institution, 4=Political
     string? ProjectOrInstitutionName = null,
-    string? Registration12AbNo = "AAABT1234AE20214",
-    string? Registration12AbDate = "2021-06-15",
-    string? IncorporationDate = "2018-04-01",
+    string? Registration12AbNo = null,
+    string? Registration12AbDate = null,
+    string? IncorporationDate = null,
     string? Notes = null,
 
     // Voluntary Contributions & Receipts

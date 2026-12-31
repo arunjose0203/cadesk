@@ -77,20 +77,20 @@ export const FixedAssetsPage: React.FC<FixedAssetsPageProps> = ({ can }) => {
     assetClass: 'PlantAndMachinery',
     purchaseDate: new Date().toISOString().split('T')[0],
     capitalizationDate: new Date().toISOString().split('T')[0],
-    purchaseCost: 100000,
-    inwardFreight: 5000,
-    installationCost: 10000,
+    purchaseCost: 0,
+    inwardFreight: 0,
+    installationCost: 0,
     preOperatingCost: 0,
-    gstItcClaimed: 18000,
-    salvageValue: 4850,
+    gstItcClaimed: 0,
+    salvageValue: 0,
     usefulLifeYears: 10,
     companyDepreciationMethod: 'SLM',
     shiftType: 'SingleShift',
     incomeTaxBlockRatePercent: 15,
     isEligibleForAdditionalDepreciation: false,
-    location: 'Main Factory',
-    department: 'Operations',
-    custodianName: 'Vikram Joshi'
+    location: '',
+    department: '',
+    custodianName: ''
   })
 
   // Run Depreciation Form
@@ -104,9 +104,9 @@ export const FixedAssetsPage: React.FC<FixedAssetsPageProps> = ({ can }) => {
   // Physical Verification Form
   const [verifForm, setVerifForm] = useState<RecordPhysicalVerificationRequest>({
     verificationDate: new Date().toISOString().split('T')[0],
-    verifiedBy: 'Audit Team',
+    verifiedBy: '',
     status: 'FoundAndGood',
-    remarks: 'Verified in working condition',
+    remarks: '',
     locationVerified: ''
   })
 
@@ -114,7 +114,7 @@ export const FixedAssetsPage: React.FC<FixedAssetsPageProps> = ({ can }) => {
   const [disposeForm, setDisposeForm] = useState<DisposeAssetRequest>({
     disposalDate: new Date().toISOString().split('T')[0],
     disposalProceeds: 0,
-    remarks: 'Sold in secondary market'
+    remarks: ''
   })
 
   const loadClients = useCallback(async () => {
@@ -173,20 +173,20 @@ export const FixedAssetsPage: React.FC<FixedAssetsPageProps> = ({ can }) => {
       assetClass: 'PlantAndMachinery',
       purchaseDate: new Date().toISOString().split('T')[0],
       capitalizationDate: new Date().toISOString().split('T')[0],
-      purchaseCost: 100000,
-      inwardFreight: 5000,
-      installationCost: 10000,
+      purchaseCost: 0,
+      inwardFreight: 0,
+      installationCost: 0,
       preOperatingCost: 0,
-      gstItcClaimed: 18000,
-      salvageValue: 4850,
+      gstItcClaimed: 0,
+      salvageValue: 0,
       usefulLifeYears: 10,
       companyDepreciationMethod: 'SLM',
       shiftType: 'SingleShift',
       incomeTaxBlockRatePercent: 15,
       isEligibleForAdditionalDepreciation: false,
-      location: 'Main Factory',
-      department: 'Operations',
-      custodianName: 'Staff In-charge'
+      location: '',
+      department: '',
+      custodianName: ''
     })
     setShowAssetModal(true)
   }
@@ -269,9 +269,9 @@ export const FixedAssetsPage: React.FC<FixedAssetsPageProps> = ({ can }) => {
     setSelectedAsset(a)
     setVerifForm({
       verificationDate: new Date().toISOString().split('T')[0],
-      verifiedBy: 'Audit Team',
+      verifiedBy: '',
       status: 'FoundAndGood',
-      remarks: 'Verified in working condition',
+      remarks: '',
       locationVerified: a.location || ''
     })
     setShowVerifModal(true)
@@ -298,7 +298,7 @@ export const FixedAssetsPage: React.FC<FixedAssetsPageProps> = ({ can }) => {
     setDisposeForm({
       disposalDate: new Date().toISOString().split('T')[0],
       disposalProceeds: a.latestBookValue,
-      remarks: 'Sold in secondary market'
+      remarks: ''
     })
     setShowDisposeModal(true)
   }

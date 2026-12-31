@@ -21,6 +21,7 @@ test('Income-tax ITR-5 & ITR-6: Sec 40(b), 115BAA vs MAT 115JB computation, CBDT
 
   // 1. Company (ITR-6): Auto-fill -> Compute -> Save -> Generate & Validate ITR-6 JSON
   await page.locator('label', { hasText: 'Client (Firm / Company)' }).locator('..').locator('select').selectOption(coClient.id)
+  await expect(page.locator('label', { hasText: 'Revenue from Operations' }).locator('..').locator('input')).toHaveValue('0')
   await page.getByRole('button', { name: /Auto-Fill from Trial Balance/i }).click()
   await expect(page.getByText(/Integrated Books & Register Sources/i)).toBeVisible()
 
@@ -63,11 +64,17 @@ test('Income-tax ITR-5 & ITR-6: Sec 40(b), 115BAA vs MAT 115JB computation, CBDT
   await page.locator('label', { hasText: 'Purchases & Direct Cost' }).locator('..').locator('input').fill('13000000')
   await page.locator('label', { hasText: 'Other Expenses' }).locator('..').locator('input').fill('1500000')
 
+  await page.getByLabel('Date of Formation').fill('2016-07-04')
+
   await page.getByRole('button', { name: 'Calculate ITR-5 (Firm/LLP)' }).click()
   await expect(page.getByText('Section 40(b) Statutory Partner Ceilings (AY 2026-27)')).toBeVisible()
 
   await page.getByRole('button', { name: 'Save Computation & Unlock JSON' }).click()
   await expect(page.getByText('Official ITR-5 (Firm/LLP) JSON Export (AY 2026-27 V1.1)')).toBeVisible()
+  // the company's details typed above must not reach the LLP's return
+  await expect(page.getByPlaceholder('PIN Code')).toHaveValue('')
+  await page.getByPlaceholder('City (e.g. Kochi)').fill('Alappuzha')
+  await page.getByPlaceholder('PIN Code').fill('688001')
 
   await page.getByRole('button', { name: 'Generate & Validate Official JSON' }).click()
   await expect(page.getByText('CBDT Schema Validated (0 errors)')).toBeVisible()

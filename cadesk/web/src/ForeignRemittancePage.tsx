@@ -79,11 +79,11 @@ export function ForeignRemittancePage() {
 
   // TAB 3: DTAA MFN & PE State
   const [mfnCountry, setMfnCountry] = useState('Netherlands')
-  const [mfnBaseRate, setMfnBaseRate] = useState<number>(10)
+  const [mfnBaseRate, setMfnBaseRate] = useState<number>(0)
   const [mfnResult, setMfnResult] = useState<DtaaMfnEvaluationDto | null>(null)
 
   const [peOffice, setPeOffice] = useState(false)
-  const [peDays, setPeDays] = useState<number>(45)
+  const [peDays, setPeDays] = useState<number>(0)
   const [peAuthority, setPeAuthority] = useState(false)
   const [peInventory, setPeInventory] = useState(false)
   const [peCountry, setPeCountry] = useState('United States')
@@ -102,24 +102,24 @@ export function ForeignRemittancePage() {
   // Form states for FIRMS
   const [firmsClientId, setFirmsClientId] = useState('')
   const [firmsType, setFirmsType] = useState<FirmsFilingType>('FcGpr')
-  const [firmsRefNo, setFirmsRefNo] = useState('FIRMS/FC-GPR/2025/001')
+  const [firmsRefNo, setFirmsRefNo] = useState('')
   const [firmsCin, setFirmsCin] = useState('')
   const [firmsEntityName, setFirmsEntityName] = useState('')
   const [firmsPan, setFirmsPan] = useState('')
   const [firmsNrName, setFirmsNrName] = useState('')
   const [firmsNrCountry, setFirmsNrCountry] = useState('United States')
   const [firmsInstrumentType, setFirmsInstrumentType] = useState<CapitalInstrumentType>('EquityShares')
-  const [firmsCount, setFirmsCount] = useState<number>(50000)
-  const firmsFaceValue = 10
-  const [firmsIssuePrice, setFirmsIssuePrice] = useState<number>(200)
-  const [firmsFairValue, setFirmsFairValue] = useState<number>(180)
-  const firmsExchangeRate = 85.0
+  const [firmsCount, setFirmsCount] = useState<number>(0)
+  const [firmsFaceValue, setFirmsFaceValue] = useState<number>(0)
+  const [firmsIssuePrice, setFirmsIssuePrice] = useState<number>(0)
+  const [firmsFairValue, setFirmsFairValue] = useState<number>(0)
+  const [firmsExchangeRate, setFirmsExchangeRate] = useState<number>(0)
   const [firmsAllotmentDate, setFirmsAllotmentDate] = useState(new Date().toISOString().split('T')[0])
   const [firmsValMethod, setFirmsValMethod] = useState('DiscountedCashFlow')
   const [firmsValuer, setFirmsValuer] = useState('')
-  const firmsFdiRoute: FdiEntryRoute = 'AutomaticRoute'
-  const firmsSectoralCap = 100
-  const firmsPostPct = 25.5
+  const [firmsFdiRoute, setFirmsFdiRoute] = useState<FdiEntryRoute>('AutomaticRoute')
+  const [firmsSectoralCap, setFirmsSectoralCap] = useState<number>(100)
+  const [firmsPostPct, setFirmsPostPct] = useState<number>(0)
   const [firmsDirection, setFirmsDirection] = useState<TransferDirectionType>('ResidentToNonResident')
   const [firmsTransferMode, setFirmsTransferMode] = useState<TransferModeType>('Sale')
 
@@ -141,38 +141,37 @@ export function ForeignRemittancePage() {
   const [flaCompanyName, setFlaCompanyName] = useState('')
   const [flaPan, setFlaPan] = useState('')
   const [flaAuditStatus, setFlaAuditStatus] = useState<FlaAuditStatus>('Audited')
-  const [flaPaidUpCapital, setFlaPaidUpCapital] = useState<number>(50000000)
-  const [flaReserves, setFlaReserves] = useState<number>(150000000)
-  const [flaSalesTurnover, setFlaSalesTurnover] = useState<number>(350000000)
-  const flaPat = 45000000
-  const flaTotalAssets = 280000000
-  const flaTotalLiabilities = 80000000
-  const [flaForeignEquityPct, setFlaForeignEquityPct] = useState<number>(30.0)
-  const [flaFdiFaceValue, setFlaFdiFaceValue] = useState<number>(15000000)
-  const flaFdiDcfValue = 75000000
-  const [flaFreshFdi, setFlaFreshFdi] = useState<number>(20000000)
-  const flaDisinvestment = 0
-  const flaRetainedEarningsFdi = 13500000
-  const flaHasOdi = true
-  const flaOverseasEntity = 'Aura EMEA BV'
-  const flaOverseasCountry = 'Netherlands'
-  const flaOdiEquityPct = 100
-  const [flaOdiEquityInv, setFlaOdiEquityInv] = useState<number>(25000000)
-  const flaOdiLoan = 5000000
-  const flaOdiGuarantee = 10000000
-  const [flaEcb, setFlaEcb] = useState<number>(15000000)
-  const flaTradeSuppliers = 8000000
-  const flaTradeBuyers = 4000000
-  const [flaBankBalances, setFlaBankBalances] = useState<number>(6000000)
-  const flaOtherAssets = 2000000
+  const [flaPaidUpCapital, setFlaPaidUpCapital] = useState<number>(0)
+  const [flaReserves, setFlaReserves] = useState<number>(0)
+  const [flaSalesTurnover, setFlaSalesTurnover] = useState<number>(0)
+  const [flaPat, setFlaPat] = useState<number>(0)
+  const [flaTotalAssets, setFlaTotalAssets] = useState<number>(0)
+  const [flaTotalLiabilities, setFlaTotalLiabilities] = useState<number>(0)
+  const [flaForeignEquityPct, setFlaForeignEquityPct] = useState<number>(0)
+  const [flaFdiFaceValue, setFlaFdiFaceValue] = useState<number>(0)
+  const [flaFdiDcfValue, setFlaFdiDcfValue] = useState<number>(0)
+  const [flaFreshFdi, setFlaFreshFdi] = useState<number>(0)
+  const [flaDisinvestment, setFlaDisinvestment] = useState<number>(0)
+  const [flaRetainedEarningsFdi, setFlaRetainedEarningsFdi] = useState<number>(0)
+  const [flaOverseasEntity, setFlaOverseasEntity] = useState('')
+  const [flaOverseasCountry, setFlaOverseasCountry] = useState('')
+  const [flaOdiEquityPct, setFlaOdiEquityPct] = useState<number>(0)
+  const [flaOdiEquityInv, setFlaOdiEquityInv] = useState<number>(0)
+  const [flaOdiLoan, setFlaOdiLoan] = useState<number>(0)
+  const [flaOdiGuarantee, setFlaOdiGuarantee] = useState<number>(0)
+  const [flaEcb, setFlaEcb] = useState<number>(0)
+  const [flaTradeSuppliers, setFlaTradeSuppliers] = useState<number>(0)
+  const [flaTradeBuyers, setFlaTradeBuyers] = useState<number>(0)
+  const [flaBankBalances, setFlaBankBalances] = useState<number>(0)
+  const [flaOtherAssets, setFlaOtherAssets] = useState<number>(0)
 
   // Form 15CA/15CB create form state
   const [createReq, setCreateReq] = useState<Partial<CreateForeignRemittanceRequest>>({
     financialYear: '2024-25',
     remittanceCurrency: 'USD',
-    exchangeRate: 85.0,
+    exchangeRate: 0,
     rbiPurposeCode: 'P0802',
-    purposeDescription: 'Software consultancy / implementation',
+    purposeDescription: '',
     natureOfRemittance: 'FeesForTechnicalServices',
     isChargeableToTax: true,
     domesticSection: 'Section 195 read with Section 115A',
@@ -428,14 +427,16 @@ export function ForeignRemittancePage() {
 
     setLoading(true)
     try {
+      const closingYear = Number(flaFy.slice(0, 4)) + 1
+      const flaHasOdi = flaOverseasEntity.trim() !== '' || flaOdiEquityInv > 0 || flaOdiLoan > 0 || flaOdiGuarantee > 0
       const req: SaveRbiAnnualFlaReturnRequest = {
         clientId: flaClientId,
         financialYear: flaFy,
         companyCin: flaCin,
         companyName: flaCompanyName,
         pan: flaPan,
-        accountClosingDate: new Date(2025, 2, 31).toISOString(),
-        statutoryFilingDeadline: new Date(2025, 6, 15).toISOString(),
+        accountClosingDate: `${closingYear}-03-31T00:00:00.000Z`,
+        statutoryFilingDeadline: `${closingYear}-07-15T00:00:00.000Z`,
         auditStatus: flaAuditStatus,
         paidUpCapitalInr: Number(flaPaidUpCapital),
         reservesAndSurplusInr: Number(flaReserves),
@@ -1714,7 +1715,8 @@ export function ForeignRemittancePage() {
                   <input
                     type="number"
                     step="any"
-                    value={createReq.exchangeRate || 85}
+                    min="0.0001"
+                    value={createReq.exchangeRate ?? 0}
                     onChange={e => setCreateReq(prev => ({ ...prev, exchangeRate: Number(e.target.value) }))}
                     className="w-full mt-1 p-2 border rounded font-mono"
                     required
@@ -2029,6 +2031,60 @@ export function ForeignRemittancePage() {
                     className="w-full mt-1 p-2 border rounded"
                   />
                 </div>
+                  <div>
+                    <label htmlFor="firmsFaceValue" className="text-slate-500 text-[11px]">Face Value per Unit (₹)</label>
+                    <input
+                      id="firmsFaceValue"
+                      type="number" step="any"
+                      value={firmsFaceValue}
+                      onChange={e => setFirmsFaceValue(Number(e.target.value))}
+                      className="w-full p-1.5 border rounded font-mono bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="firmsExchangeRate" className="text-slate-500 text-[11px]">Exchange Rate (₹ per USD)</label>
+                    <input
+                      id="firmsExchangeRate"
+                      type="number" step="any"
+                      min="0.0001"
+                      required
+                      value={firmsExchangeRate}
+                      onChange={e => setFirmsExchangeRate(Number(e.target.value))}
+                      className="w-full p-1.5 border rounded font-mono bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="firmsPostPct" className="text-slate-500 text-[11px]">Foreign Holding After Allotment (%)</label>
+                    <input
+                      id="firmsPostPct"
+                      type="number" min="0" max="100" step="any"
+                      value={firmsPostPct}
+                      onChange={e => setFirmsPostPct(Number(e.target.value))}
+                      className="w-full p-1.5 border rounded font-mono bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="firmsSectoralCap" className="text-slate-500 text-[11px]">Sectoral Cap (%)</label>
+                    <input
+                      id="firmsSectoralCap"
+                      type="number" min="0" max="100" step="any"
+                      value={firmsSectoralCap}
+                      onChange={e => setFirmsSectoralCap(Number(e.target.value))}
+                      className="w-full p-1.5 border rounded font-mono bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="firmsFdiRoute" className="text-slate-500 text-[11px]">Entry Route</label>
+                    <select
+                      id="firmsFdiRoute"
+                      value={firmsFdiRoute}
+                      onChange={e => setFirmsFdiRoute(e.target.value as FdiEntryRoute)}
+                      className="w-full p-1.5 border rounded bg-white"
+                    >
+                      <option value="AutomaticRoute">Automatic</option>
+                      <option value="GovernmentApprovalRoute">Government approval</option>
+                    </select>
+                  </div>
               </div>
 
               {firmsType === 'FcTrs' && (
@@ -2265,6 +2321,36 @@ export function ForeignRemittancePage() {
                       required
                     />
                   </div>
+                  <div>
+                    <label htmlFor="flaPat" className="text-slate-500 text-[11px]">Profit / Loss After Tax (₹)</label>
+                    <input
+                      id="flaPat"
+                      type="number" step="any"
+                      value={flaPat}
+                      onChange={e => setFlaPat(Number(e.target.value))}
+                      className="w-full p-1.5 border rounded font-mono bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="flaTotalAssets" className="text-slate-500 text-[11px]">Total Assets (₹)</label>
+                    <input
+                      id="flaTotalAssets"
+                      type="number" step="any"
+                      value={flaTotalAssets}
+                      onChange={e => setFlaTotalAssets(Number(e.target.value))}
+                      className="w-full p-1.5 border rounded font-mono bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="flaTotalLiabilities" className="text-slate-500 text-[11px]">Total Liabilities (₹)</label>
+                    <input
+                      id="flaTotalLiabilities"
+                      type="number" step="any"
+                      value={flaTotalLiabilities}
+                      onChange={e => setFlaTotalLiabilities(Number(e.target.value))}
+                      className="w-full p-1.5 border rounded font-mono bg-white"
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -2274,7 +2360,7 @@ export function ForeignRemittancePage() {
                   <div>
                     <label className="text-slate-500 text-[11px]">Foreign Equity Holding (%)</label>
                     <input
-                      type="number"
+                      type="number" min="0" max="100"
                       step="any"
                       value={flaForeignEquityPct}
                       onChange={e => setFlaForeignEquityPct(Number(e.target.value))}
@@ -2297,6 +2383,36 @@ export function ForeignRemittancePage() {
                       type="number"
                       value={flaFreshFdi}
                       onChange={e => setFlaFreshFdi(Number(e.target.value))}
+                      className="w-full p-1.5 border rounded font-mono bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="flaFdiDcfValue" className="text-slate-500 text-[11px]">FDI at Market / DCF Value (₹)</label>
+                    <input
+                      id="flaFdiDcfValue"
+                      type="number" step="any"
+                      value={flaFdiDcfValue}
+                      onChange={e => setFlaFdiDcfValue(Number(e.target.value))}
+                      className="w-full p-1.5 border rounded font-mono bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="flaDisinvestment" className="text-slate-500 text-[11px]">Disinvestment Outflows (₹)</label>
+                    <input
+                      id="flaDisinvestment"
+                      type="number" step="any"
+                      value={flaDisinvestment}
+                      onChange={e => setFlaDisinvestment(Number(e.target.value))}
+                      className="w-full p-1.5 border rounded font-mono bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="flaRetainedEarningsFdi" className="text-slate-500 text-[11px]">Retained Earnings for FDI Holders (₹)</label>
+                    <input
+                      id="flaRetainedEarningsFdi"
+                      type="number" step="any"
+                      value={flaRetainedEarningsFdi}
+                      onChange={e => setFlaRetainedEarningsFdi(Number(e.target.value))}
                       className="w-full p-1.5 border rounded font-mono bg-white"
                     />
                   </div>
@@ -2330,6 +2446,86 @@ export function ForeignRemittancePage() {
                       type="number"
                       value={flaBankBalances}
                       onChange={e => setFlaBankBalances(Number(e.target.value))}
+                      className="w-full p-1.5 border rounded font-mono bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="flaOverseasEntity" className="text-slate-500 text-[11px]">Overseas Entity Name</label>
+                    <input
+                      id="flaOverseasEntity"
+                      type="text"
+                      value={flaOverseasEntity}
+                      onChange={e => setFlaOverseasEntity(e.target.value)}
+                      className="w-full p-1.5 border rounded font-mono bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="flaOverseasCountry" className="text-slate-500 text-[11px]">Overseas Entity Country</label>
+                    <input
+                      id="flaOverseasCountry"
+                      type="text"
+                      value={flaOverseasCountry}
+                      onChange={e => setFlaOverseasCountry(e.target.value)}
+                      className="w-full p-1.5 border rounded font-mono bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="flaOdiEquityPct" className="text-slate-500 text-[11px]">Holding in Overseas Entity (%)</label>
+                    <input
+                      id="flaOdiEquityPct"
+                      type="number" min="0" max="100" step="any"
+                      value={flaOdiEquityPct}
+                      onChange={e => setFlaOdiEquityPct(Number(e.target.value))}
+                      className="w-full p-1.5 border rounded font-mono bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="flaOdiLoan" className="text-slate-500 text-[11px]">ODI Loan Outstanding (₹)</label>
+                    <input
+                      id="flaOdiLoan"
+                      type="number" step="any"
+                      value={flaOdiLoan}
+                      onChange={e => setFlaOdiLoan(Number(e.target.value))}
+                      className="w-full p-1.5 border rounded font-mono bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="flaOdiGuarantee" className="text-slate-500 text-[11px]">ODI Guarantees Issued (₹)</label>
+                    <input
+                      id="flaOdiGuarantee"
+                      type="number" step="any"
+                      value={flaOdiGuarantee}
+                      onChange={e => setFlaOdiGuarantee(Number(e.target.value))}
+                      className="w-full p-1.5 border rounded font-mono bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="flaTradeSuppliers" className="text-slate-500 text-[11px]">Trade Credit: Suppliers (₹)</label>
+                    <input
+                      id="flaTradeSuppliers"
+                      type="number" step="any"
+                      value={flaTradeSuppliers}
+                      onChange={e => setFlaTradeSuppliers(Number(e.target.value))}
+                      className="w-full p-1.5 border rounded font-mono bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="flaTradeBuyers" className="text-slate-500 text-[11px]">Trade Credit: Buyers (₹)</label>
+                    <input
+                      id="flaTradeBuyers"
+                      type="number" step="any"
+                      value={flaTradeBuyers}
+                      onChange={e => setFlaTradeBuyers(Number(e.target.value))}
+                      className="w-full p-1.5 border rounded font-mono bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="flaOtherAssets" className="text-slate-500 text-[11px]">Other Foreign Assets (₹)</label>
+                    <input
+                      id="flaOtherAssets"
+                      type="number" step="any"
+                      value={flaOtherAssets}
+                      onChange={e => setFlaOtherAssets(Number(e.target.value))}
                       className="w-full p-1.5 border rounded font-mono bg-white"
                     />
                   </div>
