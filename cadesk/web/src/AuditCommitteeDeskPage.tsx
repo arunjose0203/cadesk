@@ -62,8 +62,8 @@ export function AuditCommitteeDeskPage({ can }: { can: (p: string) => boolean })
     meetingType: 'Pre-Issuance',
     meetingDate: undefined,
     meetingLocation: 'Board Room, Corporate Headquarters',
-    committeeChairName: 'Dr. K. S. Rao (Independent Director & Audit Committee Chair)',
-    leadPartnerName: 'CA Rajesh Verma',
+    committeeChairName: '',
+    leadPartnerName: '',
     meetingMinutes: ''
   })
 

@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using CaDesk.Application.Abstractions;
 using CaDesk.Domain.AntiProfiteering;
+using CaDesk.Domain.Audit;
 using Microsoft.EntityFrameworkCore;
 
 namespace CaDesk.Application.AntiProfiteering;
@@ -232,13 +233,13 @@ public class AntiProfiteeringService
         if (a is null) throw new KeyNotFoundException("Assessment not found.");
 
         a.LeadAuditorName = req.LeadAuditorName.Trim();
-        a.Udin = string.IsNullOrWhiteSpace(req.Udin) ? $"24078512AAAAAP{DateTime.UtcNow:MMdd}" : req.Udin.Trim().ToUpperInvariant();
+        a.Udin = UdinValidator.Require(req.Udin);
         a.CertificationDate = DateTime.UtcNow;
         a.AuditStatus = "Certified";
         a.UpdatedAt = DateTime.UtcNow;
 
         string clientName = a.Client?.Name ?? "Client Enterprise";
-        string clientGstin = a.Client?.TaxIds.GetValueOrDefault("GSTIN") ?? "27AAACB1234F1Z5";
+        string clientGstin = a.Client?.TaxIds.GetValueOrDefault("GSTIN") ?? "Not entered";
         a.StatutoryReportText = AntiProfiteeringEngine.GenerateStatutoryAuditReport(a, clientName, clientGstin);
 
         await _db.SaveChangesAsync(ct);
@@ -423,7 +424,7 @@ public class AntiProfiteeringService
         a.CwfInterestPayableAmount = interest;
 
         string clientName = a.Client?.Name ?? "Client Enterprise";
-        string clientGstin = a.Client?.TaxIds.GetValueOrDefault("GSTIN") ?? "27AAACB1234F1Z5";
+        string clientGstin = a.Client?.TaxIds.GetValueOrDefault("GSTIN") ?? "Not entered";
         a.StatutoryReportText = AntiProfiteeringEngine.GenerateStatutoryAuditReport(a, clientName, clientGstin);
         a.UpdatedAt = DateTime.UtcNow;
 

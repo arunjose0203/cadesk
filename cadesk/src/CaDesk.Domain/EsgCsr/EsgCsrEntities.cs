@@ -638,7 +638,7 @@ public static class BrsrCoreCalculationEngine
         sb.AppendLine("<p><b>To the Board of Directors of " + Html.E(csr.Client?.Name ?? "The Company") + ":</b></p>");
         sb.AppendLine("<p style=\"text-align: justify;\">We have performed reasonable assurance procedures on the Section 135 CSR Compliance and SEBI BRSR Core indicators for the financial year ended March 31, " + Html.E(csr.FinancialYear.Split('-').Length > 1 ? csr.FinancialYear.Split('-')[1] : "2025") + ". Based on our examination of records, verification of vouchers, electricity and fuel bills, and bank transfer receipts, nothing has come to our attention that causes us to believe that the CSR expenditures and BRSR Core KPIs are not prepared, in all material respects, in accordance with Section 135 of the Companies Act, 2013 and SEBI circular SEBI/HO/CFD/CFD-SEC-2/P/CIR/2023/122.</p>");
         sb.AppendLine("<br/>");
-        sb.AppendLine("<p><b>For and on behalf of Statutory Assurance Auditor:</b><br/>" + Html.E(csr.CertifiedByName ?? "CA Desk ESG Assurance Practice") + "<br/>ICAI Membership No.: " + Html.E(csr.CertifiedMembershipNo ?? "504932") + "<br/>UDIN: " + Html.E(csr.Udin ?? "26504932AAAAES1029") + "<br/>Date: " + DateTime.UtcNow.ToString("dd/MM/yyyy") + "</p>");
+        sb.AppendLine("<p><b>For and on behalf of Statutory Assurance Auditor:</b><br/>" + Html.E(csr.CertifiedByName ?? "________________") + "<br/>ICAI Membership No.: " + Html.E(csr.CertifiedMembershipNo ?? "________________") + "<br/>UDIN: " + Html.E(csr.Udin ?? "________________") + "<br/>Date: " + DateTime.UtcNow.ToString("dd/MM/yyyy") + "</p>");
         sb.AppendLine("</div>");
 
         sb.AppendLine("</body>");

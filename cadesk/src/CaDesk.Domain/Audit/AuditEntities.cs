@@ -362,6 +362,11 @@ public static class AuditQualityEngine
 
 public static class UdinValidator
 {
+    /// <summary>The UDIN in capitals, or an error the user can act on. CaDesk never makes one up: only the ICAI portal issues them.</summary>
+    public static string Require(string? udin) => IsValid(udin)
+        ? udin!.Trim().ToUpperInvariant()
+        : throw new ArgumentException("Enter the 18-character UDIN from the ICAI portal. It starts with the two-digit year.");
+
     private static readonly System.Text.RegularExpressions.Regex UdinRegex =
         new(@"^[0-9]{2}[0-9A-Za-z]{16}$", System.Text.RegularExpressions.RegexOptions.Compiled);
 

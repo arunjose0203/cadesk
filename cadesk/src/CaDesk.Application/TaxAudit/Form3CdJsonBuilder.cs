@@ -45,7 +45,11 @@ public static class Form3CdJsonBuilder
         var signDate = string.IsNullOrWhiteSpace(opts?.SigningDate) ? DateOnly.FromDateTime(DateTime.UtcNow).ToString("yyyy-MM-dd") : opts.SigningDate.Trim();
         var auditDate = string.IsNullOrWhiteSpace(opts?.AuditReportDate) ? fyEnd.ToString("yyyy-MM-dd") : opts.AuditReportDate.Trim();
         var membershipNo = CbdtJsonExportHelper.DigitsOnly(opts?.AuditorMembershipNo, 6);
-        if (membershipNo.Length != 6) membershipNo = "123456";
+        if (membershipNo.Length != 6)
+        {
+            membershipNo = "123456";
+            issues.Add(new("warning", "$.Verification", "3CD-MEMBERSHIP", "The auditor's 6-digit membership number is missing. Placeholder '123456' used; enter the real one before upload."));
+        }
 
         var auditorName = CbdtJsonExportHelper.Trunc(opts?.AuditorName, 75, "Statutory Tax Auditor");
         var caFirmName = CbdtJsonExportHelper.Trunc(opts?.CaFirmName, 125, "CA Firm & Associates");

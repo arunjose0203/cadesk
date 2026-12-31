@@ -128,11 +128,11 @@ const defaultRequest = (clientId = ''): CalculateBusinessTaxRequest => ({
   interest234C: 0,
   lateFee234F: 0,
   partners: [
-    { name: 'Managing Partner', pan: 'ABCPM1111K', status: 'IND_WORKING', sharePercent: 50, capitalBalance: 1000000, interestRatePercent: 12, interestPaid: 120000, remunerationPaid: 600000 },
-    { name: 'Working Partner', pan: 'ABCPN2222L', status: 'IND_WORKING', sharePercent: 50, capitalBalance: 1000000, interestRatePercent: 12, interestPaid: 120000, remunerationPaid: 600000 },
+    { name: 'Managing Partner', pan: '', status: 'IND_WORKING', sharePercent: 50, capitalBalance: 1000000, interestRatePercent: 12, interestPaid: 120000, remunerationPaid: 600000 },
+    { name: 'Working Partner', pan: '', status: 'IND_WORKING', sharePercent: 50, capitalBalance: 1000000, interestRatePercent: 12, interestPaid: 120000, remunerationPaid: 600000 },
   ],
   keyPersons: [
-    { name: 'Managing Director', designation: 'MD', pan: 'ABCPD1234Q', din: '01234567' },
+    { name: 'Managing Director', designation: 'MD', pan: '', din: '' },
   ],
   shareholders: [],
   depreciationBlocks: [],
@@ -152,7 +152,7 @@ export function BusinessTaxDeskTab({ clients, onSaved, onError, onSuccess }: Pro
 
   const [exportOpts, setExportOpts] = useState<ExportItrJsonRequest>({
     verificationName: '',
-    verificationPan: 'ABCPA1234A',
+    verificationPan: '',
     fatherName: 'NA',
     capacity: 'MD',
     city: 'Kochi',
@@ -275,7 +275,7 @@ export function BusinessTaxDeskTab({ clients, onSaved, onError, onSuccess }: Pro
       ...prev,
       partners: [
         ...(prev.partners || []),
-        { name: `Partner ${(prev.partners?.length || 0) + 1}`, pan: 'ABCPP3333M', status: 'IND_WORKING', sharePercent: 25, capitalBalance: 500000, interestRatePercent: 12, interestPaid: 60000, remunerationPaid: 300000 },
+        { name: `Partner ${(prev.partners?.length || 0) + 1}`, pan: '', status: 'IND_WORKING', sharePercent: 25, capitalBalance: 500000, interestRatePercent: 12, interestPaid: 60000, remunerationPaid: 300000 },
       ],
     }))
   }
@@ -784,6 +784,8 @@ export function BusinessTaxDeskTab({ clients, onSaved, onError, onSuccess }: Pro
             clientId={savedComp.clientId}
             fy={savedComp.financialYear}
             vaultTypeCode="ITR"
+            schemaKey={isFirm ? 'ITR-5' : 'ITR-6'}
+            targetPeriod={savedComp.assessmentYear}
             generating={exporting}
             result={exportResult}
             onGenerate={handleGenerateExport}

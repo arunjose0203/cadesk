@@ -770,8 +770,10 @@
   button.sidebar-pin {
     position: absolute;
     right: 8px;
-    top: 50%;
-    transform: translateY(calc(-50% - 1px)); /* the row has a 2px bottom margin */
+    top: 0;
+    bottom: 2px; /* the row's bottom margin */
+    height: fit-content;
+    margin: auto 0;
     opacity: 0;
     background: transparent;
     border: 0;

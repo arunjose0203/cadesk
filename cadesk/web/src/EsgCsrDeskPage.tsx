@@ -135,9 +135,9 @@ export function EsgCsrDeskPage() {
   const [brsrAssuranceType, setBrsrAssuranceType] = useState('ReasonableAssurance')
 
   // Certify Form State
-  const [certAuditorName, setCertAuditorName] = useState('CA Rameshwar Sharma, FCA')
-  const [certMembershipNo, setCertMembershipNo] = useState('094832')
-  const [certUdin, setCertUdin] = useState('25094832AAAAES2025')
+  const [certAuditorName, setCertAuditorName] = useState('')
+  const [certMembershipNo, setCertMembershipNo] = useState('')
+  const [certUdin, setCertUdin] = useState('')
 
   const loadClients = useCallback(async () => {
     try {

@@ -14,17 +14,12 @@ December filings, with no blocker bug left open.
 Offer: CaDesk free on the Growth plan until 31 March 2027, then 50% off the first year, in return for one
 30-minute call a week and honest reports.
 
-Set the pilot firms' plan (owner database role):
-
-```sql
-update firm_subscriptions set plan_tier = 'GROWTH', status = 'Active'
- where firm_id in (select id from firms where name in ('[firm 1]', '[firm 2]', '[firm 3]'));
-update firms set plan_code = 'GROWTH' where name in ('[firm 1]', '[firm 2]', '[firm 3]');
-```
+Set each pilot firm's plan to Growth in the operator console (`/ops`), or on the server with `ops set-plan` (`RUNBOOK.md` §2).
 
 ## Before the first firm signs up
 
 - [ ] `dotnet test`, `npm test`, and `npm run e2e` green against staging (local verified 29 Nov 2026: 928 unit, 178 integration, 66 web tests + Vite build, 19 Playwright E2E)
+- [ ] Each firm has entered its GSTIN, address and bank details in Settings > Billing (without a GSTIN, its invoices print as proforma)
 - [ ] Load test passed on the production-size server (`deploy/load/README.md`)
 - [ ] Legal pages: [brackets] filled, lawyer has read them
 - [ ] Help centre: support email and number filled in `/help/report-a-problem.html`
@@ -77,7 +72,7 @@ select f.name as firm, p.kind, p.occurrences, p.page, p.message, p.app_version,
 docker compose -f docker-compose.prod.yml logs api --since 24h | grep -E "Unhandled|Problem report"
 ```
 
-Mark a report resolved after the fix ships: `POST /api/problem-reports/{id}/status {"status":"resolved"}` as
+The operator console (`/ops`) lists the same reports. Mark one resolved there after the fix ships, or: `POST /api/problem-reports/{id}/status {"status":"resolved"}` as
 a partner of that firm, or `update problem_reports set status = 'resolved' where id = ...`.
 
 ## What to measure

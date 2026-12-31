@@ -47,6 +47,9 @@ After any run, inspect the 10 slowest database queries using `pg_stat_statements
 docker compose -f docker-compose.prod.yml exec -T db psql -U postgres -d cadesk < deploy/ops/slow-queries.sql
 ```
 
+A database created before this was added needs the extension once, after `db` restarts with the new compose file:
+`docker compose -f docker-compose.prod.yml exec db psql -U postgres -d cadesk -c "create extension if not exists pg_stat_statements"`
+
 Run it against the same size of server you will use for the pilot (the production compose file gives the
 database 2 CPUs and 2 GB). While it runs, watch `/metrics` and the database's CPU; after it, look at
 `summary.json` and the slowest request names.

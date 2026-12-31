@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using CaDesk.Application.Abstractions;
+using CaDesk.Domain.Audit;
 using CaDesk.Domain.ForeignRemittance;
 using Microsoft.EntityFrameworkCore;
 
@@ -395,7 +396,7 @@ public class ForeignRemittanceService
         entity.CaName = req.CaName.Trim();
         entity.CaFirmName = req.CaFirmName.Trim();
         entity.CaFrn = req.CaFrn.Trim();
-        entity.Udin = req.Udin.ToUpperInvariant().Trim();
+        entity.Udin = UdinValidator.Require(req.Udin);
         entity.CertifiedAt = DateTime.UtcNow;
         entity.CertifierUserId = certifierUserId;
         entity.Status = "Certified";
@@ -657,7 +658,7 @@ public class ForeignRemittanceService
         filing.CertifiedByCaName = req.CaName;
         filing.CaMembershipNumber = req.CaMembershipNumber;
         filing.CaFirmName = req.CaFirmName;
-        filing.Udin = req.Udin;
+        filing.Udin = UdinValidator.Require(req.Udin);
         filing.CertifiedAt = DateTime.UtcNow;
         filing.Status = FirmsFilingStatus.Certified;
 
@@ -795,7 +796,7 @@ public class ForeignRemittanceService
             ?? throw new KeyNotFoundException("RBI Annual FLA return not found.");
 
         item.CertifiedByCa = req.CertifiedByCa;
-        item.Udin = req.Udin;
+        item.Udin = UdinValidator.Require(req.Udin);
         item.VerificationNotes = req.VerificationNotes;
         item.CertifiedAt = DateTime.UtcNow;
         item.Status = FlaReturnStatus.Certified;

@@ -182,8 +182,8 @@ export default function PartnerMobileDeskPage({ isFeatureEnabled }: { isFeatureE
     if (!signingAudit) return
     try {
       await partnerCompanionApi.quickSignAudit(signingAudit.id, {
-        partnerMembershipNo: membershipNo || '058291',
-        udin: udin || `25058291BGXYZ${Math.floor(1000 + Math.random() * 9000)}`,
+        partnerMembershipNo: membershipNo,
+        udin,
         remarks: signRemarks
       })
       showToastMsg(`SA 230 Audit signed & UDIN recorded for ${signingAudit.clientName}`)
@@ -1061,7 +1061,7 @@ export default function PartnerMobileDeskPage({ isFeatureEnabled }: { isFeatureE
                   <button
                     onClick={() => {
                       setSigningAudit(audit)
-                      setUdin(`25058291BGXYZ${Math.floor(1000 + Math.random() * 9000)}`)
+                      setUdin('')
                     }}
                     style={{
                       backgroundColor: '#2563eb',
@@ -1445,7 +1445,7 @@ export default function PartnerMobileDeskPage({ isFeatureEnabled }: { isFeatureE
 
               <div>
                 <label style={{ fontSize: '0.75rem', color: 'var(--muted)', display: 'block', marginBottom: '4px' }}>
-                  Generated 18-Character ICAI UDIN
+                  18-character UDIN from the ICAI portal
                 </label>
                 <input
                   type="text"

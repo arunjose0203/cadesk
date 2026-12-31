@@ -81,7 +81,7 @@ public static class AnnualInformationStatementParser
             using var doc = JsonDocument.Parse(jsonContent);
             var root = doc.RootElement;
 
-            string pan = GetStringProp(root, "pan", "PAN", "panNumber") ?? "AABCT1234F";
+            string pan = GetStringProp(root, "pan", "PAN", "panNumber") ?? "";
             string? name = GetStringProp(root, "taxpayerName", "name", "assesseeName");
             string fy = GetStringProp(root, "financialYear", "fy", "financial_year") ?? "2024-25";
             string ay = GetStringProp(root, "assessmentYear", "ay", "assessment_year") ?? "2025-26";
@@ -249,8 +249,8 @@ public static class AnnualInformationStatementParser
                 foreach (var el in payArray.EnumerateArray())
                 {
                     var typ = GetStringProp(el, "challanType", "minorHead", "type") ?? "AdvanceTax";
-                    var bsr = GetStringProp(el, "bsrCode", "bsr", "bankBSRCode") ?? "0210045";
-                    var challanNo = GetStringProp(el, "challanNumber", "challanNo", "serialNo") ?? "00001";
+                    var bsr = GetStringProp(el, "bsrCode", "bsr", "bankBSRCode") ?? "";
+                    var challanNo = GetStringProp(el, "challanNumber", "challanNo", "serialNo") ?? "";
                     var dateStr = GetStringProp(el, "tenderDate", "challanDate", "date") ?? "2024-06-15";
                     var amt = GetDecimalProp(el, "amount", "taxPaid", "totalAmount");
 

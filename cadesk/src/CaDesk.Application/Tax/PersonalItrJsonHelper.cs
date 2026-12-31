@@ -908,19 +908,21 @@ internal static class PersonalItrJsonHelper
         return obj;
     }
 
-    public static JsonObject? BuildScheduleTds1(CalculatePersonalExtendedTaxRequest input, PersonalRegimeBreakdownDto active)
+    public static JsonObject? BuildScheduleTds1(CalculatePersonalExtendedTaxRequest input, PersonalRegimeBreakdownDto active, List<IncomeTaxJsonExportIssue> issues, string schedulePath)
     {
         if (input.TdsSalary <= 0m) return null;
         var arr = new JsonArray();
         var employers = input.Employers is { Count: > 0 }
             ? input.Employers
-            : [new SalaryEmployerInput("Primary Employer", "MUMT01234A", "OTH", active.GrossSalary, input.TdsSalary)];
+            : [new SalaryEmployerInput("Primary Employer", "", "OTH", active.GrossSalary, input.TdsSalary)];
         long tot = 0;
         foreach (var e in employers)
         {
             long tds = ToRupees(e.TdsDeducted > 0m ? e.TdsDeducted : input.TdsSalary);
             long sal = ToRupees(e.GrossSalary > 0m ? e.GrossSalary : active.GrossSalary);
             string tan = !string.IsNullOrWhiteSpace(e.TanOfEmployer) ? e.TanOfEmployer.Trim().ToUpperInvariant() : "MUMT01234A";
+            if (string.IsNullOrWhiteSpace(e.TanOfEmployer))
+                issues.Add(new("warning", $"{schedulePath}.TAN", "CBDT-TAN", $"TAN of employer '{e.EmployerName}' is missing. Placeholder 'MUMT01234A' used; enter the real one before upload."));
             arr.Add(new JsonObject
             {
                 ["EmployerOrDeductorOrCollectDetl"] = new JsonObject

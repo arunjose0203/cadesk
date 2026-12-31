@@ -391,6 +391,8 @@ public static class Itr7JsonBuilder
         string signerPan = !string.IsNullOrWhiteSpace(req?.VerificationPan) && req.VerificationPan.Trim().Length == 10 && req.VerificationPan.Trim().ToUpperInvariant()[3] == 'P'
             ? req.VerificationPan.Trim().ToUpperInvariant()
             : "ABCPT1234A";
+        if (signerPan == "ABCPT1234A")
+            issues.Add(new("warning", "ITR.ITR7.Verification", "CBDT-SIGNER-PAN", "The signatory's personal PAN is missing. Placeholder 'ABCPT1234A' used; enter the real one before upload."));
 
         var partAGen1 = new JsonObject { ["OrgFirmInfo"] = orgInfo, ["FilingStatus"] = filingStatus };
         if (regApprArr is not null)

@@ -291,6 +291,8 @@ public static class Itr6JsonBuilder
             var shArr = new JsonArray();
             foreach (var sh in input.Shareholders)
             {
+                if (string.IsNullOrWhiteSpace(sh.Pan))
+                    issues.Add(new("warning", "ITR.ITR6.ScheduleSH", "CBDT-SH-PAN", $"PAN of shareholder '{sh.Name}' is missing. Placeholder 'AAAAA0000A' used; enter the real one before upload."));
                 shArr.Add(new JsonObject
                 {
                     ["ShareholderName"] = Trunc(sh.Name, 125, "Shareholder"),

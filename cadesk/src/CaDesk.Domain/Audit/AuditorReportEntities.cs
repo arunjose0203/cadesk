@@ -311,10 +311,10 @@ public static class AuditorReportEngine
   <div class='sign-block'>
     <div>For <strong>{Html.E(report.AuditorFirmName)}</strong></div>
     <div style='font-size: 13px;'>Chartered Accountants</div>
-    <div style='font-size: 13px;'>ICAI Firm Registration No.: <strong>{Html.E(report.FirmRegistrationNumber)}</strong></div>
+    <div style='font-size: 13px;'>ICAI Firm Registration No.: <strong>{Html.E(string.IsNullOrWhiteSpace(report.FirmRegistrationNumber) ? "________________" : report.FirmRegistrationNumber)}</strong></div>
     <div style='margin-top: 35px;'><strong>{Html.E(report.PartnerName)}</strong></div>
     <div style='font-size: 13px;'>Partner</div>
-    <div style='font-size: 13px;'>Membership No.: <strong>{Html.E(report.PartnerMembershipNumber)}</strong></div>
+    <div style='font-size: 13px;'>Membership No.: <strong>{Html.E(string.IsNullOrWhiteSpace(report.PartnerMembershipNumber) ? "________________" : report.PartnerMembershipNumber)}</strong></div>
     <div>Place: {Html.E(report.PlaceOfSignature)}</div>
     <div>Date: {asOf}</div>
   </div>

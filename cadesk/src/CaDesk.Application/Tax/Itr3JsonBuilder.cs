@@ -454,13 +454,16 @@ public static class Itr3JsonBuilder
 
         if (input.AdvanceTaxPaid + input.SelfAssessmentTaxPaid > 0m || (input.AdvanceTaxChallans is { Count: > 0 }))
             itr3["ScheduleIT"] = BuildScheduleIt(bizEquivalentReq);
-        var tds1 = BuildScheduleTds1(input, active);
+        var tds1 = BuildScheduleTds1(input, active, issues, "ITR.ITR3.ScheduleTDS1");
         if (tds1 is not null) itr3["ScheduleTDS1"] = tds1;
         var tds2 = BuildScheduleTds2(bizEquivalentReq, issues, "ITR.ITR3.ScheduleTDS2");
         if (tds2 is not null) itr3["ScheduleTDS2"] = tds2;
 
-        string signerPan = !string.IsNullOrWhiteSpace(req?.VerificationPan) && req.VerificationPan.Trim().Length == 10
-            ? req.VerificationPan.Trim().ToUpperInvariant()
+        bool hasSigner = !string.IsNullOrWhiteSpace(req?.VerificationPan) && req.VerificationPan.Trim().Length == 10;
+        if (!hasSigner && pan[3] != 'P')
+            issues.Add(new("warning", "ITR.ITR3.Verification.Declaration.AssesseeVerPAN", "CBDT-SIGNER-PAN", "The signatory's personal PAN is missing. Placeholder 'ABCPA1234A' used; enter the real one before upload."));
+        string signerPan = hasSigner
+            ? req!.VerificationPan!.Trim().ToUpperInvariant()
             : (pan[3] == 'P' ? pan : "ABCPA1234A");
         itr3["Verification"] = new JsonObject
         {

@@ -989,6 +989,8 @@ export function PersonalExtendedTaxTab({ clients, firmName, onSaved, onError, on
               clientId={savedComp.clientId}
               fy={savedComp.financialYear}
               vaultTypeCode="ITR"
+              schemaKey={req.returnFormType === 'ITR-3' ? 'ITR-3' : 'ITR-2'}
+              targetPeriod={savedComp.assessmentYear}
               generating={generatingJson}
               result={jsonResult}
               onGenerate={handleExportJson}

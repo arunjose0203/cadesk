@@ -63,6 +63,7 @@ public static class Keys
     public static readonly ConfigKey<string> SupplierGstin = new("billing.supplier_gstin");
     public static readonly ConfigKey<string> SupplierAddress = new("billing.supplier_address");
     public static readonly ConfigKey<string> BankDetails = new("billing.bank_details");
+    public static readonly ConfigKey<string> FirmRegistrationNumber = new("general.firm_registration_number");
     public static readonly ConfigKey<string> UpiId = new("billing.upi_id");
 
     public static readonly ConfigKey<int> SessionTimeoutMinutes = new("security.session_timeout_min");

@@ -22,8 +22,8 @@ export default function SecurityComplianceVaultPage() {
 
   // Partner Attestation Modal State
   const [showCertifyModal, setShowCertifyModal] = useState<boolean>(false)
-  const [partnerName, setPartnerName] = useState<string>('CA Rajesh Sharma')
-  const [membershipNo, setMembershipNo] = useState<string>('054321')
+  const [partnerName, setPartnerName] = useState<string>('')
+  const [membershipNo, setMembershipNo] = useState<string>('')
   const [whitepaperHtml, setWhitepaperHtml] = useState<string | null>(null)
 
   const loadData = useCallback(async () => {

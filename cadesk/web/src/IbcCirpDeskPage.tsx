@@ -117,15 +117,15 @@ export function IbcCirpDeskPage({ can }: { can?: (p: string) => boolean }) {
   const [formDebtorName, setFormDebtorName] = useState('')
   const [formCin, setFormCin] = useState('')
   const [formBench, setFormBench] = useState('NCLT Mumbai Bench (Court-I)')
-  const [formOrderNo, setFormOrderNo] = useState('CP (IB) No. 1042/MB/2024')
+  const [formOrderNo, setFormOrderNo] = useState('')
   const [formAdmissionDate, setFormAdmissionDate] = useState(new Date().toISOString().split('T')[0])
-  const [formIrpName, setFormIrpName] = useState('CA Rajesh Sharma')
-  const [formIrpRegNo, setFormIrpRegNo] = useState('IBBI/IPA-001/IP-P01234/2020-2021/11987')
-  const [formRpName, setFormRpName] = useState('CA Rajesh Sharma')
-  const [formRpRegNo, setFormRpRegNo] = useState('IBBI/IPA-001/IP-P01234/2020-2021/11987')
+  const [formIrpName, setFormIrpName] = useState('')
+  const [formIrpRegNo, setFormIrpRegNo] = useState('')
+  const [formRpName, setFormRpName] = useState('')
+  const [formRpRegNo, setFormRpRegNo] = useState('')
   const [formMoratorium, setFormMoratorium] = useState(true)
   const [formStage, setFormStage] = useState<CirpStage>('CocConstituted')
-  const [formStatusNote, setFormStatusNote] = useState('Public announcement published in Financial Express & Navshakti.')
+  const [formStatusNote, setFormStatusNote] = useState('')
 
   // CoC Member Form State
   const [memberCreditorName, setMemberCreditorName] = useState('')
@@ -148,7 +148,7 @@ export function IbcCirpDeskPage({ can }: { can?: (p: string) => boolean }) {
   // PUFE Form State
   const [pufeType, setPufeType] = useState<PufeType>('PreferentialSec43')
   const [pufeDate, setPufeDate] = useState(new Date(Date.now() - 180 * 86400000).toISOString().split('T')[0])
-  const [pufeCounterparty, setPufeCounterparty] = useState('Zenith Suppliers Pvt Ltd')
+  const [pufeCounterparty, setPufeCounterparty] = useState('')
   const [pufeIsRelatedParty, setPufeIsRelatedParty] = useState(false)
   const [pufeAmount, setPufeAmount] = useState<number>(45000000)
   const [pufeRecoverable, setPufeRecoverable] = useState<number>(45000000)
@@ -158,10 +158,10 @@ export function IbcCirpDeskPage({ can }: { can?: (p: string) => boolean }) {
   // Valuation Form State
   const [valClass, setValClass] = useState<AssetValuationClass>('LandAndBuilding')
   const [valDesc, setValDesc] = useState('Manufacturing unit at Plot No. 44, MIDC Industrial Area, Pune')
-  const [val1Name, setVal1Name] = useState('M/s Adarsh Valuers & Co.')
+  const [val1Name, setVal1Name] = useState('')
   const [val1Fair, setVal1Fair] = useState<number>(125000000)
   const [val1Liq, setVal1Liq] = useState<number>(85000000)
-  const [val2Name, setVal2Name] = useState('M/s Apex Registered Valuers LLP')
+  const [val2Name, setVal2Name] = useState('')
   const [val2Fair, setVal2Fair] = useState<number>(120000000)
   const [val2Liq, setVal2Liq] = useState<number>(82000000)
 

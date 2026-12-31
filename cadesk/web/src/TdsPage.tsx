@@ -91,15 +91,15 @@ export const TdsPage: React.FC = () => {
   // LDC Form State
   const [ldcForm, setLdcForm] = useState<CreateLdcRequest>({
     clientId: '',
-    certificateNumber: 'LDC/2026/098',
+    certificateNumber: '',
     financialYear: '2026-27',
     section: '194C',
     validFrom: '2026-04-01',
     validTo: '2027-03-31',
     specifiedRate: 0.5,
     thresholdAmount: 5000000,
-    deducteePan: 'AAACP1234D',
-    deducteeName: 'Alpha Logistics Pvt Ltd'
+    deducteePan: '',
+    deducteeName: ''
   })
 
   // Map Modal State

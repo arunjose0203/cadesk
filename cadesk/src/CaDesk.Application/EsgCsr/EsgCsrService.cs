@@ -1,4 +1,5 @@
 using CaDesk.Application.Abstractions;
+using CaDesk.Domain.Audit;
 using CaDesk.Domain.EsgCsr;
 using Microsoft.EntityFrameworkCore;
 
@@ -487,7 +488,7 @@ public class EsgCsrService : IEsgCsrService
 
         entity.CertifiedByName = req.AuditorName;
         entity.CertifiedMembershipNo = req.MembershipNo;
-        entity.Udin = req.Udin;
+        entity.Udin = UdinValidator.Require(req.Udin);
         entity.CertifiedAt = DateTimeOffset.UtcNow;
         entity.Status = CsrComplianceStatus.Certified;
         entity.UpdatedAt = DateTime.UtcNow;
@@ -504,7 +505,7 @@ public class EsgCsrService : IEsgCsrService
 
         entity.AssuranceAuditorName = req.AuditorName;
         entity.AssuranceAuditorMembershipNo = req.MembershipNo;
-        entity.AssuranceUdin = req.Udin;
+        entity.AssuranceUdin = UdinValidator.Require(req.Udin);
         entity.AssuranceType = req.AssuranceType;
         entity.AssuranceCertifiedAt = DateTimeOffset.UtcNow;
         entity.UpdatedAt = DateTime.UtcNow;
@@ -525,7 +526,7 @@ public class EsgCsrService : IEsgCsrService
         string clientName = report.Client?.Name ?? "Corporate Client";
         string clientCin = (report.Client?.TaxIds != null && report.Client.TaxIds.TryGetValue("CIN", out var c))
             ? c
-            : ((report.Client?.TaxIds != null && report.Client.TaxIds.TryGetValue("PAN", out var p)) ? p : (report.Client?.Code ?? "L00000MH2020PLC123456"));
+            : ((report.Client?.TaxIds != null && report.Client.TaxIds.TryGetValue("PAN", out var p)) ? p : "Not entered");
 
         return BrsrCoreCalculationEngine.GenerateAssuranceDossierHtml(report, clientName, clientCin);
     }

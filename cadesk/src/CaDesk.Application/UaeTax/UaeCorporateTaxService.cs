@@ -300,7 +300,7 @@ public class UaeCorporateTaxService : IUaeCorporateTaxService
             throw new KeyNotFoundException($"UAE Corporate Tax Return {returnId} not found.");
 
         var clientName = ret.Client?.Name ?? "UAE Entity";
-        var trn = ret.TaxProfile?.CorporateTaxTrn ?? "100000000000000";
+        var trn = ret.TaxProfile?.CorporateTaxTrn ?? "";
 
         var json = ret.SubmissionPayloadJson ?? GenerateEmaraTaxJson(ret, ret.TaxProfile ?? new UaeTaxProfile());
         var xml = GenerateEmaraTaxXml(ret, clientName, trn);

@@ -68,7 +68,7 @@ export function AntiProfiteeringPage() {
     gstNotificationId: undefined,
     notificationReference: '',
     rateCutEffectiveDate: '2024-07-01',
-    leadAuditorName: 'CA Sneha Mehra, Partner'
+    leadAuditorName: ''
   })
 
   const [skuForm, setSkuForm] = useState<SaveSkuItemRequest>({
@@ -111,8 +111,8 @@ export function AntiProfiteeringPage() {
   })
 
   const [certifyForm, setCertifyForm] = useState<CertifyAssessmentRequest>({
-    leadAuditorName: 'CA Sneha Mehra, FCA, Partner',
-    udin: `24078512AAAAAP${Math.floor(1000 + Math.random() * 9000)}`
+    leadAuditorName: '',
+    udin: ''
   })
 
   // Load clients & notifications
@@ -504,7 +504,7 @@ export function AntiProfiteeringPage() {
                 gstNotificationId: notifications.length > 0 ? notifications[0].id : undefined,
                 notificationReference: notifications.length > 0 ? notifications[0].notificationNumber : '',
                 rateCutEffectiveDate: notifications.length > 0 ? notifications[0].effectiveDate.substring(0, 10) : '2024-07-01',
-                leadAuditorName: 'CA Sneha Mehra, Partner'
+                leadAuditorName: ''
               })
               setShowAssessmentModal(true)
             }}
@@ -1026,7 +1026,7 @@ export function AntiProfiteeringPage() {
                 disabled={!selectedAssessmentId}
                 className="px-3 py-1.5 text-xs font-medium text-white bg-amber-600 hover:bg-amber-700 rounded-lg shadow-sm transition"
               >
-                {currentAssessment?.udin ? 'Re-Certify / Update UDIN' : 'Certify Assessment (Generate UDIN)'}
+                {currentAssessment?.udin ? 'Re-Certify / Update UDIN' : 'Certify Assessment (enter UDIN)'}
               </button>
               {currentAssessment?.statutoryReportText && (
                 <button

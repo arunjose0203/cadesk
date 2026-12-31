@@ -103,10 +103,10 @@ export function ForeignRemittancePage() {
   const [firmsClientId, setFirmsClientId] = useState('')
   const [firmsType, setFirmsType] = useState<FirmsFilingType>('FcGpr')
   const [firmsRefNo, setFirmsRefNo] = useState('FIRMS/FC-GPR/2025/001')
-  const [firmsCin, setFirmsCin] = useState('U72900MH2021PTC123456')
-  const [firmsEntityName, setFirmsEntityName] = useState('Zenith Robotics India Pvt Ltd')
-  const [firmsPan, setFirmsPan] = useState('AABCZ1234F')
-  const [firmsNrName, setFirmsNrName] = useState('Global Ventures LLC')
+  const [firmsCin, setFirmsCin] = useState('')
+  const [firmsEntityName, setFirmsEntityName] = useState('')
+  const [firmsPan, setFirmsPan] = useState('')
+  const [firmsNrName, setFirmsNrName] = useState('')
   const [firmsNrCountry, setFirmsNrCountry] = useState('United States')
   const [firmsInstrumentType, setFirmsInstrumentType] = useState<CapitalInstrumentType>('EquityShares')
   const [firmsCount, setFirmsCount] = useState<number>(50000)
@@ -116,7 +116,7 @@ export function ForeignRemittancePage() {
   const firmsExchangeRate = 85.0
   const [firmsAllotmentDate, setFirmsAllotmentDate] = useState(new Date().toISOString().split('T')[0])
   const [firmsValMethod, setFirmsValMethod] = useState('DiscountedCashFlow')
-  const [firmsValuer, setFirmsValuer] = useState('Apex Capital Advisors (SEBI Merchant Banker)')
+  const [firmsValuer, setFirmsValuer] = useState('')
   const firmsFdiRoute: FdiEntryRoute = 'AutomaticRoute'
   const firmsSectoralCap = 100
   const firmsPostPct = 25.5
@@ -137,9 +137,9 @@ export function ForeignRemittancePage() {
   // Form states for FLA
   const [flaClientId, setFlaClientId] = useState('')
   const [flaFy, setFlaFy] = useState('2024-25')
-  const [flaCin, setFlaCin] = useState('L72200DL2018PLC334455')
-  const [flaCompanyName, setFlaCompanyName] = useState('Aura Tech Solutions Ltd')
-  const [flaPan, setFlaPan] = useState('AABCA9988K')
+  const [flaCin, setFlaCin] = useState('')
+  const [flaCompanyName, setFlaCompanyName] = useState('')
+  const [flaPan, setFlaPan] = useState('')
   const [flaAuditStatus, setFlaAuditStatus] = useState<FlaAuditStatus>('Audited')
   const [flaPaidUpCapital, setFlaPaidUpCapital] = useState<number>(50000000)
   const [flaReserves, setFlaReserves] = useState<number>(150000000)
@@ -193,11 +193,11 @@ export function ForeignRemittancePage() {
 
   // Signatory forms
   const [certifyForm, setCertifyForm] = useState({
-    caName: 'CA Rajesh V. Sharma',
-    caMembershipNumber: '214589',
-    caFirmName: 'Sharma & Associates LLP',
-    caFrn: '123456N',
-    udin: '25214589BK99887766'
+    caName: '',
+    caMembershipNumber: '',
+    caFirmName: '',
+    caFrn: '',
+    udin: ''
   })
   const [portalAck, setPortalAck] = useState('')
 
@@ -1627,7 +1627,7 @@ export function ForeignRemittancePage() {
                         ...prev,
                         clientId: id,
                         remitterName: clt?.name || '',
-                        remitterPan: clt?.taxIds?.PAN || 'AABCZ1234F'
+                        remitterPan: clt?.taxIds?.PAN || ''
                       }))
                     }}
                     className="w-full mt-1 p-2 border rounded bg-white"

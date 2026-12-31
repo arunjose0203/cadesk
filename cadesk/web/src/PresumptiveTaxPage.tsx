@@ -960,6 +960,8 @@ export function PresumptiveTaxPage({ can }: { can: (p: string) => boolean }) {
                     clientId={selectedComp.clientId}
                     fy={selectedComp.financialYear}
                     vaultTypeCode="ITR_BUS"
+                    schemaKey="ITR-4"
+                    targetPeriod={selectedComp.assessmentYear}
                     generating={exportingItr4}
                     result={itr4Export}
                     onGenerate={async () => {

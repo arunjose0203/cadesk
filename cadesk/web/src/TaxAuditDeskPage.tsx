@@ -39,10 +39,10 @@ export function TaxAuditDeskPage({ can }: { can: (p: string) => boolean }) {
   const [form3CdExport, setForm3CdExport] = useState<IncomeTaxJsonExportResult | null>(null)
   const [exporting3Cd, setExporting3Cd] = useState(false)
   const [form3CdOpts, setForm3CdOpts] = useState<ExportForm3CdJsonRequest>({
-    auditorName: 'Statutory Tax Auditor',
-    auditorMembershipNo: '234567',
-    caFirmName: 'CA Firm & Associates',
-    firmRegNum: '004321S',
+    auditorName: '',
+    auditorMembershipNo: '',
+    caFirmName: '',
+    firmRegNum: '',
     auditorCity: 'Kochi',
     auditorPinCode: '682031',
   })

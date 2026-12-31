@@ -1,5 +1,6 @@
 using System.Text.Json;
 using CaDesk.Application.Abstractions;
+using CaDesk.Application.Configuration;
 using CaDesk.Application.Features;
 using CaDesk.Domain.Audit;
 using CaDesk.Domain.Common;
@@ -9,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CaDesk.Application.Audit;
 
-public class AuditService(IAppDbContext db, ITenantContext tenant, IFeatureFlagService? featureFlags = null)
+public class AuditService(IAppDbContext db, ITenantContext tenant, ISettings settings, IFeatureFlagService? featureFlags = null)
 {
     private static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web);
 
@@ -2052,10 +2053,9 @@ public class AuditService(IAppDbContext db, ITenantContext tenant, IFeatureFlagS
             FirmId = eng.FirmId,
             AuditEngagementId = engagementId,
             AuditorFirmName = firmName,
-            FirmRegistrationNumber = "100123W",
-            PartnerName = partnerName,
-            PartnerMembershipNumber = "045678"
+            PartnerName = partnerName
         };
+        report.FirmRegistrationNumber = await settings.GetAsync(Keys.FirmRegistrationNumber, ct: ct) ?? "";
 
         report.OpinionType = req.OpinionType;
         report.ReportDate = asOfDate;
@@ -2171,6 +2171,8 @@ public class AuditService(IAppDbContext db, ITenantContext tenant, IFeatureFlagS
         }
 
         report.Udin = req.Udin.Trim().ToUpperInvariant();
+        report.PartnerMembershipNumber = report.Udin[2..8]; // a UDIN carries the signing member's number
+        report.FirmRegistrationNumber = await settings.GetAsync(Keys.FirmRegistrationNumber, ct: ct) ?? "";
         report.ReportDate = req.ReportDate;
         report.Status = "IssuedWithUdin";
         report.UpdatedAt = DateTime.UtcNow;
@@ -2179,6 +2181,16 @@ public class AuditService(IAppDbContext db, ITenantContext tenant, IFeatureFlagS
         await db.SaveChangesAsync(ct);
 
         return ToAuditorReportDto(report);
+    }
+
+    /// <summary>The client's CIN from its tax ids or its MCA company record. A missing one is shown as missing.</summary>
+    private async Task<string> CinAsync(Domain.Clients.Client? client, CancellationToken ct)
+    {
+        if (client is null) return "[CIN not entered]";
+        var cin = client.TaxIds.GetValueOrDefault("CIN");
+        if (string.IsNullOrWhiteSpace(cin))
+            cin = await db.Companies.AsNoTracking().Where(c => c.ClientId == client.Id).Select(c => c.Cin).FirstOrDefaultAsync(ct);
+        return string.IsNullOrWhiteSpace(cin) ? "[CIN not entered]" : cin.Trim();
     }
 
     public async Task<AuditorReportHtmlExportDto> ExportAuditorReportHtmlAsync(Guid engagementId, CancellationToken ct = default)
@@ -2191,7 +2203,7 @@ public class AuditService(IAppDbContext db, ITenantContext tenant, IFeatureFlagS
             ?? throw new KeyNotFoundException($"Auditor's report not generated yet for engagement '{engagementId}'.");
 
         var clientName = report.AuditEngagement?.Client?.Name ?? "Client Company Limited";
-        var clientCin = "U74999MH2018PTC305123";
+        var clientCin = await CinAsync(report.AuditEngagement?.Client, ct);
         var fy = report.AuditEngagement?.FinancialYear ?? "2024-25";
 
         var html = AuditorReportEngine.GenerateFullAuditorReportHtml(report, clientName, clientCin, fy);
@@ -2229,8 +2241,8 @@ public class AuditService(IAppDbContext db, ITenantContext tenant, IFeatureFlagS
         var existing = await db.NotesToAccounts.FirstOrDefaultAsync(n => n.AuditEngagementId == engagementId, ct);
 
         var clientName = eng.Client?.Name ?? "The Company";
-        var cin = "U74999MH2018PTC305123";
-        var pan = eng.Client?.TaxIds.GetValueOrDefault("PAN") ?? "AABCT1234F";
+        var cin = await CinAsync(eng.Client, ct);
+        var pan = eng.Client?.TaxIds.GetValueOrDefault("PAN") ?? "[PAN not entered]";
 
         var note1 = $"{clientName} ('the Company') is a public/private limited company domiciled in India and incorporated under the provisions of the Companies Act, 2013 (CIN: {cin}, PAN: {pan}). The Company is primarily engaged in the business of manufacturing, trading, and providing related engineering services. The financial statements were approved and authorized for issue in accordance with a resolution of the Board of Directors.";
 

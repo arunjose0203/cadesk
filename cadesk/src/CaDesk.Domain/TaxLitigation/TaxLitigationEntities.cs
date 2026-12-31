@@ -451,8 +451,8 @@ For and on behalf of: {firmName}";
             appealNumber: appeal.AppealNumber ?? "ITA No. [Draft]/DEL/2026",
             assessmentYear: appeal.AssessmentYear,
             totalPages: totalPages,
-            partnerName: appeal.PartnerCertifiedByName ?? "Audit Partner",
-            membershipNo: appeal.PartnerMembershipNumber ?? "504932",
+            partnerName: appeal.PartnerCertifiedByName ?? "________________",
+            membershipNo: appeal.PartnerMembershipNumber ?? "________________",
             firmName: "CA Desk Legal & Tax Practice"
         );
 

@@ -129,10 +129,10 @@ export function TaxLitigationDeskPage() {
 
   // Certify Form State
   const [certifyForm, setCertifyForm] = useState<CertifyAppealRequest>({
-    partnerMembershipNumber: '504932',
-    partnerName: 'CA Rajesh Sharma',
+    partnerMembershipNumber: '',
+    partnerName: '',
     filingDate: new Date().toISOString().split('T')[0],
-    dinOrAckNumber: `ACK/ITAT/2026/${Math.floor(100000 + Math.random() * 900000)}`
+    dinOrAckNumber: ''
   })
 
   const loadClients = useCallback(async () => {

@@ -370,6 +370,8 @@ export function TrustTaxTab({ clients, onSaved, onError, onSuccess }: Props) {
               clientId={savedComp.clientId}
               fy={savedComp.financialYear}
               vaultTypeCode="ITR"
+              schemaKey="ITR-7"
+              targetPeriod={savedComp.assessmentYear}
               generating={generatingJson}
               result={jsonResult}
               onGenerate={handleExportItr7}

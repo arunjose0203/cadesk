@@ -640,7 +640,7 @@ public static class CostAuditEngine
         var clientName = client?.Name ?? "Client Company Limited";
         var cin = client != null && client.TaxIds.TryGetValue("CIN", out var cVal) && !string.IsNullOrWhiteSpace(cVal)
             ? cVal
-            : (client != null && client.TaxIds.TryGetValue("PAN", out var pVal) && !string.IsNullOrWhiteSpace(pVal) ? pVal : "U00000XX0000PTC000000");
+            : (client != null && client.TaxIds.TryGetValue("PAN", out var pVal) && !string.IsNullOrWhiteSpace(pVal) ? pVal : "Not entered");
 
         sb.AppendLine("# FORM NO. CRA-3");
         sb.AppendLine("### [Pursuant to Section 148(6) of the Companies Act, 2013 and Rule 6(4) of the Companies (Cost Records and Audit) Rules, 2014]");

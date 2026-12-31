@@ -42,12 +42,12 @@ export const McaCompliancePage: React.FC = () => {
   // Company Form State
   const [companyForm, setCompanyForm] = useState<CreateCompanyRequest>({
     clientId: '',
-    cin: 'U72200MH2021PTC123456',
-    companyName: 'Apex Technologies Private Limited',
+    cin: '',
+    companyName: '',
     companyClass: 'Private',
     authorizedCapital: 1000000,
     paidUpCapital: 500000,
-    registeredOfficeAddress: '101 Technopark, Andheri East, Mumbai 400069',
+    registeredOfficeAddress: '',
     rocJurisdiction: 'RoC-Mumbai',
     incorporationDate: '2021-04-15',
     companyStatus: 'Active',
@@ -58,9 +58,9 @@ export const McaCompliancePage: React.FC = () => {
   // Director Form State
   const [directorForm, setDirectorForm] = useState<CreateDirectorRequest>({
     companyId: '',
-    din: '01234567',
-    directorName: 'Arun Kumar Sharma',
-    pan: 'ABCPS1234K',
+    din: '',
+    directorName: '',
+    pan: '',
     designation: 'Director',
     appointmentDate: '2021-04-15',
     cessationDate: null,

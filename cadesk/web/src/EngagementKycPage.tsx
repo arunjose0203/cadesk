@@ -59,25 +59,25 @@ export const EngagementKycPage: React.FC = () => {
   const [kycForm, setKycForm] = useState<SaveClientKycRequest>({
     clientId: '',
     riskRating: 'Low',
-    verificationStatus: 'Verified',
+    verificationStatus: 'Pending',
     constitutionDocumentType: 'CertificateOfIncorporation',
-    constitutionDocumentNumber: 'U72200MH2021PTC123456',
-    panVerified: true,
-    gstinVerified: true,
+    constitutionDocumentNumber: '',
+    panVerified: false,
+    gstinVerified: false,
     addressProofType: 'ElectricityBill',
-    addressProofNumber: 'EB-2024-9988',
-    uboName: 'Arun Kumar',
+    addressProofNumber: '',
+    uboName: '',
     uboShareholdingPercentage: 51.0,
-    uboPan: 'ABCPS1234K',
-    sanctionsCheckCleared: true,
-    adverseMediaCheckCleared: true,
-    riskRationale: 'Operating private limited company with verified directors and standard turnover.'
+    uboPan: '',
+    sanctionsCheckCleared: false,
+    adverseMediaCheckCleared: false,
+    riskRationale: ''
   })
 
   // Template Preview State
   const [templateForm, setTemplateForm] = useState({
     engagementType: 'StatutoryAudit',
-    clientName: 'Reliance Retail Limited',
+    clientName: '',
     financialYear: '2024-25',
     feeStructure: 'FixedFee',
     agreedFeeAmount: 350000

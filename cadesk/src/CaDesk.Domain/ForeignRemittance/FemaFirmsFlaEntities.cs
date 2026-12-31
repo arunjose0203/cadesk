@@ -96,7 +96,7 @@ public class FemaFirmsFiling : TenantEntity
     public decimal ExchangeRate { get; set; } = 85.00m;
 
     public string ValuationMethod { get; set; } = "DiscountedCashFlow"; // DiscountedCashFlow, NetAssetValue
-    public string ValuerName { get; set; } = "M/s Apex Capital Advisors (SEBI Registered Merchant Banker)";
+    public string ValuerName { get; set; } = "";
     public DateTime? ValuationReportDate { get; set; }
 
     // Statutory Limitation & Deadlines
@@ -367,11 +367,11 @@ public static class FemaFirmsEngine
         sb.AppendLine("  <li>Foreign inward remittance proceeds / payment consideration have been routed through normal banking channels with KYC confirmation from the Authorized Dealer (AD) Bank.</li>");
         sb.AppendLine("</ol>");
         sb.AppendLine("<br/>");
-        sb.AppendLine($"<p><strong>Practitioner Name:</strong> {Html.E(filing.CertifiedByCaName ?? "CA Rajesh Sharma")}<br/>");
-        sb.AppendLine($"<strong>ICAI / ICSI Membership No.:</strong> {Html.E(filing.CaMembershipNumber ?? "214589")}<br/>");
-        sb.AppendLine($"<strong>Firm Name:</strong> {Html.E(filing.CaFirmName ?? "Sharma & Associates LLP")}<br/>");
-        sb.AppendLine($"<strong>UDIN:</strong> {Html.E(filing.Udin ?? "24214589BK99887766")}<br/>");
-        sb.AppendLine($"<strong>Date:</strong> {filing.CertifiedAt?.ToString("dd-MMM-yyyy") ?? DateTime.UtcNow.ToString("dd-MMM-yyyy")}</p>");
+        sb.AppendLine($"<p><strong>Practitioner Name:</strong> {Html.E(filing.CertifiedByCaName ?? "________________")}<br/>");
+        sb.AppendLine($"<strong>ICAI / ICSI Membership No.:</strong> {Html.E(filing.CaMembershipNumber ?? "________________")}<br/>");
+        sb.AppendLine($"<strong>Firm Name:</strong> {Html.E(filing.CaFirmName ?? "________________")}<br/>");
+        sb.AppendLine($"<strong>UDIN:</strong> {Html.E(filing.Udin ?? "________________")}<br/>");
+        sb.AppendLine($"<strong>Date:</strong> {filing.CertifiedAt?.ToString("dd-MMM-yyyy") ?? "Not certified"}</p>");
         sb.AppendLine("</div>");
 
         sb.AppendLine("</body></html>");
@@ -510,9 +510,9 @@ public static class RbiFlaEngine
         sb.AppendLine("</table>");
 
         sb.AppendLine("<div style='margin-top:25px; border-top:1px dashed #94a3b8; padding-top:12px; font-size:11px;'>");
-        sb.AppendLine($"<p><strong>Verified &amp; Certified by Chartered Accountant:</strong> {Html.E(fla.CertifiedByCa ?? "CA Rajesh Sharma")}<br/>");
-        sb.AppendLine($"<strong>UDIN:</strong> {Html.E(fla.Udin ?? "24214589BK99887766")}<br/>");
-        sb.AppendLine($"<strong>Date of Verification:</strong> {fla.CertifiedAt?.ToString("dd-MMM-yyyy") ?? DateTime.UtcNow.ToString("dd-MMM-yyyy")}</p>");
+        sb.AppendLine($"<p><strong>Verified &amp; Certified by Chartered Accountant:</strong> {Html.E(fla.CertifiedByCa ?? "________________")}<br/>");
+        sb.AppendLine($"<strong>UDIN:</strong> {Html.E(fla.Udin ?? "________________")}<br/>");
+        sb.AppendLine($"<strong>Date of Verification:</strong> {fla.CertifiedAt?.ToString("dd-MMM-yyyy") ?? "Not certified"}</p>");
         sb.AppendLine("</div>");
 
         sb.AppendLine("</body></html>");

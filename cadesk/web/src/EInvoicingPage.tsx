@@ -190,18 +190,17 @@ export const EInvoicingPage: React.FC<EInvoicingPageProps> = ({ can }) => {
 
   const handleOpenGenInvoice = () => {
     const curClient = clients.find(c => c.id === (selectedClientId || clients[0]?.id))
-    const randomDocNo = 'INV/' + new Date().getFullYear() + '/' + Math.floor(1000 + Math.random() * 9000)
     setInvoiceForm({
       clientId: curClient?.id || '',
       invoiceId: null,
       docType: 1,
-      docNumber: randomDocNo,
+      docNumber: '',
       docDate: new Date().toISOString().split('T')[0],
       financialYear: '2024-25',
-      supplierGstin: curClient?.taxIds?.['GSTIN'] || '27AAAAA0000A1Z5',
-      supplierTradeName: curClient?.name || 'Firm Registered Supplier',
-      recipientGstin: '29ABCDE1234F1Z5',
-      recipientLegalName: 'Acme Enterprise Solutions Pvt Ltd',
+      supplierGstin: curClient?.taxIds?.['GSTIN'] || '',
+      supplierTradeName: curClient?.name || '',
+      recipientGstin: '',
+      recipientLegalName: '',
       supplyType: 1,
       totalTaxableValue: 100000,
       cgstAmount: 9000,
@@ -216,7 +215,7 @@ export const EInvoicingPage: React.FC<EInvoicingPageProps> = ({ can }) => {
 
   const handleOpenGenEwb = (fromInv?: EInvoiceDto) => {
     const curClient = clients.find(c => c.id === (fromInv?.clientId || selectedClientId || clients[0]?.id))
-    const docNo = fromInv ? fromInv.docNumber : 'INV/' + new Date().getFullYear() + '/' + Math.floor(1000 + Math.random() * 9000)
+    const docNo = fromInv ? fromInv.docNumber : ''
     setEwbForm({
       clientId: fromInv?.clientId || curClient?.id || '',
       eInvoiceId: fromInv?.id || null,
@@ -225,12 +224,12 @@ export const EInvoicingPage: React.FC<EInvoicingPageProps> = ({ can }) => {
       docType: fromInv ? 'INV' : 'INV',
       docNumber: docNo,
       docDate: fromInv ? fromInv.docDate : new Date().toISOString().split('T')[0],
-      fromGstin: fromInv ? fromInv.supplierGstin : (curClient?.taxIds?.['GSTIN'] || '27AAAAA0000A1Z5'),
-      fromTradeName: fromInv ? fromInv.supplierTradeName : (curClient?.name || 'Firm Goods Depot'),
+      fromGstin: fromInv ? fromInv.supplierGstin : (curClient?.taxIds?.['GSTIN'] || ''),
+      fromTradeName: fromInv ? fromInv.supplierTradeName : (curClient?.name || ''),
       fromPincode: '400001',
       fromStateCode: 27,
-      toGstin: fromInv ? fromInv.recipientGstin : '29ABCDE1234F1Z5',
-      toTradeName: fromInv ? fromInv.recipientLegalName : 'Destination Logistics Hub',
+      toGstin: fromInv ? fromInv.recipientGstin : '',
+      toTradeName: fromInv ? fromInv.recipientLegalName : '',
       toPincode: '560001',
       toStateCode: 29,
       totalValue: fromInv ? fromInv.totalInvoiceValue : 118000,
@@ -238,9 +237,9 @@ export const EInvoicingPage: React.FC<EInvoicingPageProps> = ({ can }) => {
       distanceKm: 980,
       transportMode: 1,
       vehicleType: 1,
-      vehicleNumber: 'MH02AB1234',
-      transporterId: '27TRANS1234A1Z9',
-      transporterName: 'Express Cargo Logistics'
+      vehicleNumber: '',
+      transporterId: '',
+      transporterName: ''
     })
     setShowGenEwbModal(true)
   }

@@ -4,6 +4,9 @@ import { openDesk, signUpFirm } from './helpers'
 /* The subscription page around a Razorpay payment. Razorpay itself is stood in for; the server's rules are covered
    by SubscriptionPaymentTests. */
 
+// a built app's service worker would send the requests itself, past the stand-ins below
+test.use({ serviceWorkers: 'block' })
+
 const order = (status: string, paymentUrl: string | null) => ({
   success: true, planTier: 'STARTER', status, invoiceNumber: 'CD/2026-27/0042', totalAmountPaid: 0, cgstAmount: 0, sgstAmount: 0,
   igstAmount: 0, message: status === 'Paid' ? 'Payment received for invoice #CD/2026-27/0042.' : 'Checkout link ready.',

@@ -221,7 +221,7 @@ public static class Itr2JsonBuilder
                 AdvanceTaxChallans: input.AdvanceTaxChallans));
         }
 
-        var tds1 = BuildScheduleTds1(input, active);
+        var tds1 = BuildScheduleTds1(input, active, issues, "ITR.ITR2.ScheduleTDS1");
         if (tds1 is not null) itr2["ScheduleTDS1"] = tds1;
         var tds2 = BuildScheduleTds2(new CalculateBusinessTaxRequest(
             ClientId: comp.ClientId,
@@ -229,8 +229,11 @@ public static class Itr2JsonBuilder
             TdsCreditEntries: input.TdsCreditEntries), issues, "ITR.ITR2.ScheduleTDS2");
         if (tds2 is not null) itr2["ScheduleTDS2"] = tds2;
 
-        string signerPan = !string.IsNullOrWhiteSpace(req?.VerificationPan) && req.VerificationPan.Trim().Length == 10
-            ? req.VerificationPan.Trim().ToUpperInvariant()
+        bool hasSigner = !string.IsNullOrWhiteSpace(req?.VerificationPan) && req.VerificationPan.Trim().Length == 10;
+        if (!hasSigner && pan[3] != 'P')
+            issues.Add(new("warning", "ITR.ITR2.Verification.Declaration.AssesseeVerPAN", "CBDT-SIGNER-PAN", "The signatory's personal PAN is missing. Placeholder 'ABCPA1234A' used; enter the real one before upload."));
+        string signerPan = hasSigner
+            ? req!.VerificationPan!.Trim().ToUpperInvariant()
             : (pan[3] == 'P' ? pan : "ABCPA1234A");
         itr2["Verification"] = new JsonObject
         {
