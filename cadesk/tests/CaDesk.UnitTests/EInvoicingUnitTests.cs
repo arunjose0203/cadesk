@@ -29,32 +29,11 @@ public class EInvoicingUnitTests
     }
 
     [Fact]
-    public void IrnGenerator_GeneratesSignedQrPayload_ContainsMandatoryAttributes()
+    public void IrnGenerator_MatchesThePortalsPublishedSample()
     {
-        var supplierGstin = "27AAACB1234F1Z5";
-        var recipientGstin = "29BBBCB5678G1Z2";
-        var docNo = "INV-2024-100";
-        var docDate = new DateOnly(2024, 10, 15);
-        var totalVal = 118000m;
-        var irn = IrnGenerator.GenerateIrn(supplierGstin, "2024-25", "INV", docNo);
-
-        var qr = IrnGenerator.GenerateSignedQrPayload(
-            supplierGstin,
-            recipientGstin,
-            docNo,
-            docDate,
-            totalVal,
-            itemCount: 3,
-            mainHsn: "998311",
-            irn: irn
-        );
-
-        Assert.Contains(supplierGstin, qr);
-        Assert.Contains(recipientGstin, qr);
-        Assert.Contains(docNo, qr);
-        Assert.Contains("118000", qr);
-        Assert.Contains(irn, qr);
-        Assert.Contains("NIC-IRP-SIG-", qr);
+        // From the sample response on einv-apisandbox.nic.in (Generate IRN 1.03)
+        Assert.Equal("11f8ef701fe294d4a14aad0b12457e62775d0fdc41a0acf05b74fbb2ddc47acb",
+            IrnGenerator.GenerateIrn("37ARZPT4384Q1MT", "2020-21", "INV", "DD-20200804-9"));
     }
 
     [Theory]
@@ -84,12 +63,13 @@ public class EInvoicingUnitTests
     [Fact]
     public void EwbValidityCalculator_CalculateExpiry_SetsCorrectTimestamp()
     {
-        var start = new DateTimeOffset(2024, 10, 10, 12, 0, 0, TimeSpan.Zero);
+        var start = new DateTimeOffset(2024, 10, 10, 20, 0, 0, TimeSpan.Zero); // 11 Oct, 01:30 in India
         int distance = 350; // 2 days
 
         var expiry = EwbValidityCalculator.CalculateExpiry(start, distance, EwbVehicleType.Regular);
 
-        var expected = new DateTimeOffset(2024, 10, 12, 12, 0, 0, TimeSpan.Zero);
+        // day 1 ends at midnight of the 12th, day 2 at midnight of the 13th (Rule 138(10))
+        var expected = new DateTimeOffset(2024, 10, 14, 0, 0, 0, TimeSpan.FromHours(5.5));
         Assert.Equal(expected, expiry);
     }
 

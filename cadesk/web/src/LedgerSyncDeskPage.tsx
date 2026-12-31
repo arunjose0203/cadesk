@@ -994,7 +994,7 @@ export function LedgerSyncDeskPage() {
                 <label className="block text-xs font-medium text-gray-700 mb-1">Target Client Entity</label>
                 <select
                   value={agentForm.clientId}
-                  onChange={e => setAgentForm({ ...agentForm, clientId: e.target.value })}
+                  onChange={e => setAgentForm(prev => ({ ...prev, clientId: e.target.value }))}
                   className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border"
                   required
                 >
@@ -1011,7 +1011,7 @@ export function LedgerSyncDeskPage() {
                   <input
                     type="text"
                     value={agentForm.agentName}
-                    onChange={e => setAgentForm({ ...agentForm, agentName: e.target.value })}
+                    onChange={e => setAgentForm(prev => ({ ...prev, agentName: e.target.value }))}
                     placeholder="e.g. Accounts Server Agent"
                     className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border"
                     required
@@ -1021,7 +1021,7 @@ export function LedgerSyncDeskPage() {
                   <label className="block text-xs font-medium text-gray-700 mb-1">ERP Software</label>
                   <select
                     value={agentForm.erpType}
-                    onChange={e => setAgentForm({ ...agentForm, erpType: e.target.value as ErpType })}
+                    onChange={e => setAgentForm(prev => ({ ...prev, erpType: e.target.value as ErpType }))}
                     className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border"
                   >
                     <option value="TallyPrime">Tally Prime (XML/HTTP)</option>
@@ -1036,7 +1036,7 @@ export function LedgerSyncDeskPage() {
                   <input
                     type="text"
                     value={agentForm.hostUrl}
-                    onChange={e => setAgentForm({ ...agentForm, hostUrl: e.target.value })}
+                    onChange={e => setAgentForm(prev => ({ ...prev, hostUrl: e.target.value }))}
                     placeholder="http://localhost:9000"
                     className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border font-mono"
                     required
@@ -1047,7 +1047,7 @@ export function LedgerSyncDeskPage() {
                   <input
                     type="text"
                     value={agentForm.companyName}
-                    onChange={e => setAgentForm({ ...agentForm, companyName: e.target.value })}
+                    onChange={e => setAgentForm(prev => ({ ...prev, companyName: e.target.value }))}
                     placeholder="Acme Corp Ltd (2026-27)"
                     className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border"
                     required
@@ -1060,7 +1060,7 @@ export function LedgerSyncDeskPage() {
                 <input
                   type="number"
                   value={agentForm.syncFrequencyMinutes}
-                  onChange={e => setAgentForm({ ...agentForm, syncFrequencyMinutes: parseInt(e.target.value) || 15 })}
+                  onChange={e => setAgentForm(prev => ({ ...prev, syncFrequencyMinutes: parseInt(e.target.value) || 15 }))}
                   min={1}
                   max={1440}
                   className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border"
@@ -1074,7 +1074,7 @@ export function LedgerSyncDeskPage() {
                     <input
                       type="checkbox"
                       checked={agentForm.syncDaybook}
-                      onChange={e => setAgentForm({ ...agentForm, syncDaybook: e.target.checked })}
+                      onChange={e => setAgentForm(prev => ({ ...prev, syncDaybook: e.target.checked }))}
                       className="rounded text-indigo-600"
                     />
                     Sync Daybook Vouchers
@@ -1083,7 +1083,7 @@ export function LedgerSyncDeskPage() {
                     <input
                       type="checkbox"
                       checked={agentForm.syncMasters}
-                      onChange={e => setAgentForm({ ...agentForm, syncMasters: e.target.checked })}
+                      onChange={e => setAgentForm(prev => ({ ...prev, syncMasters: e.target.checked }))}
                       className="rounded text-indigo-600"
                     />
                     Sync Ledger Masters
@@ -1129,7 +1129,7 @@ export function LedgerSyncDeskPage() {
                   <label className="block text-xs font-medium text-gray-700 mb-1">Target ERP Agent</label>
                   <select
                     value={outgoingForm.agentConfigId}
-                    onChange={e => setOutgoingForm({ ...outgoingForm, agentConfigId: e.target.value })}
+                    onChange={e => setOutgoingForm(prev => ({ ...prev, agentConfigId: e.target.value }))}
                     className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border"
                     required
                   >
@@ -1143,7 +1143,7 @@ export function LedgerSyncDeskPage() {
                   <label className="block text-xs font-medium text-gray-700 mb-1">Audit Reason Category</label>
                   <select
                     value={outgoingForm.auditReason}
-                    onChange={e => setOutgoingForm({ ...outgoingForm, auditReason: e.target.value as AuditReasonCategory })}
+                    onChange={e => setOutgoingForm(prev => ({ ...prev, auditReason: e.target.value as AuditReasonCategory }))}
                     className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border"
                   >
                     <option value="DepreciationSec32">Depreciation Sec 32</option>
@@ -1161,7 +1161,7 @@ export function LedgerSyncDeskPage() {
                   <label className="block text-xs font-medium text-gray-700 mb-1">Voucher Type</label>
                   <select
                     value={outgoingForm.voucherType}
-                    onChange={e => setOutgoingForm({ ...outgoingForm, voucherType: e.target.value as ErpVoucherType })}
+                    onChange={e => setOutgoingForm(prev => ({ ...prev, voucherType: e.target.value as ErpVoucherType }))}
                     className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border"
                   >
                     <option value="Journal">Journal</option>
@@ -1175,7 +1175,7 @@ export function LedgerSyncDeskPage() {
                   <input
                     type="text"
                     value={outgoingForm.referenceNumber}
-                    onChange={e => setOutgoingForm({ ...outgoingForm, referenceNumber: e.target.value })}
+                    onChange={e => setOutgoingForm(prev => ({ ...prev, referenceNumber: e.target.value }))}
                     className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border font-mono"
                     required
                   />
@@ -1188,7 +1188,7 @@ export function LedgerSyncDeskPage() {
                   <input
                     type="text"
                     value={outgoingForm.debitLedger}
-                    onChange={e => setOutgoingForm({ ...outgoingForm, debitLedger: e.target.value })}
+                    onChange={e => setOutgoingForm(prev => ({ ...prev, debitLedger: e.target.value }))}
                     className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border"
                     required
                   />
@@ -1198,7 +1198,7 @@ export function LedgerSyncDeskPage() {
                   <input
                     type="text"
                     value={outgoingForm.creditLedger}
-                    onChange={e => setOutgoingForm({ ...outgoingForm, creditLedger: e.target.value })}
+                    onChange={e => setOutgoingForm(prev => ({ ...prev, creditLedger: e.target.value }))}
                     className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border"
                     required
                   />
@@ -1211,7 +1211,7 @@ export function LedgerSyncDeskPage() {
                   <input
                     type="number"
                     value={outgoingForm.amount}
-                    onChange={e => setOutgoingForm({ ...outgoingForm, amount: parseFloat(e.target.value) || 0 })}
+                    onChange={e => setOutgoingForm(prev => ({ ...prev, amount: parseFloat(e.target.value) || 0 }))}
                     min={0.01}
                     step={0.01}
                     className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border"
@@ -1223,7 +1223,7 @@ export function LedgerSyncDeskPage() {
                   <input
                     type="date"
                     value={outgoingForm.voucherDate}
-                    onChange={e => setOutgoingForm({ ...outgoingForm, voucherDate: e.target.value })}
+                    onChange={e => setOutgoingForm(prev => ({ ...prev, voucherDate: e.target.value }))}
                     className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border"
                     required
                   />
@@ -1235,7 +1235,7 @@ export function LedgerSyncDeskPage() {
                 <textarea
                   rows={2}
                   value={outgoingForm.narration}
-                  onChange={e => setOutgoingForm({ ...outgoingForm, narration: e.target.value })}
+                  onChange={e => setOutgoingForm(prev => ({ ...prev, narration: e.target.value }))}
                   className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border"
                   required
                 />

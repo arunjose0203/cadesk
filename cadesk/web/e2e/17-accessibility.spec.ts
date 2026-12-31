@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { addClient, openDesk, signUpFirm } from './helpers'
+import { addClient, api, openDesk, setFirmPlanViaOps, signUpFirm } from './helpers'
 
 /* Sprint 80.5: WCAG 2.1 A/AA checks on the screens every user passes through, in both themes. Automated checks
    find missing names, labels and contrast; they don't replace a pass with a keyboard and a screen reader. */
@@ -32,6 +32,26 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await page.waitForLoadState('networkidle')
         await expectAccessible(page, desk)
       }
+      await page.getByRole('tab', { name: 'GSTR-9 (annual)' }).click()
+      await expectAccessible(page, 'GSTR-9 (annual)')
+    })
+
+    test('E-invoices and Payments', async ({ page }) => {
+      const firm = await signUpFirm(page)
+      const me = await api(page.request, firm, 'GET', '/api/auth/me') as { firmId: string }
+      setFirmPlanViaOps(me.firmId, 'GROWTH')
+      for (const f of ['einvoicing', 'banking', 'connected-banking']) {
+        await api(page.request, firm, 'POST', `/api/features/${f}`, { enabled: true })
+      }
+      await addClient(page.request, firm, 'Kochi Spices Exports Pvt Ltd')
+      await openDesk(page, 'einvoicing')
+      await expect(page.getByRole('heading', { name: 'E-invoices and e-way bills' })).toBeVisible()
+      await expectAccessible(page, 'einvoicing')
+
+      await openDesk(page, 'banking')
+      await page.getByRole('button', { name: 'Payments', exact: true }).click()
+      await expect(page.getByRole('heading', { name: 'Payments' })).toBeVisible()
+      await expectAccessible(page, 'payments')
     })
   })
 }

@@ -58,11 +58,11 @@ export function TaxPage() {
     financialYear: '2025-26',
     taxpayerCategory: 'individual',
     optedRegime: null,
-    grossSalary: 1200000,
-    hraReceived: 120000,
-    rentPaid: 150000,
+    grossSalary: 0,
+    hraReceived: 0,
+    rentPaid: 0,
     isMetro: true,
-    professionalTax: 2500,
+    professionalTax: 0,
     annualRentReceived: 0,
     municipalTaxesPaid: 0,
     housingLoanInterest: 0,
@@ -70,23 +70,23 @@ export function TaxPage() {
     businessGrossTurnover: 0,
     netProfit: 0,
     presumptiveSection: null,
-    stcg111A: 50000,
+    stcg111A: 0,
     stcgNormal: 0,
-    ltcg112A: 200000,
+    ltcg112A: 0,
     ltcg112: 0,
-    savingsInterest: 15000,
-    fdInterest: 25000,
-    dividendIncome: 10000,
+    savingsInterest: 0,
+    fdInterest: 0,
+    dividendIncome: 0,
     otherIncome: 0,
-    section80C: 150000,
-    section80Ccd1B: 50000,
-    section80D: 25000,
+    section80C: 0,
+    section80Ccd1B: 0,
+    section80D: 0,
     section80E: 0,
     section80G: 0,
-    section80Tta: 10000,
-    tdsPaid: 60000,
+    section80Tta: 0,
+    tdsPaid: 0,
     tcsPaid: 0,
-    advanceTaxPaid: 20000,
+    advanceTaxPaid: 0,
     selfAssessmentTaxPaid: 0,
     notes: 'Salaried IT professional with equity investments'
   })
@@ -396,7 +396,7 @@ export function TaxPage() {
                 <label style={{ display: 'block', fontSize: '13px', fontWeight: 500, marginBottom: '4px', color: 'var(--text-secondary)' }}>Select Client</label>
                 <select
                   value={form.clientId}
-                  onChange={e => setForm({ ...form, clientId: e.target.value })}
+                  onChange={e => setForm(prev => ({ ...prev, clientId: e.target.value }))}
                   style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)' }}
                 >
                   <option value="">-- Choose Client --</option>
@@ -413,7 +413,7 @@ export function TaxPage() {
                   onChange={e => {
                     const ay = e.target.value
                     const fy = ay === '2026-27' ? '2025-26' : ay === '2025-26' ? '2024-25' : '2023-24'
-                    setForm({ ...form, assessmentYear: ay, financialYear: fy })
+                    setForm(prev => ({ ...prev, assessmentYear: ay, financialYear: fy }))
                   }}
                   style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)' }}
                 >
@@ -435,7 +435,7 @@ export function TaxPage() {
                   <input
                     type="number"
                     value={form.grossSalary}
-                    onChange={e => setForm({ ...form, grossSalary: Number(e.target.value) })}
+                    onChange={e => setForm(prev => ({ ...prev, grossSalary: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)' }}
                   />
                 </div>
@@ -444,7 +444,7 @@ export function TaxPage() {
                   <input
                     type="number"
                     value={form.hraReceived}
-                    onChange={e => setForm({ ...form, hraReceived: Number(e.target.value) })}
+                    onChange={e => setForm(prev => ({ ...prev, hraReceived: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)' }}
                   />
                 </div>
@@ -453,7 +453,7 @@ export function TaxPage() {
                   <input
                     type="number"
                     value={form.rentPaid}
-                    onChange={e => setForm({ ...form, rentPaid: Number(e.target.value) })}
+                    onChange={e => setForm(prev => ({ ...prev, rentPaid: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)' }}
                   />
                 </div>
@@ -462,7 +462,7 @@ export function TaxPage() {
                   <input
                     type="number"
                     value={form.professionalTax}
-                    onChange={e => setForm({ ...form, professionalTax: Number(e.target.value) })}
+                    onChange={e => setForm(prev => ({ ...prev, professionalTax: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)' }}
                   />
                 </div>
@@ -480,7 +480,7 @@ export function TaxPage() {
                   <input
                     type="number"
                     value={form.annualRentReceived}
-                    onChange={e => setForm({ ...form, annualRentReceived: Number(e.target.value) })}
+                    onChange={e => setForm(prev => ({ ...prev, annualRentReceived: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)' }}
                   />
                 </div>
@@ -489,7 +489,7 @@ export function TaxPage() {
                   <input
                     type="number"
                     value={form.housingLoanInterest}
-                    onChange={e => setForm({ ...form, housingLoanInterest: Number(e.target.value) })}
+                    onChange={e => setForm(prev => ({ ...prev, housingLoanInterest: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)' }}
                   />
                 </div>
@@ -507,7 +507,7 @@ export function TaxPage() {
                   <input
                     type="number"
                     value={form.stcg111A}
-                    onChange={e => setForm({ ...form, stcg111A: Number(e.target.value) })}
+                    onChange={e => setForm(prev => ({ ...prev, stcg111A: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)' }}
                   />
                 </div>
@@ -516,7 +516,7 @@ export function TaxPage() {
                   <input
                     type="number"
                     value={form.ltcg112A}
-                    onChange={e => setForm({ ...form, ltcg112A: Number(e.target.value) })}
+                    onChange={e => setForm(prev => ({ ...prev, ltcg112A: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)' }}
                   />
                 </div>
@@ -525,7 +525,7 @@ export function TaxPage() {
                   <input
                     type="number"
                     value={form.savingsInterest + form.fdInterest}
-                    onChange={e => setForm({ ...form, fdInterest: Number(e.target.value) })}
+                    onChange={e => setForm(prev => ({ ...prev, fdInterest: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)' }}
                   />
                 </div>
@@ -534,7 +534,7 @@ export function TaxPage() {
                   <input
                     type="number"
                     value={form.dividendIncome + form.otherIncome}
-                    onChange={e => setForm({ ...form, dividendIncome: Number(e.target.value) })}
+                    onChange={e => setForm(prev => ({ ...prev, dividendIncome: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)' }}
                   />
                 </div>
@@ -552,7 +552,7 @@ export function TaxPage() {
                   <input
                     type="number"
                     value={form.section80C}
-                    onChange={e => setForm({ ...form, section80C: Number(e.target.value) })}
+                    onChange={e => setForm(prev => ({ ...prev, section80C: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)' }}
                   />
                 </div>
@@ -561,7 +561,7 @@ export function TaxPage() {
                   <input
                     type="number"
                     value={form.section80Ccd1B}
-                    onChange={e => setForm({ ...form, section80Ccd1B: Number(e.target.value) })}
+                    onChange={e => setForm(prev => ({ ...prev, section80Ccd1B: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)' }}
                   />
                 </div>
@@ -570,7 +570,7 @@ export function TaxPage() {
                   <input
                     type="number"
                     value={form.section80D}
-                    onChange={e => setForm({ ...form, section80D: Number(e.target.value) })}
+                    onChange={e => setForm(prev => ({ ...prev, section80D: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)' }}
                   />
                 </div>
@@ -579,7 +579,7 @@ export function TaxPage() {
                   <input
                     type="number"
                     value={form.section80Tta}
-                    onChange={e => setForm({ ...form, section80Tta: Number(e.target.value) })}
+                    onChange={e => setForm(prev => ({ ...prev, section80Tta: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)' }}
                   />
                 </div>
@@ -597,7 +597,7 @@ export function TaxPage() {
                   <input
                     type="number"
                     value={form.tdsPaid}
-                    onChange={e => setForm({ ...form, tdsPaid: Number(e.target.value) })}
+                    onChange={e => setForm(prev => ({ ...prev, tdsPaid: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)' }}
                   />
                 </div>
@@ -606,7 +606,7 @@ export function TaxPage() {
                   <input
                     type="number"
                     value={form.advanceTaxPaid}
-                    onChange={e => setForm({ ...form, advanceTaxPaid: Number(e.target.value) })}
+                    onChange={e => setForm(prev => ({ ...prev, advanceTaxPaid: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)' }}
                   />
                 </div>

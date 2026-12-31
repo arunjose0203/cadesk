@@ -388,36 +388,95 @@ export const gstr9Api = {
 // ---------------------------------------------------------------------------
 // Sprint 24: Automated E-Invoicing & E-Way Bill Integration Desk
 // ---------------------------------------------------------------------------
-export type EInvoiceDocType = 1 | 2 | 3 | 'INV' | 'CRN' | 'DBN'
-export type EInvoiceSupplyType = 1 | 2 | 3 | 4 | 5 | 6 | 'B2B' | 'SEZWP' | 'SEZWOP' | 'EXPWP' | 'EXPWOP' | 'DEXP'
-export type EInvoiceStatus = 1 | 2 | 3 | 4 | 'Draft' | 'Generated' | 'Cancelled' | 'Failed'
+export const E_INVOICE_DOC_TYPES = { 1: 'Invoice', 2: 'Credit note', 3: 'Debit note' } as const
+export const E_INVOICE_SUPPLY_TYPES = {
+  1: 'B2B', 2: 'SEZ with tax', 3: 'SEZ without tax', 4: 'Export with tax', 5: 'Export without tax', 6: 'Deemed export',
+} as const
+export type EInvoiceStatus = 1 | 2 | 3 | 4 // draft, registered, cancelled, failed
+export type EwbStatus = 1 | 2 | 3 | 4 | 5 // active, extended, cancelled, expired, draft
 
-export type EwbSupplyType = 1 | 2 | 'Outward' | 'Inward'
-export type EwbSubSupplyType = 1 | 2 | 3 | 4 | 5 | 6 | 99 | 'Supply' | 'Export' | 'JobWork' | 'SKD_CKD' | 'LineSale' | 'Exhibition' | 'Others'
-export type EwbTransportMode = 1 | 2 | 3 | 4 | 'Road' | 'Rail' | 'Air' | 'Ship'
-export type EwbVehicleType = 1 | 2 | 'Regular' | 'OverDimensionalCargo'
-export type EwbStatus = 1 | 2 | 3 | 4 | 'Active' | 'Extended' | 'Cancelled' | 'Expired'
+export type EInvoiceParty = {
+  gstin: string // URP for an unregistered or overseas party
+  legalName: string
+  tradeName?: string | null
+  address1: string
+  address2?: string | null
+  location: string
+  pincode: number
+  stateCode: string
+  phone?: string | null
+  email?: string | null
+}
+
+export type EInvoiceItem = {
+  description: string
+  isService: boolean
+  hsnCode: string
+  quantity: number
+  unit?: string | null
+  unitPrice: number
+  discount: number
+  gstRate: number
+  cessRate: number
+}
+
+export type PrepareEInvoiceRequest = {
+  clientId: string
+  invoiceId?: string | null
+  docType: number
+  docNumber: string
+  docDate: string
+  supplyType: number
+  reverseCharge: boolean
+  seller: EInvoiceParty
+  buyer: EInvoiceParty
+  placeOfSupply: string
+  items: EInvoiceItem[]
+  otherCharges: number
+  roundOff: number
+  originalDocNumber?: string | null
+  originalDocDate?: string | null
+  export?: { shippingBillNumber?: string | null; shippingBillDate?: string | null; portCode?: string | null; currencyCode?: string | null; countryCode?: string | null } | null
+}
+
+export type PrepareEWayBillRequest = {
+  clientId: string
+  eInvoiceId?: string | null
+  supplyType: number
+  subSupplyType: number
+  subSupplyDescription?: string | null
+  docType: string
+  docNumber: string
+  docDate: string
+  from: EInvoiceParty
+  to: EInvoiceParty
+  dispatchStateCode?: string | null
+  shipToStateCode?: string | null
+  useIgst?: boolean | null
+  items: EInvoiceItem[]
+  otherCharges: number
+  distanceKm: number
+  transportMode: number
+  vehicleType: number
+  vehicleNumber?: string | null
+  transporterId?: string | null
+  transporterName?: string | null
+  transportDocNumber?: string | null
+  transportDocDate?: string | null
+}
 
 export type EInvoiceDto = {
   id: string
   clientId: string
   clientName: string
-  clientCode: string
-  invoiceId?: string | null
-  docType: EInvoiceDocType
+  docType: keyof typeof E_INVOICE_DOC_TYPES
   docNumber: string
   docDate: string
-  financialYear: string
   supplierGstin: string
-  supplierTradeName: string
   recipientGstin: string
   recipientLegalName: string
-  supplyType: EInvoiceSupplyType
+  supplyType: keyof typeof E_INVOICE_SUPPLY_TYPES
   totalTaxableValue: number
-  cgstAmount: number
-  sgstAmount: number
-  igstAmount: number
-  cessAmount: number
   totalInvoiceValue: number
   irn?: string | null
   signedQrCode?: string | null
@@ -425,155 +484,70 @@ export type EInvoiceDto = {
   ackDate?: string | null
   status: EInvoiceStatus
   cancelReason?: string | null
-  cancelRemarks?: string | null
   cancelledAt?: string | null
-  createdAt: string
+  hasDetails: boolean
 }
 
 export type EWayBillDto = {
   id: string
   clientId: string
   clientName: string
-  clientCode: string
   eInvoiceId?: string | null
-  ewbNumber: string
-  ewbDate: string
-  validUntil: string
+  ewbNumber?: string | null
+  ewbDate?: string | null
+  validUntil?: string | null
   remainingHours: number
-  supplyType: EwbSupplyType
-  subSupplyType: EwbSubSupplyType
-  docType: string
   docNumber: string
   docDate: string
   fromGstin: string
-  fromTradeName: string
-  fromPincode: string
-  fromStateCode: number
   toGstin: string
   toTradeName: string
-  toPincode: string
-  toStateCode: number
   totalValue: number
-  hsnCode: string
   distanceKm: number
-  transportMode: EwbTransportMode
-  vehicleType: EwbVehicleType
   vehicleNumber?: string | null
   transporterId?: string | null
-  transporterName?: string | null
   status: EwbStatus
   cancelReason?: string | null
-  cancelledAt?: string | null
-  createdAt: string
+  hasDetails: boolean
 }
 
 export type EInvoicingSummaryDto = {
-  totalEInvoices: number
+  draftEInvoices: number
   activeIrnCount: number
   cancelledIrnCount: number
   totalEInvoicedValue: number
+  draftEWayBills: number
   activeEWayBills: number
   expiringSoonEwbCount: number
   totalEwbValue: number
 }
 
-export type GenerateEInvoiceRequest = {
-  clientId: string
-  invoiceId?: string | null
-  docType: EInvoiceDocType
-  docNumber: string
-  docDate: string
-  financialYear: string
-  supplierGstin: string
-  supplierTradeName: string
-  recipientGstin: string
-  recipientLegalName: string
-  supplyType: EInvoiceSupplyType
-  totalTaxableValue: number
-  cgstAmount: number
-  sgstAmount: number
-  igstAmount: number
-  cessAmount: number
-  mainHsnCode: string
-  itemCount: number
-}
+export type UploadFileDto = { fileName: string; content: string; count: number }
+export type IrpResponseResult = { docNumber?: string | null; irn?: string | null; recorded: boolean; message: string }
 
-export type CancelEInvoiceRequest = {
-  reason: string
-  remarks?: string | null
-}
-
-export type GenerateEWayBillRequest = {
-  clientId: string
-  eInvoiceId?: string | null
-  supplyType: EwbSupplyType
-  subSupplyType: EwbSubSupplyType
-  docType: string
-  docNumber: string
-  docDate: string
-  fromGstin: string
-  fromTradeName: string
-  fromPincode: string
-  fromStateCode: number
-  toGstin: string
-  toTradeName: string
-  toPincode: string
-  toStateCode: number
-  totalValue: number
-  hsnCode: string
-  distanceKm: number
-  transportMode: EwbTransportMode
-  vehicleType: EwbVehicleType
-  vehicleNumber?: string | null
-  transporterId?: string | null
-  transporterName?: string | null
-}
-
-export type UpdateEWayBillPartBRequest = {
-  vehicleNumber: string
-  transporterId?: string | null
-  transporterName?: string | null
-  reason: string
-}
-
-export type CancelEWayBillRequest = {
-  reason: string
-}
+const send = <T>(method: string, path: string, body?: unknown) =>
+  api<T>(`/api/einvoicing${path}`, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) })
+const forClient = (clientId?: string) => (clientId ? `?clientId=${clientId}` : '')
 
 export const eInvoicingApi = {
-  getSummary: (clientId?: string) => {
-    const p = new URLSearchParams()
-    if (clientId) p.set('clientId', clientId)
-    const qs = p.toString()
-    return api<EInvoicingSummaryDto>(`/api/einvoicing/summary${qs ? `?${qs}` : ''}`)
-  },
-  getInvoices: (clientId?: string, status?: EInvoiceStatus) => {
-    const p = new URLSearchParams()
-    if (clientId) p.set('clientId', clientId)
-    if (status !== undefined) p.set('status', status.toString())
-    const qs = p.toString()
-    return api<EInvoiceDto[]>(`/api/einvoicing/invoices${qs ? `?${qs}` : ''}`)
-  },
-  getInvoiceById: (id: string) => api<EInvoiceDto>(`/api/einvoicing/invoices/${id}`),
-  generateInvoice: (req: GenerateEInvoiceRequest) =>
-    api<EInvoiceDto>('/api/einvoicing/invoices', { method: 'POST', body: JSON.stringify(req) }),
-  cancelInvoice: (id: string, req: CancelEInvoiceRequest) =>
-    api<EInvoiceDto>(`/api/einvoicing/invoices/${id}/cancel`, { method: 'POST', body: JSON.stringify(req) }),
+  getSummary: (clientId?: string) => api<EInvoicingSummaryDto>(`/api/einvoicing/summary${forClient(clientId)}`),
+  getInvoices: (clientId?: string) => api<EInvoiceDto[]>(`/api/einvoicing/invoices${forClient(clientId)}`),
+  getInvoiceDetails: (id: string) => api<PrepareEInvoiceRequest>(`/api/einvoicing/invoices/${id}/details`),
+  saveInvoice: (req: PrepareEInvoiceRequest, id?: string) => send<EInvoiceDto>(id ? 'PUT' : 'POST', id ? `/invoices/${id}` : '/invoices', req),
+  discardInvoice: (id: string) => send<void>('DELETE', `/invoices/${id}`),
+  invoiceFile: (ids: string[]) => send<UploadFileDto>('POST', '/invoices/upload-file', { ids }),
+  recordIrn: (id: string, req: { irn: string; ackNo: string; ackDate: string; signedQrCode?: string }) => send<EInvoiceDto>('POST', `/invoices/${id}/irn`, req),
+  importPortalResponse: (json: string) => send<IrpResponseResult[]>('POST', '/invoices/portal-response', { json }),
+  cancelInvoice: (id: string, req: { reason: string; remarks?: string; cancelledAt?: string }) => send<EInvoiceDto>('POST', `/invoices/${id}/cancel`, req),
 
-  getEWayBills: (clientId?: string, status?: EwbStatus) => {
-    const p = new URLSearchParams()
-    if (clientId) p.set('clientId', clientId)
-    if (status !== undefined) p.set('status', status.toString())
-    const qs = p.toString()
-    return api<EWayBillDto[]>(`/api/einvoicing/ewaybills${qs ? `?${qs}` : ''}`)
-  },
-  getEWayBillById: (id: string) => api<EWayBillDto>(`/api/einvoicing/ewaybills/${id}`),
-  generateEWayBill: (req: GenerateEWayBillRequest) =>
-    api<EWayBillDto>('/api/einvoicing/ewaybills', { method: 'POST', body: JSON.stringify(req) }),
-  updatePartB: (id: string, req: UpdateEWayBillPartBRequest) =>
-    api<EWayBillDto>(`/api/einvoicing/ewaybills/${id}/part-b`, { method: 'PUT', body: JSON.stringify(req) }),
-  cancelEWayBill: (id: string, req: CancelEWayBillRequest) =>
-    api<EWayBillDto>(`/api/einvoicing/ewaybills/${id}/cancel`, { method: 'POST', body: JSON.stringify(req) }),
+  getEWayBills: (clientId?: string) => api<EWayBillDto[]>(`/api/einvoicing/ewaybills${forClient(clientId)}`),
+  getEWayBillDetails: (id: string) => api<PrepareEWayBillRequest>(`/api/einvoicing/ewaybills/${id}/details`),
+  saveEWayBill: (req: PrepareEWayBillRequest, id?: string) => send<EWayBillDto>(id ? 'PUT' : 'POST', id ? `/ewaybills/${id}` : '/ewaybills', req),
+  discardEWayBill: (id: string) => send<void>('DELETE', `/ewaybills/${id}`),
+  eWayBillFile: (ids: string[]) => send<UploadFileDto>('POST', '/ewaybills/upload-file', { ids }),
+  recordEwbNumber: (id: string, req: { ewbNumber: string; ewbDate: string; validUntil?: string }) => send<EWayBillDto>('POST', `/ewaybills/${id}/number`, req),
+  updateVehicle: (id: string, req: { vehicleNumber: string; transporterId?: string; reason: string; validUntil?: string }) => send<EWayBillDto>('PUT', `/ewaybills/${id}/part-b`, req),
+  cancelEWayBill: (id: string, req: { reason: string; cancelledAt?: string }) => send<EWayBillDto>('POST', `/ewaybills/${id}/cancel`, req),
 }
 
 

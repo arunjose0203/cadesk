@@ -15,45 +15,12 @@ public static class ConnectedBankingEndpoints
             .RequireFeature(CaDesk.Domain.Features.FeatureKeys.ConnectedBanking)
             .RequirePlanDesk("banking");
 
-        // 1. List connected bank API feeds
-        g.MapGet("/accounts", async ([FromQuery] Guid? clientId, ConnectedBankingService svc, CancellationToken ct) =>
-            Results.Ok(await svc.GetConnectedAccountsAsync(clientId, ct)))
-            .RequireAuthorization(Policies.FirmMember);
-
-        // 2. Connect bank credentials (ICICI, HDFC, Axis, Open)
-        g.MapPost("/accounts/connect", async ([FromBody] ConnectBankRequest req, ConnectedBankingService svc, CancellationToken ct) =>
-        {
-            try
-            {
-                var result = await svc.ConnectBankAccountAsync(req, ct);
-                return Results.Ok(result);
-            }
-            catch (ArgumentException ex)
-            {
-                return Results.BadRequest(new { error = ApiErrors.Safe(ex) });
-            }
-        }).RequireAuthorization(Policies.FirmMember);
-
-        // 3. Trigger 1-Click live feed synchronization
-        g.MapPost("/accounts/{id:guid}/sync", async (Guid id, ConnectedBankingService svc, CancellationToken ct) =>
-        {
-            try
-            {
-                var result = await svc.SyncLiveBankFeedAsync(id, ct);
-                return Results.Ok(result);
-            }
-            catch (Exception ex)
-            {
-                return Results.BadRequest(new { error = ApiErrors.Safe(ex) });
-            }
-        }).RequireAuthorization(Policies.FirmMember);
-
-        // 4. List Payout Batches
+        // Batches
         g.MapGet("/payouts", async ([FromQuery] Guid? clientId, [FromQuery] string? status, ConnectedBankingService svc, CancellationToken ct) =>
             Results.Ok(await svc.GetPayoutBatchesAsync(clientId, status, ct)))
             .RequireAuthorization(Policies.FirmMember);
 
-        // 5. Create Payout Batch (Maker)
+        // Prepare (maker)
         g.MapPost("/payouts", async ([FromBody] CreatePayoutBatchRequest req, ClaimsPrincipal user, ConnectedBankingService svc, CancellationToken ct) =>
         {
             var userId = GetUserId(user);
@@ -68,7 +35,7 @@ public static class ConnectedBankingEndpoints
             }
         }).RequirePermission(Perms.BankingPayoutCreate);
 
-        // 6. Submit Batch for Partner Review (Maker)
+        // Send for approval (maker)
         g.MapPost("/payouts/{id:guid}/submit", async (Guid id, ClaimsPrincipal user, ConnectedBankingService svc, CancellationToken ct) =>
         {
             var userId = GetUserId(user);
@@ -83,26 +50,15 @@ public static class ConnectedBankingEndpoints
             }
         }).RequirePermission(Perms.BankingPayoutCreate);
 
-        // 7. Authorize Payout Batch (Partner Checker)
-        g.MapPost("/payouts/{id:guid}/authorize", async (Guid id, [FromBody] AuthorizePayoutBatchRequest req, ClaimsPrincipal user, ConnectedBankingService svc, CancellationToken ct) =>
+        // Approve (someone other than the maker, who signs in again)
+        g.MapPost("/payouts/{id:guid}/authorize", async (Guid id, [FromBody] AuthorizePayoutBatchRequest req, ClaimsPrincipal user, AuthService auth, ConnectedBankingService svc, CancellationToken ct) =>
         {
             var userId = GetUserId(user);
-            try
-            {
-                var batch = await svc.AuthorizePayoutBatchAsync(id, userId, req, ct);
-                return Results.Ok(batch);
-            }
-            catch (InvalidOperationException ex)
-            {
-                return Results.UnprocessableEntity(new { error = ApiErrors.Safe(ex) });
-            }
-            catch (Exception ex)
-            {
-                return Results.BadRequest(new { error = ApiErrors.Safe(ex) });
-            }
+            var method = await auth.ConfirmIdentityAsync(userId, req.Password, req.Code, ct);
+            return Results.Ok(await svc.AuthorizePayoutBatchAsync(id, userId, method, ct));
         }).RequirePermission(Perms.BankingPayoutApprove);
 
-        // 8. Reject Payout Batch (Partner Checker)
+        // Reject (approver)
         g.MapPost("/payouts/{id:guid}/reject", async (Guid id, [FromBody] RejectPayoutBatchRequest req, ClaimsPrincipal user, ConnectedBankingService svc, CancellationToken ct) =>
         {
             var userId = GetUserId(user);
@@ -117,20 +73,17 @@ public static class ConnectedBankingEndpoints
             }
         }).RequirePermission(Perms.BankingPayoutApprove);
 
-        // 9. 1-Click Statutory Tax Challan Payout Generation
-        g.MapPost("/payouts/tax-challan", async ([FromBody] GenerateTaxChallanPayoutRequest req, ClaimsPrincipal user, ConnectedBankingService svc, CancellationToken ct) =>
-        {
-            var userId = GetUserId(user);
-            try
-            {
-                var batch = await svc.GenerateTaxChallanPayoutAsync(req, userId, ct);
-                return Results.Ok(batch);
-            }
-            catch (Exception ex)
-            {
-                return Results.BadRequest(new { error = ApiErrors.Safe(ex) });
-            }
-        }).RequireAuthorization(Policies.FirmMember);
+        // A tax payment from a challan already created on the portal
+        g.MapPost("/payouts/tax-challan", async ([FromBody] CreateTaxChallanPayoutRequest req, ClaimsPrincipal user, ConnectedBankingService svc, CancellationToken ct) =>
+            Results.Ok(await svc.CreateTaxChallanPayoutAsync(req, GetUserId(user), ct))).RequirePermission(Perms.BankingPayoutCreate);
+
+        // The file for the bank's bulk payment screen
+        g.MapPost("/payouts/{id:guid}/bank-file", async (Guid id, ConnectedBankingService svc, CancellationToken ct) =>
+            Results.Ok(await svc.BuildBankFileAsync(id, ct))).RequirePermission(Perms.BankingPayoutCreate);
+
+        // The bank's result for each payment
+        g.MapPost("/payouts/{id:guid}/results", async (Guid id, [FromBody] RecordPayoutResultsRequest req, ConnectedBankingService svc, CancellationToken ct) =>
+            Results.Ok(await svc.RecordResultsAsync(id, req, ct))).RequirePermission(Perms.BankingPayoutCreate);
 
         return app;
     }

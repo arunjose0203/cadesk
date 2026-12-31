@@ -31,12 +31,22 @@ public static class PayoutBatchStatus
     public const string Draft = "Draft";
     public const string PendingApproval = "PendingApproval";
     public const string Authorized = "Authorized";
+    /// <summary>The bank file has been made; waiting for the bank's result.</summary>
     public const string Processing = "Processing";
+    /// <summary>The bank's result is recorded for every payment.</summary>
     public const string Completed = "Completed";
     public const string Rejected = "Rejected";
     public const string Failed = "Failed";
 
     public static readonly string[] All = [Draft, PendingApproval, Authorized, Processing, Completed, Rejected, Failed];
+}
+
+public static class PayoutItemStatus
+{
+    public const string Pending = "Pending";
+    public const string Authorized = "Authorized";
+    public const string Paid = "Paid";
+    public const string Failed = "Failed";
 }
 
 public static class PayoutItemType
@@ -129,7 +139,7 @@ public class PayoutBatch : TenantEntity
     // Checker (Managing Partner)
     public Guid? AuthorizedByUserId { get; set; }
     public DateTime? AuthorizedAt { get; set; }
-    public string? AuthMethod { get; set; } // OTP, DSC_SHA256, Biometric
+    public string? AuthMethod { get; set; } // how the approver proved who they are
     public string? AuthReference { get; set; }
     public string? RejectionReason { get; set; }
 
@@ -154,6 +164,7 @@ public class PayoutItem : TenantEntity
     public string Narration { get; set; } = string.Empty;
     public string? InvoiceOrChallanRef { get; set; }
     public string Status { get; set; } = "Pending";
+    public int LineOrder { get; set; }
     public string? UtrNumber { get; set; }
     public string? FailureReason { get; set; }
 

@@ -278,7 +278,7 @@ export function buildNav(can: (perm: string) => boolean, isFeatureEnabled: (key:
         },
         {
           id: 'einvoicing',
-          label: 'E-Invoice Prep',
+          label: 'E-Invoices & E-Way Bills',
           icon: createElement(NavIcon, { id: 'einvoicing' }),
           visible: can('einvoice.read') && isFeatureEnabled('einvoicing')
         },

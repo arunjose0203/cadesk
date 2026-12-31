@@ -21,9 +21,10 @@ import ConnectedBankingDesk from './ConnectedBankingDesk'
 
 interface BankFeedsPageProps {
   isFeatureEnabled?: (key: string) => boolean
+  can?: (permission: string) => boolean
 }
 
-export const BankFeedsPage: React.FC<BankFeedsPageProps> = ({ isFeatureEnabled }) => {
+export const BankFeedsPage: React.FC<BankFeedsPageProps> = ({ isFeatureEnabled, can }) => {
   const [activeTab, setActiveTab] = useState<'accounts' | 'transactions' | 'brs' | 'rules' | 'forensic' | 'connected-banking'>('accounts')
   const [clients, setClients] = useState<Client[]>([])
   const [accounts, setAccounts] = useState<BankAccountDto[]>([])
@@ -535,14 +536,14 @@ export const BankFeedsPage: React.FC<BankFeedsPageProps> = ({ isFeatureEnabled }
               gap: '8px'
             }}
           >
-            <span>🌐 Connected Banking &amp; Payout Desk</span>
+            <span>Payments</span>
           </button>
         )}
       </div>
 
-      {/* Tab: Connected Banking & Payout Desk */}
+      {/* Tab: Payments */}
       {activeTab === 'connected-banking' && (isFeatureEnabled ? isFeatureEnabled('connected-banking') : false) && (
-        <ConnectedBankingDesk accounts={accounts} onRefreshAccounts={loadAccounts} />
+        <ConnectedBankingDesk accounts={accounts} can={can} onImportStatement={() => setActiveTab('accounts')} />
       )}
 
       {/* Tab 1: Bank Accounts */}
@@ -1171,7 +1172,7 @@ export const BankFeedsPage: React.FC<BankFeedsPageProps> = ({ isFeatureEnabled }
                 <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '4px' }}>Client</label>
                 <select
                   value={accountForm.clientId}
-                  onChange={e => setAccountForm({ ...accountForm, clientId: e.target.value })}
+                  onChange={e => setAccountForm(prev => ({ ...prev, clientId: e.target.value }))}
                   required
                   style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                 >
@@ -1188,7 +1189,7 @@ export const BankFeedsPage: React.FC<BankFeedsPageProps> = ({ isFeatureEnabled }
                   <input
                     type="text"
                     value={accountForm.bankName}
-                    onChange={e => setAccountForm({ ...accountForm, bankName: e.target.value })}
+                    onChange={e => setAccountForm(prev => ({ ...prev, bankName: e.target.value }))}
                     required
                     placeholder="e.g. HDFC Bank, ICICI, SBI"
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
@@ -1199,7 +1200,7 @@ export const BankFeedsPage: React.FC<BankFeedsPageProps> = ({ isFeatureEnabled }
                   <input
                     type="text"
                     value={accountForm.accountName}
-                    onChange={e => setAccountForm({ ...accountForm, accountName: e.target.value })}
+                    onChange={e => setAccountForm(prev => ({ ...prev, accountName: e.target.value }))}
                     required
                     placeholder="e.g. Primary Current A/C"
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
@@ -1213,7 +1214,7 @@ export const BankFeedsPage: React.FC<BankFeedsPageProps> = ({ isFeatureEnabled }
                   <input
                     type="text"
                     value={accountForm.accountNumber}
-                    onChange={e => setAccountForm({ ...accountForm, accountNumber: e.target.value })}
+                    onChange={e => setAccountForm(prev => ({ ...prev, accountNumber: e.target.value }))}
                     required
                     placeholder="Account Number"
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
@@ -1224,7 +1225,7 @@ export const BankFeedsPage: React.FC<BankFeedsPageProps> = ({ isFeatureEnabled }
                   <input
                     type="text"
                     value={accountForm.ifscCode}
-                    onChange={e => setAccountForm({ ...accountForm, ifscCode: e.target.value.toUpperCase() })}
+                    onChange={e => setAccountForm(prev => ({ ...prev, ifscCode: e.target.value.toUpperCase() }))}
                     required
                     placeholder="e.g. HDFC0000123"
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
@@ -1237,7 +1238,7 @@ export const BankFeedsPage: React.FC<BankFeedsPageProps> = ({ isFeatureEnabled }
                   <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '4px' }}>Account Type</label>
                   <select
                     value={accountForm.accountType}
-                    onChange={e => setAccountForm({ ...accountForm, accountType: e.target.value })}
+                    onChange={e => setAccountForm(prev => ({ ...prev, accountType: e.target.value }))}
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                   >
                     <option value="Current">Current</option>
@@ -1252,7 +1253,7 @@ export const BankFeedsPage: React.FC<BankFeedsPageProps> = ({ isFeatureEnabled }
                     type="number"
                     step="0.01"
                     value={accountForm.openingBalance}
-                    onChange={e => setAccountForm({ ...accountForm, openingBalance: parseFloat(e.target.value) || 0 })}
+                    onChange={e => setAccountForm(prev => ({ ...prev, openingBalance: parseFloat(e.target.value) || 0 }))}
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                   />
                 </div>

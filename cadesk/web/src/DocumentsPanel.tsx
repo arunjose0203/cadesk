@@ -138,7 +138,7 @@ export default function DocumentsPanel({ clientId, can }: Props) {
           {upload && view.kind !== 'trash' && (
             <div className="notice">
               <div className="row">
-                <select value={target.key} onChange={e => setTarget({ ...target, key: e.target.value })} aria-label="Folder">
+                <select value={target.key} onChange={e => setTarget(t => ({ ...t, key: e.target.value }))} aria-label="Folder">
                   <optgroup label="Folders">
                     {vault.folders.filter(f => f.folder).map(f => <option key={choiceKey(f)} value={choiceKey(f)}>{f.name}</option>)}
                   </optgroup>
@@ -147,7 +147,7 @@ export default function DocumentsPanel({ clientId, can }: Props) {
                   </optgroup>
                 </select>
                 {chosen?.perYear !== false && (
-                  <select value={target.fy} onChange={e => setTarget({ ...target, fy: e.target.value })} aria-label="Year">
+                  <select value={target.fy} onChange={e => setTarget(t => ({ ...t, fy: e.target.value }))} aria-label="Year">
                     {[...new Set([target.fy, ...vault.yearChoices])].filter(Boolean).map(y => <option key={y} value={y}>FY {y}</option>)}
                   </select>
                 )}

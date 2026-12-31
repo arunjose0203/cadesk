@@ -144,29 +144,29 @@ export function CmaBuilderPanel({ assessment, canSave = true }: Props) {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '10px', padding: '12px', background: 'var(--card-subtle)', borderRadius: '6px', border: '1px solid var(--border)', marginBottom: '14px' }}>
         <div>
           <label style={labelStyle}>Revenue Growth (% p.a.)</label>
-          <input type="number" step="0.5" value={assump.revenueGrowthPercent} onChange={e => setAssump({ ...assump, revenueGrowthPercent: Number(e.target.value) })} style={inputStyle} />
+          <input type="number" step="0.5" value={assump.revenueGrowthPercent} onChange={e => setAssump(prev => ({ ...prev, revenueGrowthPercent: Number(e.target.value) }))} style={inputStyle} />
         </div>
         <div>
           <label style={labelStyle}>COGS (% of Sales)</label>
-          <input type="number" step="0.5" value={assump.cogsPercentOfRevenue} onChange={e => setAssump({ ...assump, cogsPercentOfRevenue: Number(e.target.value) })} style={inputStyle} />
+          <input type="number" step="0.5" value={assump.cogsPercentOfRevenue} onChange={e => setAssump(prev => ({ ...prev, cogsPercentOfRevenue: Number(e.target.value) }))} style={inputStyle} />
         </div>
         <div>
           <label style={labelStyle}>Proposed WC Limit (Rs.)</label>
-          <input type="number" value={assump.proposedWcLimit} onChange={e => setAssump({ ...assump, proposedWcLimit: Number(e.target.value) })} style={inputStyle} />
+          <input type="number" value={assump.proposedWcLimit} onChange={e => setAssump(prev => ({ ...prev, proposedWcLimit: Number(e.target.value) }))} style={inputStyle} />
         </div>
         <div>
           <label style={labelStyle}>Proposed Term Loan (Rs.)</label>
-          <input type="number" value={assump.proposedTermLoan} onChange={e => setAssump({ ...assump, proposedTermLoan: Number(e.target.value) })} style={inputStyle} />
+          <input type="number" value={assump.proposedTermLoan} onChange={e => setAssump(prev => ({ ...prev, proposedTermLoan: Number(e.target.value) }))} style={inputStyle} />
         </div>
         <div>
           <label style={labelStyle}>Interest Rate (% p.a.)</label>
-          <input type="number" step="0.25" value={assump.interestRatePercent} onChange={e => setAssump({ ...assump, interestRatePercent: Number(e.target.value) })} style={inputStyle} />
+          <input type="number" step="0.25" value={assump.interestRatePercent} onChange={e => setAssump(prev => ({ ...prev, interestRatePercent: Number(e.target.value) }))} style={inputStyle} />
         </div>
         <div>
           <label style={labelStyle}>Debtor Days / Inv Days</label>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px' }}>
-            <input type="number" value={assump.debtorDays} onChange={e => setAssump({ ...assump, debtorDays: Number(e.target.value) })} style={inputStyle} />
-            <input type="number" value={assump.inventoryDays} onChange={e => setAssump({ ...assump, inventoryDays: Number(e.target.value) })} style={inputStyle} />
+            <input type="number" value={assump.debtorDays} onChange={e => setAssump(prev => ({ ...prev, debtorDays: Number(e.target.value) }))} style={inputStyle} />
+            <input type="number" value={assump.inventoryDays} onChange={e => setAssump(prev => ({ ...prev, inventoryDays: Number(e.target.value) }))} style={inputStyle} />
           </div>
         </div>
       </div>

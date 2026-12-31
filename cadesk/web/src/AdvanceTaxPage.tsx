@@ -1012,7 +1012,7 @@ export const AdvanceTaxPage: React.FC<AdvanceTaxPageProps> = ({ can }) => {
                   <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Client</label>
                   <select
                     value={planForm.clientId}
-                    onChange={e => setPlanForm({ ...planForm, clientId: e.target.value })}
+                    onChange={e => setPlanForm(prev => ({ ...prev, clientId: e.target.value }))}
                     required
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                   >
@@ -1030,7 +1030,7 @@ export const AdvanceTaxPage: React.FC<AdvanceTaxPageProps> = ({ can }) => {
                       onChange={e => {
                         const fy = e.target.value
                         const ay = fy === '2024-25' ? '2025-26' : fy === '2023-24' ? '2024-25' : '2026-27'
-                        setPlanForm({ ...planForm, financialYear: fy, assessmentYear: ay })
+                        setPlanForm(prev => ({ ...prev, financialYear: fy, assessmentYear: ay }))
                       }}
                       style={{ flex: 1, padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                     >
@@ -1051,7 +1051,7 @@ export const AdvanceTaxPage: React.FC<AdvanceTaxPageProps> = ({ can }) => {
                   <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Tax Regime</label>
                   <select
                     value={planForm.regime}
-                    onChange={e => setPlanForm({ ...planForm, regime: e.target.value as (typeof planForm)['regime'] })}
+                    onChange={e => setPlanForm(prev => ({ ...prev, regime: e.target.value as (typeof planForm)['regime'] }))}
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                   >
                     <option value="NewRegime">New Tax Regime (Section 115BAC)</option>
@@ -1064,7 +1064,7 @@ export const AdvanceTaxPage: React.FC<AdvanceTaxPageProps> = ({ can }) => {
                     <input
                       type="checkbox"
                       checked={planForm.isPresumptive}
-                      onChange={e => setPlanForm({ ...planForm, isPresumptive: e.target.checked })}
+                      onChange={e => setPlanForm(prev => ({ ...prev, isPresumptive: e.target.checked }))}
                     />
                     Section 44AD / 44ADA (Single March 15 Installment)
                   </label>
@@ -1072,7 +1072,7 @@ export const AdvanceTaxPage: React.FC<AdvanceTaxPageProps> = ({ can }) => {
                     <input
                       type="checkbox"
                       checked={planForm.isSeniorCitizen}
-                      onChange={e => setPlanForm({ ...planForm, isSeniorCitizen: e.target.checked })}
+                      onChange={e => setPlanForm(prev => ({ ...prev, isSeniorCitizen: e.target.checked }))}
                     />
                     Senior Citizen u/s 207(2) (No Business Income)
                   </label>
@@ -1083,7 +1083,7 @@ export const AdvanceTaxPage: React.FC<AdvanceTaxPageProps> = ({ can }) => {
                   <input
                     type="number"
                     value={planForm.estimatedGrossIncome}
-                    onChange={e => setPlanForm({ ...planForm, estimatedGrossIncome: parseFloat(e.target.value) || 0 })}
+                    onChange={e => setPlanForm(prev => ({ ...prev, estimatedGrossIncome: parseFloat(e.target.value) || 0 }))}
                     required
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                   />
@@ -1094,7 +1094,7 @@ export const AdvanceTaxPage: React.FC<AdvanceTaxPageProps> = ({ can }) => {
                   <input
                     type="number"
                     value={planForm.estimatedDeductions}
-                    onChange={e => setPlanForm({ ...planForm, estimatedDeductions: parseFloat(e.target.value) || 0 })}
+                    onChange={e => setPlanForm(prev => ({ ...prev, estimatedDeductions: parseFloat(e.target.value) || 0 }))}
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                   />
                 </div>
@@ -1104,7 +1104,7 @@ export const AdvanceTaxPage: React.FC<AdvanceTaxPageProps> = ({ can }) => {
                   <input
                     type="number"
                     value={planForm.estimatedTaxBeforeCredits}
-                    onChange={e => setPlanForm({ ...planForm, estimatedTaxBeforeCredits: parseFloat(e.target.value) || 0 })}
+                    onChange={e => setPlanForm(prev => ({ ...prev, estimatedTaxBeforeCredits: parseFloat(e.target.value) || 0 }))}
                     required
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                   />
@@ -1115,7 +1115,7 @@ export const AdvanceTaxPage: React.FC<AdvanceTaxPageProps> = ({ can }) => {
                   <input
                     type="number"
                     value={planForm.estimatedTdsTcs}
-                    onChange={e => setPlanForm({ ...planForm, estimatedTdsTcs: parseFloat(e.target.value) || 0 })}
+                    onChange={e => setPlanForm(prev => ({ ...prev, estimatedTdsTcs: parseFloat(e.target.value) || 0 }))}
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                   />
                 </div>
@@ -1125,7 +1125,7 @@ export const AdvanceTaxPage: React.FC<AdvanceTaxPageProps> = ({ can }) => {
                   <input
                     type="text"
                     value={planForm.notes || ''}
-                    onChange={e => setPlanForm({ ...planForm, notes: e.target.value })}
+                    onChange={e => setPlanForm(prev => ({ ...prev, notes: e.target.value }))}
                     placeholder="e.g. Projected turnover u/s 44AB, expected capital gains in Q3"
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                   />

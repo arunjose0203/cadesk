@@ -703,7 +703,7 @@ export function UaeCorporateTaxDesk() {
                     type="number"
                     step="0.01"
                     value={calcForm.exchangeRateToInr}
-                    onChange={(e) => setCalcForm({ ...calcForm, exchangeRateToInr: Number(e.target.value) })}
+                    onChange={(e) => setCalcForm(prev => ({ ...prev, exchangeRateToInr: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '8px', border: '1px solid var(--border-subtle)', borderRadius: '4px' }}
                   />
                 </div>
@@ -727,7 +727,7 @@ export function UaeCorporateTaxDesk() {
                   <input
                     type="number"
                     value={calcForm.grossRevenue}
-                    onChange={(e) => setCalcForm({ ...calcForm, grossRevenue: Number(e.target.value) })}
+                    onChange={(e) => setCalcForm(prev => ({ ...prev, grossRevenue: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '8px', border: '1px solid var(--border-subtle)', borderRadius: '4px', fontWeight: 600 }}
                   />
                 </div>
@@ -736,7 +736,7 @@ export function UaeCorporateTaxDesk() {
                   <input
                     type="number"
                     value={calcForm.costOfSales}
-                    onChange={(e) => setCalcForm({ ...calcForm, costOfSales: Number(e.target.value) })}
+                    onChange={(e) => setCalcForm(prev => ({ ...prev, costOfSales: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '8px', border: '1px solid var(--border-subtle)', borderRadius: '4px' }}
                   />
                 </div>
@@ -754,7 +754,7 @@ export function UaeCorporateTaxDesk() {
                   <input
                     type="number"
                     value={calcForm.operatingExpenses}
-                    onChange={(e) => setCalcForm({ ...calcForm, operatingExpenses: Number(e.target.value) })}
+                    onChange={(e) => setCalcForm(prev => ({ ...prev, operatingExpenses: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '8px', border: '1px solid var(--border-subtle)', borderRadius: '4px' }}
                   />
                 </div>
@@ -801,7 +801,7 @@ export function UaeCorporateTaxDesk() {
                   <label style={{ fontSize: '12px', color: 'var(--muted)', display: 'block', marginBottom: '4px', fontWeight: 500 }}>SBR Election Status</label>
                   <select
                     value={calcForm.smallBusinessReliefElection}
-                    onChange={(e) => setCalcForm({ ...calcForm, smallBusinessReliefElection: e.target.value as SmallBusinessReliefStatus })}
+                    onChange={(e) => setCalcForm(prev => ({ ...prev, smallBusinessReliefElection: e.target.value as SmallBusinessReliefStatus }))}
                     style={{ width: '100%', padding: '8px', border: '1px solid var(--border-subtle)', borderRadius: '4px', backgroundColor: 'var(--card)' }}
                   >
                     <option value="NotEligible">Not Eligible</option>
@@ -814,7 +814,7 @@ export function UaeCorporateTaxDesk() {
                   <input
                     type="number"
                     value={calcForm.priorYear1Revenue}
-                    onChange={(e) => setCalcForm({ ...calcForm, priorYear1Revenue: Number(e.target.value) })}
+                    onChange={(e) => setCalcForm(prev => ({ ...prev, priorYear1Revenue: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '8px', border: '1px solid var(--border-subtle)', borderRadius: '4px' }}
                   />
                 </div>
@@ -823,7 +823,7 @@ export function UaeCorporateTaxDesk() {
                   <input
                     type="number"
                     value={calcForm.priorYear2Revenue}
-                    onChange={(e) => setCalcForm({ ...calcForm, priorYear2Revenue: Number(e.target.value) })}
+                    onChange={(e) => setCalcForm(prev => ({ ...prev, priorYear2Revenue: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '8px', border: '1px solid var(--border-subtle)', borderRadius: '4px' }}
                   />
                 </div>
@@ -868,7 +868,7 @@ export function UaeCorporateTaxDesk() {
                   <label style={{ fontSize: '12px', color: 'var(--muted)', display: 'block', marginBottom: '4px', fontWeight: 500 }}>Taxpayer Category</label>
                   <select
                     value={calcForm.category}
-                    onChange={(e) => setCalcForm({ ...calcForm, category: e.target.value as UaeTaxpayerCategory })}
+                    onChange={(e) => setCalcForm(prev => ({ ...prev, category: e.target.value as UaeTaxpayerCategory }))}
                     style={{ width: '100%', padding: '8px', border: '1px solid var(--border-subtle)', borderRadius: '4px', backgroundColor: 'var(--card)' }}
                   >
                     <option value="ResidentJuridicalPerson">Resident Mainland Juridical Person</option>
@@ -882,7 +882,7 @@ export function UaeCorporateTaxDesk() {
                   <input
                     type="number"
                     value={calcForm.qualifyingRevenue}
-                    onChange={(e) => setCalcForm({ ...calcForm, qualifyingRevenue: Number(e.target.value) })}
+                    onChange={(e) => setCalcForm(prev => ({ ...prev, qualifyingRevenue: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '8px', border: '1px solid var(--border-subtle)', borderRadius: '4px' }}
                     disabled={calcForm.category !== 'QualifyingFreeZonePerson'}
                   />
@@ -892,7 +892,7 @@ export function UaeCorporateTaxDesk() {
                   <input
                     type="number"
                     value={calcForm.nonQualifyingRevenue}
-                    onChange={(e) => setCalcForm({ ...calcForm, nonQualifyingRevenue: Number(e.target.value) })}
+                    onChange={(e) => setCalcForm(prev => ({ ...prev, nonQualifyingRevenue: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '8px', border: '1px solid var(--border-subtle)', borderRadius: '4px' }}
                     disabled={calcForm.category !== 'QualifyingFreeZonePerson'}
                   />
@@ -919,7 +919,7 @@ export function UaeCorporateTaxDesk() {
                   <input
                     type="number"
                     value={calcForm.entertainmentExpenditureTotal}
-                    onChange={(e) => setCalcForm({ ...calcForm, entertainmentExpenditureTotal: Number(e.target.value) })}
+                    onChange={(e) => setCalcForm(prev => ({ ...prev, entertainmentExpenditureTotal: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '8px', border: '1px solid var(--border-subtle)', borderRadius: '4px' }}
                   />
                   <span style={{ fontSize: '11px', color: 'var(--warning)' }}>50% disallowed: {(calcForm.entertainmentExpenditureTotal * 0.5).toLocaleString()} AED</span>
@@ -931,7 +931,7 @@ export function UaeCorporateTaxDesk() {
                   <input
                     type="number"
                     value={calcForm.finesAndPenaltiesDisallowed}
-                    onChange={(e) => setCalcForm({ ...calcForm, finesAndPenaltiesDisallowed: Number(e.target.value) })}
+                    onChange={(e) => setCalcForm(prev => ({ ...prev, finesAndPenaltiesDisallowed: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '8px', border: '1px solid var(--border-subtle)', borderRadius: '4px' }}
                   />
                   <span style={{ fontSize: '11px', color: 'var(--warning)' }}>100% disallowed</span>
@@ -943,7 +943,7 @@ export function UaeCorporateTaxDesk() {
                   <input
                     type="number"
                     value={calcForm.recoverableVatDisallowed}
-                    onChange={(e) => setCalcForm({ ...calcForm, recoverableVatDisallowed: Number(e.target.value) })}
+                    onChange={(e) => setCalcForm(prev => ({ ...prev, recoverableVatDisallowed: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '8px', border: '1px solid var(--border-subtle)', borderRadius: '4px' }}
                   />
                   <span style={{ fontSize: '11px', color: 'var(--warning)' }}>100% disallowed</span>
@@ -958,7 +958,7 @@ export function UaeCorporateTaxDesk() {
                   <input
                     type="number"
                     value={calcForm.donationsToUnapprovedEntitiesDisallowed}
-                    onChange={(e) => setCalcForm({ ...calcForm, donationsToUnapprovedEntitiesDisallowed: Number(e.target.value) })}
+                    onChange={(e) => setCalcForm(prev => ({ ...prev, donationsToUnapprovedEntitiesDisallowed: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '8px', border: '1px solid var(--border-subtle)', borderRadius: '4px' }}
                   />
                 </div>
@@ -969,7 +969,7 @@ export function UaeCorporateTaxDesk() {
                   <input
                     type="number"
                     value={calcForm.exemptIncome}
-                    onChange={(e) => setCalcForm({ ...calcForm, exemptIncome: Number(e.target.value) })}
+                    onChange={(e) => setCalcForm(prev => ({ ...prev, exemptIncome: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '8px', border: '1px solid var(--border-subtle)', borderRadius: '4px' }}
                   />
                   <span style={{ fontSize: '11px', color: 'var(--success-text)' }}>Statutory deduction</span>
@@ -981,7 +981,7 @@ export function UaeCorporateTaxDesk() {
                   <input
                     type="number"
                     value={calcForm.unrealizedGainsLossesAdjustment}
-                    onChange={(e) => setCalcForm({ ...calcForm, unrealizedGainsLossesAdjustment: Number(e.target.value) })}
+                    onChange={(e) => setCalcForm(prev => ({ ...prev, unrealizedGainsLossesAdjustment: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '8px', border: '1px solid var(--border-subtle)', borderRadius: '4px' }}
                   />
                 </div>
@@ -1005,7 +1005,7 @@ export function UaeCorporateTaxDesk() {
                   <input
                     type="number"
                     value={calcForm.netInterestExpense}
-                    onChange={(e) => setCalcForm({ ...calcForm, netInterestExpense: Number(e.target.value) })}
+                    onChange={(e) => setCalcForm(prev => ({ ...prev, netInterestExpense: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '8px', border: '1px solid var(--border-subtle)', borderRadius: '4px' }}
                   />
                   {liveCalcResult && liveCalcResult.disallowedInterestAed > 0 && (
@@ -1017,7 +1017,7 @@ export function UaeCorporateTaxDesk() {
                   <input
                     type="number"
                     value={calcForm.adjustedEbitda}
-                    onChange={(e) => setCalcForm({ ...calcForm, adjustedEbitda: Number(e.target.value) })}
+                    onChange={(e) => setCalcForm(prev => ({ ...prev, adjustedEbitda: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '8px', border: '1px solid var(--border-subtle)', borderRadius: '4px' }}
                   />
                   <span style={{ fontSize: '11px', color: 'var(--muted)' }}>Cap: Max(AED 12M, 30% EBITDA)</span>
@@ -1027,7 +1027,7 @@ export function UaeCorporateTaxDesk() {
                   <input
                     type="number"
                     value={calcForm.broughtForwardTaxLosses}
-                    onChange={(e) => setCalcForm({ ...calcForm, broughtForwardTaxLosses: Number(e.target.value) })}
+                    onChange={(e) => setCalcForm(prev => ({ ...prev, broughtForwardTaxLosses: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '8px', border: '1px solid var(--border-subtle)', borderRadius: '4px' }}
                   />
                   <span style={{ fontSize: '11px', color: 'var(--muted)' }}>Max 75% offset under Art. 37</span>
@@ -1121,7 +1121,7 @@ export function UaeCorporateTaxDesk() {
                     <input
                       type="number"
                       value={calcForm.foreignTaxCreditReliefAed}
-                      onChange={(e) => setCalcForm({ ...calcForm, foreignTaxCreditReliefAed: Number(e.target.value) })}
+                      onChange={(e) => setCalcForm(prev => ({ ...prev, foreignTaxCreditReliefAed: Number(e.target.value) }))}
                       style={{ width: '100%', padding: '8px', border: '1px solid var(--border-subtle)', borderRadius: '4px' }}
                     />
                   </div>

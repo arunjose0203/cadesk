@@ -305,7 +305,7 @@ public class TwelveDesksIsolationTests(ApiFactory api) : IClassFixture<ApiFactor
     }
 
     [Fact]
-    public async Task ConnectedBanking_FirmB_CannotListSyncOrSubmit_FirmAAccountAndPayouts()
+    public async Task ConnectedBanking_FirmB_CannotListExportOrSubmit_FirmAPayouts()
     {
         var (_, httpA, clientA) = await CreateFirmWithClientAsync("H9 Banking A");
         var (_, httpB, _) = await CreateFirmWithClientAsync("H9 Banking B");
@@ -314,16 +314,6 @@ public class TwelveDesksIsolationTests(ApiFactory api) : IClassFixture<ApiFactor
             clientA.Id, "FirmA Current", "HDFC Bank", "Fort", "502000765111", "HDFC0000001", "Current", 1_000_000m, "INR"));
         bankRes.EnsureSuccessStatusCode();
         var bankA = (await bankRes.Content.ReadFromJsonAsync<BankAccountDto>())!;
-
-        var connRes = await httpA.PostAsJsonAsync("/api/connected-banking/accounts/connect", new ConnectBankRequest(
-            BankAccountId: bankA.Id,
-            Provider: BankIntegrationProvider.HdfcSmartHub,
-            CorporateId: "CORP765A",
-            UserId: "MAKER765",
-            ApiKey: "key-firm-a",
-            ApiSecret: "sec-firm-a",
-            WebhookSecret: "wh-sec-a"));
-        connRes.EnsureSuccessStatusCode();
 
         var payoutRes = await httpA.PostAsJsonAsync("/api/connected-banking/payouts", new CreatePayoutBatchRequest(
             BankAccountId: bankA.Id,
@@ -337,13 +327,10 @@ public class TwelveDesksIsolationTests(ApiFactory api) : IClassFixture<ApiFactor
         payoutRes.EnsureSuccessStatusCode();
         var batchA = (await payoutRes.Content.ReadFromJsonAsync<PayoutBatchDto>())!;
 
-        var accountsB = await httpB.GetFromJsonAsync<List<ConnectedBankSummaryDto>>("/api/connected-banking/accounts");
-        Assert.DoesNotContain(accountsB!, a => a.BankAccountId == bankA.Id);
-
         var payoutsB = await httpB.GetFromJsonAsync<List<PayoutBatchDto>>("/api/connected-banking/payouts");
         Assert.DoesNotContain(payoutsB!, b => b.Id == batchA.Id);
 
-        Assert.False((await httpB.PostAsync($"/api/connected-banking/accounts/{bankA.Id}/sync", null)).IsSuccessStatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await httpB.PostAsync($"/api/connected-banking/payouts/{batchA.Id}/bank-file", null)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await httpB.PostAsync($"/api/connected-banking/payouts/{batchA.Id}/submit", null)).StatusCode);
     }
 

@@ -694,7 +694,7 @@ function Workspace() {
             {page === 'tds' && can('tds.read') && <TdsPage />}
             {page === 'mca' && can('mca.read') && <McaCompliancePage />}
             {page === 'engagement' && can('engagement.read') && <EngagementKycPage />}
-            {page === 'banking' && can('bank.read') && <BankFeedsPage isFeatureEnabled={isFeatureEnabled} />}
+            {page === 'banking' && can('bank.read') && <BankFeedsPage isFeatureEnabled={isFeatureEnabled} can={can} />}
             {page === 'ledger-sync' && (can('ledgersync.read') || can('bank.read')) && (isFeatureEnabled('ledger-sync') ? <LedgerSyncDeskPage /> : <FeatureDisabledNotice featureName="Ledger Sync & Auto-Reconciliation" />)}
             {page === 'reports' && can('reports.read') && <ReportsPage can={can} />}
             {page === 'practice-health' && can('practicehealth.read') && (isFeatureEnabled('practice-health') ? <PracticeHealthDeskPage /> : <FeatureDisabledNotice featureName="Practice Health & Valuation" />)}
@@ -703,7 +703,7 @@ function Workspace() {
             {page === 'esg-csr' && (can('esgcsr.read') || can('caro.read') || can('audit.read')) && (isFeatureEnabled('esg-csr') ? <EsgCsrDeskPage /> : <FeatureDisabledNotice featureName="SEBI BRSR & CSR Statutory Audit" />)}
             {page === 'ibc-cirp' && (can('ibccirp.read') || can('audit.read')) && (isFeatureEnabled('ibc-cirp') ? <IbcCirpDeskPage can={can} /> : <FeatureDisabledNotice featureName="IBC 2016 Insolvency & CIRP Desk" />)}
             {page === 'payroll' && can('payroll.read') && <PayrollPage can={can} />}
-            {page === 'einvoicing' && can('einvoice.read') && (isFeatureEnabled('einvoicing') ? <EInvoicingPage can={can} /> : <FeatureDisabledNotice featureName="E-Invoicing & E-Way Bill" />)}
+            {page === 'einvoicing' && can('einvoice.read') && (isFeatureEnabled('einvoicing') ? <EInvoicingPage can={can} /> : <FeatureDisabledNotice featureName="E-invoices and e-way bills" />)}
             {page === 'fixed-assets' && can('assets.read') && <FixedAssetsPage can={can} />}
             {page === 'advance-tax' && can('advancetax.read') && <AdvanceTaxPage can={can} />}
             {page === 'gstr9' && can('gstr9.read') && <Gstr9Page />}

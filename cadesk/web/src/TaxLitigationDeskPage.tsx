@@ -937,7 +937,7 @@ export function TaxLitigationDeskPage() {
                   <label className="block text-xs font-medium text-gray-700 mb-1">Target Client Entity</label>
                   <select
                     value={appealForm.clientId}
-                    onChange={e => setAppealForm({ ...appealForm, clientId: e.target.value })}
+                    onChange={e => setAppealForm(prev => ({ ...prev, clientId: e.target.value }))}
                     className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border"
                     required
                   >
@@ -951,7 +951,7 @@ export function TaxLitigationDeskPage() {
                   <label className="block text-xs font-medium text-gray-700 mb-1">Appellate Forum</label>
                   <select
                     value={appealForm.forum}
-                    onChange={e => setAppealForm({ ...appealForm, forum: e.target.value as AppealForum })}
+                    onChange={e => setAppealForm(prev => ({ ...prev, forum: e.target.value as AppealForum }))}
                     className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border"
                   >
                     <option value="CitAppeals">CIT(Appeals) • Form 35 (Sec 246A / 249)</option>
@@ -968,7 +968,7 @@ export function TaxLitigationDeskPage() {
                   <input
                     type="text"
                     value={appealForm.assessmentYear}
-                    onChange={e => setAppealForm({ ...appealForm, assessmentYear: e.target.value })}
+                    onChange={e => setAppealForm(prev => ({ ...prev, assessmentYear: e.target.value }))}
                     placeholder="2024-25"
                     className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border"
                     required
@@ -979,7 +979,7 @@ export function TaxLitigationDeskPage() {
                   <input
                     type="text"
                     value={appealForm.financialYear}
-                    onChange={e => setAppealForm({ ...appealForm, financialYear: e.target.value })}
+                    onChange={e => setAppealForm(prev => ({ ...prev, financialYear: e.target.value }))}
                     placeholder="2023-24"
                     className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border"
                     required
@@ -990,7 +990,7 @@ export function TaxLitigationDeskPage() {
                   <input
                     type="text"
                     value={appealForm.appealNumber || ''}
-                    onChange={e => setAppealForm({ ...appealForm, appealNumber: e.target.value })}
+                    onChange={e => setAppealForm(prev => ({ ...prev, appealNumber: e.target.value }))}
                     placeholder="e.g. ITA No. 1045/DEL/2026"
                     className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border font-mono"
                   />
@@ -1003,7 +1003,7 @@ export function TaxLitigationDeskPage() {
                   <input
                     type="text"
                     value={appealForm.assessingOfficerWardOrCircle}
-                    onChange={e => setAppealForm({ ...appealForm, assessingOfficerWardOrCircle: e.target.value })}
+                    onChange={e => setAppealForm(prev => ({ ...prev, assessingOfficerWardOrCircle: e.target.value }))}
                     placeholder="Circle 1(1)(1), New Delhi"
                     className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border"
                     required
@@ -1014,7 +1014,7 @@ export function TaxLitigationDeskPage() {
                   <input
                     type="text"
                     value={appealForm.impugnedOrderSection}
-                    onChange={e => setAppealForm({ ...appealForm, impugnedOrderSection: e.target.value })}
+                    onChange={e => setAppealForm(prev => ({ ...prev, impugnedOrderSection: e.target.value }))}
                     placeholder="Sec 143(3) r.w.s. 144B"
                     className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border"
                     required
@@ -1028,7 +1028,7 @@ export function TaxLitigationDeskPage() {
                   <input
                     type="text"
                     value={appealForm.impugnedOrderNumber}
-                    onChange={e => setAppealForm({ ...appealForm, impugnedOrderNumber: e.target.value })}
+                    onChange={e => setAppealForm(prev => ({ ...prev, impugnedOrderNumber: e.target.value }))}
                     className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border font-mono text-xs"
                     required
                   />
@@ -1038,7 +1038,7 @@ export function TaxLitigationDeskPage() {
                   <input
                     type="date"
                     value={appealForm.impugnedOrderDate}
-                    onChange={e => setAppealForm({ ...appealForm, impugnedOrderDate: e.target.value })}
+                    onChange={e => setAppealForm(prev => ({ ...prev, impugnedOrderDate: e.target.value }))}
                     className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border"
                     required
                   />
@@ -1048,7 +1048,7 @@ export function TaxLitigationDeskPage() {
                   <input
                     type="date"
                     value={appealForm.dateOfServiceOfOrder}
-                    onChange={e => setAppealForm({ ...appealForm, dateOfServiceOfOrder: e.target.value })}
+                    onChange={e => setAppealForm(prev => ({ ...prev, dateOfServiceOfOrder: e.target.value }))}
                     className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border font-semibold text-indigo-700"
                     required
                   />
@@ -1061,7 +1061,7 @@ export function TaxLitigationDeskPage() {
                   <input
                     type="number"
                     value={appealForm.assessedTotalIncome}
-                    onChange={e => setAppealForm({ ...appealForm, assessedTotalIncome: parseFloat(e.target.value) || 0 })}
+                    onChange={e => setAppealForm(prev => ({ ...prev, assessedTotalIncome: parseFloat(e.target.value) || 0 }))}
                     className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border font-mono"
                     required
                   />
@@ -1071,7 +1071,7 @@ export function TaxLitigationDeskPage() {
                   <input
                     type="number"
                     value={appealForm.totalDisputedAdditions}
-                    onChange={e => setAppealForm({ ...appealForm, totalDisputedAdditions: parseFloat(e.target.value) || 0 })}
+                    onChange={e => setAppealForm(prev => ({ ...prev, totalDisputedAdditions: parseFloat(e.target.value) || 0 }))}
                     className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border font-mono"
                     required
                   />
@@ -1081,7 +1081,7 @@ export function TaxLitigationDeskPage() {
                   <input
                     type="number"
                     value={appealForm.disputedTaxDemand}
-                    onChange={e => setAppealForm({ ...appealForm, disputedTaxDemand: parseFloat(e.target.value) || 0 })}
+                    onChange={e => setAppealForm(prev => ({ ...prev, disputedTaxDemand: parseFloat(e.target.value) || 0 }))}
                     className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border font-mono text-rose-600 font-bold"
                     required
                   />
@@ -1093,7 +1093,7 @@ export function TaxLitigationDeskPage() {
                 <textarea
                   rows={3}
                   value={appealForm.statementOfFacts}
-                  onChange={e => setAppealForm({ ...appealForm, statementOfFacts: e.target.value })}
+                  onChange={e => setAppealForm(prev => ({ ...prev, statementOfFacts: e.target.value }))}
                   className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border"
                   required
                 />
@@ -1104,7 +1104,7 @@ export function TaxLitigationDeskPage() {
                 <textarea
                   rows={2}
                   value={appealForm.reliefSought}
-                  onChange={e => setAppealForm({ ...appealForm, reliefSought: e.target.value })}
+                  onChange={e => setAppealForm(prev => ({ ...prev, reliefSought: e.target.value }))}
                   className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border"
                   required
                 />
@@ -1149,7 +1149,7 @@ export function TaxLitigationDeskPage() {
                   <input
                     type="number"
                     value={groundForm.groundNumber}
-                    onChange={e => setGroundForm({ ...groundForm, groundNumber: parseInt(e.target.value) || 1 })}
+                    onChange={e => setGroundForm(prev => ({ ...prev, groundNumber: parseInt(e.target.value) || 1 }))}
                     min={1}
                     className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border font-mono"
                     required
@@ -1159,7 +1159,7 @@ export function TaxLitigationDeskPage() {
                   <label className="block text-xs font-medium text-gray-700 mb-1">Ground Type</label>
                   <select
                     value={groundForm.groundType}
-                    onChange={e => setGroundForm({ ...groundForm, groundType: e.target.value as GroundType })}
+                    onChange={e => setGroundForm(prev => ({ ...prev, groundType: e.target.value as GroundType }))}
                     className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border"
                   >
                     <option value="MeritsAddition">Merits: Addition/Disallowance</option>
@@ -1177,7 +1177,7 @@ export function TaxLitigationDeskPage() {
                 <input
                   type="text"
                   value={groundForm.title}
-                  onChange={e => setGroundForm({ ...groundForm, title: e.target.value })}
+                  onChange={e => setGroundForm(prev => ({ ...prev, title: e.target.value }))}
                   placeholder="e.g. Addition u/s 68 Unexplained Cash Credits"
                   className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border"
                   required
@@ -1190,7 +1190,7 @@ export function TaxLitigationDeskPage() {
                   <input
                     type="text"
                     value={groundForm.statutorySection}
-                    onChange={e => setGroundForm({ ...groundForm, statutorySection: e.target.value })}
+                    onChange={e => setGroundForm(prev => ({ ...prev, statutorySection: e.target.value }))}
                     placeholder="Sec 68"
                     className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border"
                   />
@@ -1200,7 +1200,7 @@ export function TaxLitigationDeskPage() {
                   <input
                     type="number"
                     value={groundForm.disputedAdditionAmount}
-                    onChange={e => setGroundForm({ ...groundForm, disputedAdditionAmount: parseFloat(e.target.value) || 0 })}
+                    onChange={e => setGroundForm(prev => ({ ...prev, disputedAdditionAmount: parseFloat(e.target.value) || 0 }))}
                     className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border font-mono"
                   />
                 </div>
@@ -1211,7 +1211,7 @@ export function TaxLitigationDeskPage() {
                 <textarea
                   rows={4}
                   value={groundForm.groundText}
-                  onChange={e => setGroundForm({ ...groundForm, groundText: e.target.value })}
+                  onChange={e => setGroundForm(prev => ({ ...prev, groundText: e.target.value }))}
                   className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border"
                   required
                 />
@@ -1222,7 +1222,7 @@ export function TaxLitigationDeskPage() {
                   <input
                     type="checkbox"
                     checked={groundForm.isWithoutPrejudice}
-                    onChange={e => setGroundForm({ ...groundForm, isWithoutPrejudice: e.target.checked })}
+                    onChange={e => setGroundForm(prev => ({ ...prev, isWithoutPrejudice: e.target.checked }))}
                     className="rounded text-indigo-600"
                   />
                   Without Prejudice
@@ -1231,7 +1231,7 @@ export function TaxLitigationDeskPage() {
                   <input
                     type="checkbox"
                     checked={groundForm.isAlternativeGround}
-                    onChange={e => setGroundForm({ ...groundForm, isAlternativeGround: e.target.checked })}
+                    onChange={e => setGroundForm(prev => ({ ...prev, isAlternativeGround: e.target.checked }))}
                     className="rounded text-indigo-600"
                   />
                   Alternative Plea
@@ -1275,7 +1275,7 @@ export function TaxLitigationDeskPage() {
                 <input
                   type="text"
                   value={docForm.descriptionOfDocument}
-                  onChange={e => setDocForm({ ...docForm, descriptionOfDocument: e.target.value })}
+                  onChange={e => setDocForm(prev => ({ ...prev, descriptionOfDocument: e.target.value }))}
                   placeholder="e.g. Bank Statements, Confirmations, Written Submissions"
                   className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border"
                   required
@@ -1288,7 +1288,7 @@ export function TaxLitigationDeskPage() {
                   <input
                     type="date"
                     value={docForm.documentDate}
-                    onChange={e => setDocForm({ ...docForm, documentDate: e.target.value })}
+                    onChange={e => setDocForm(prev => ({ ...prev, documentDate: e.target.value }))}
                     className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border"
                     required
                   />
@@ -1298,7 +1298,7 @@ export function TaxLitigationDeskPage() {
                   <input
                     type="number"
                     value={docForm.pageCount}
-                    onChange={e => setDocForm({ ...docForm, pageCount: parseInt(e.target.value) || 1 })}
+                    onChange={e => setDocForm(prev => ({ ...prev, pageCount: parseInt(e.target.value) || 1 }))}
                     min={1}
                     className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border font-mono"
                     required
@@ -1310,7 +1310,7 @@ export function TaxLitigationDeskPage() {
                 <label className="block text-xs font-medium text-gray-700 mb-1">Evidence Category</label>
                 <select
                   value={docForm.evidenceType}
-                  onChange={e => setDocForm({ ...docForm, evidenceType: e.target.value as PaperBookEvidenceType })}
+                  onChange={e => setDocForm(prev => ({ ...prev, evidenceType: e.target.value as PaperBookEvidenceType }))}
                   className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border"
                 >
                   <option value="PartLowerAuthoritiesRecord">Part of Lower Authorities&apos; Record (AO / CIT(A))</option>
@@ -1323,7 +1323,7 @@ export function TaxLitigationDeskPage() {
                 <textarea
                   rows={2}
                   value={docForm.relevance}
-                  onChange={e => setDocForm({ ...docForm, relevance: e.target.value })}
+                  onChange={e => setDocForm(prev => ({ ...prev, relevance: e.target.value }))}
                   placeholder="Explains why this document substantiates the ground..."
                   className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border"
                 />
@@ -1366,7 +1366,7 @@ export function TaxLitigationDeskPage() {
                 <input
                   type="text"
                   value={citationForm.caseTitle}
-                  onChange={e => setCitationForm({ ...citationForm, caseTitle: e.target.value })}
+                  onChange={e => setCitationForm(prev => ({ ...prev, caseTitle: e.target.value }))}
                   placeholder="e.g. CIT v. Excel Industries Ltd"
                   className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border"
                   required
@@ -1379,7 +1379,7 @@ export function TaxLitigationDeskPage() {
                   <input
                     type="text"
                     value={citationForm.citation}
-                    onChange={e => setCitationForm({ ...citationForm, citation: e.target.value })}
+                    onChange={e => setCitationForm(prev => ({ ...prev, citation: e.target.value }))}
                     placeholder="[2013] 358 ITR 295 (SC)"
                     className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border font-mono"
                     required
@@ -1390,7 +1390,7 @@ export function TaxLitigationDeskPage() {
                   <input
                     type="text"
                     value={citationForm.courtOrTribunal}
-                    onChange={e => setCitationForm({ ...citationForm, courtOrTribunal: e.target.value })}
+                    onChange={e => setCitationForm(prev => ({ ...prev, courtOrTribunal: e.target.value }))}
                     placeholder="Supreme Court of India"
                     className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border"
                     required
@@ -1403,7 +1403,7 @@ export function TaxLitigationDeskPage() {
                 <textarea
                   rows={3}
                   value={citationForm.keyRatioProposition}
-                  onChange={e => setCitationForm({ ...citationForm, keyRatioProposition: e.target.value })}
+                  onChange={e => setCitationForm(prev => ({ ...prev, keyRatioProposition: e.target.value }))}
                   className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border font-serif"
                   required
                 />
@@ -1415,7 +1415,7 @@ export function TaxLitigationDeskPage() {
                   <input
                     type="text"
                     value={citationForm.paragraphReference}
-                    onChange={e => setCitationForm({ ...citationForm, paragraphReference: e.target.value })}
+                    onChange={e => setCitationForm(prev => ({ ...prev, paragraphReference: e.target.value }))}
                     placeholder="Paras 28-32"
                     className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border"
                   />
@@ -1425,7 +1425,7 @@ export function TaxLitigationDeskPage() {
                   <input
                     type="text"
                     value={citationForm.relevanceToGround}
-                    onChange={e => setCitationForm({ ...citationForm, relevanceToGround: e.target.value })}
+                    onChange={e => setCitationForm(prev => ({ ...prev, relevanceToGround: e.target.value }))}
                     placeholder="Supports Ground 1"
                     className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border"
                   />

@@ -806,7 +806,7 @@ export const PayrollPage: React.FC<PayrollPageProps> = ({ can }) => {
                   <input
                     type="text"
                     value={employeeForm.employeeCode}
-                    onChange={e => setEmployeeForm({ ...employeeForm, employeeCode: e.target.value })}
+                    onChange={e => setEmployeeForm(prev => ({ ...prev, employeeCode: e.target.value }))}
                     required
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                   />
@@ -816,7 +816,7 @@ export const PayrollPage: React.FC<PayrollPageProps> = ({ can }) => {
                   <input
                     type="text"
                     value={employeeForm.name}
-                    onChange={e => setEmployeeForm({ ...employeeForm, name: e.target.value })}
+                    onChange={e => setEmployeeForm(prev => ({ ...prev, name: e.target.value }))}
                     required
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                   />
@@ -829,7 +829,7 @@ export const PayrollPage: React.FC<PayrollPageProps> = ({ can }) => {
                   <input
                     type="text"
                     value={employeeForm.pan || ''}
-                    onChange={e => setEmployeeForm({ ...employeeForm, pan: e.target.value.toUpperCase() })}
+                    onChange={e => setEmployeeForm(prev => ({ ...prev, pan: e.target.value.toUpperCase() }))}
                     placeholder="ABCDE1234F"
                     maxLength={10}
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
@@ -840,7 +840,7 @@ export const PayrollPage: React.FC<PayrollPageProps> = ({ can }) => {
                   <input
                     type="text"
                     value={employeeForm.uan || ''}
-                    onChange={e => setEmployeeForm({ ...employeeForm, uan: e.target.value })}
+                    onChange={e => setEmployeeForm(prev => ({ ...prev, uan: e.target.value }))}
                     placeholder="100XXXXXXXXX"
                     maxLength={12}
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
@@ -854,7 +854,7 @@ export const PayrollPage: React.FC<PayrollPageProps> = ({ can }) => {
                   <input
                     type="text"
                     value={employeeForm.designation}
-                    onChange={e => setEmployeeForm({ ...employeeForm, designation: e.target.value })}
+                    onChange={e => setEmployeeForm(prev => ({ ...prev, designation: e.target.value }))}
                     required
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                   />
@@ -863,7 +863,7 @@ export const PayrollPage: React.FC<PayrollPageProps> = ({ can }) => {
                   <label style={{ display: 'block', fontWeight: 600, fontSize: '13px', marginBottom: '4px' }}>State (For PT Slabs)</label>
                   <select
                     value={employeeForm.state}
-                    onChange={e => setEmployeeForm({ ...employeeForm, state: e.target.value })}
+                    onChange={e => setEmployeeForm(prev => ({ ...prev, state: e.target.value }))}
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                   >
                     <option value="Maharashtra">Maharashtra (₹200/₹300 Feb)</option>
@@ -881,7 +881,7 @@ export const PayrollPage: React.FC<PayrollPageProps> = ({ can }) => {
                   <input
                     type="date"
                     value={employeeForm.dateOfJoining}
-                    onChange={e => setEmployeeForm({ ...employeeForm, dateOfJoining: e.target.value })}
+                    onChange={e => setEmployeeForm(prev => ({ ...prev, dateOfJoining: e.target.value }))}
                     required
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                   />
@@ -890,7 +890,7 @@ export const PayrollPage: React.FC<PayrollPageProps> = ({ can }) => {
                   <label style={{ display: 'block', fontWeight: 600, fontSize: '13px', marginBottom: '4px' }}>Tax Regime (Sec 192)</label>
                   <select
                     value={employeeForm.taxRegime}
-                    onChange={e => setEmployeeForm({ ...employeeForm, taxRegime: e.target.value as (typeof employeeForm)['taxRegime'] })}
+                    onChange={e => setEmployeeForm(prev => ({ ...prev, taxRegime: e.target.value as (typeof employeeForm)['taxRegime'] }))}
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                   >
                     <option value="NewRegime">New Regime (Sec 115BAC - Default)</option>
@@ -908,7 +908,7 @@ export const PayrollPage: React.FC<PayrollPageProps> = ({ can }) => {
                     <input
                       type="number"
                       value={employeeForm.basicSalary}
-                      onChange={e => setEmployeeForm({ ...employeeForm, basicSalary: parseFloat(e.target.value) || 0 })}
+                      onChange={e => setEmployeeForm(prev => ({ ...prev, basicSalary: parseFloat(e.target.value) || 0 }))}
                       required
                       style={{ width: '100%', padding: '6px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                     />
@@ -918,7 +918,7 @@ export const PayrollPage: React.FC<PayrollPageProps> = ({ can }) => {
                     <input
                       type="number"
                       value={employeeForm.hra}
-                      onChange={e => setEmployeeForm({ ...employeeForm, hra: parseFloat(e.target.value) || 0 })}
+                      onChange={e => setEmployeeForm(prev => ({ ...prev, hra: parseFloat(e.target.value) || 0 }))}
                       style={{ width: '100%', padding: '6px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                     />
                   </div>
@@ -927,7 +927,7 @@ export const PayrollPage: React.FC<PayrollPageProps> = ({ can }) => {
                     <input
                       type="number"
                       value={employeeForm.specialAllowance}
-                      onChange={e => setEmployeeForm({ ...employeeForm, specialAllowance: parseFloat(e.target.value) || 0 })}
+                      onChange={e => setEmployeeForm(prev => ({ ...prev, specialAllowance: parseFloat(e.target.value) || 0 }))}
                       style={{ width: '100%', padding: '6px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                     />
                   </div>
@@ -940,7 +940,7 @@ export const PayrollPage: React.FC<PayrollPageProps> = ({ can }) => {
                   <input
                     type="checkbox"
                     checked={employeeForm.isPfEligible}
-                    onChange={e => setEmployeeForm({ ...employeeForm, isPfEligible: e.target.checked })}
+                    onChange={e => setEmployeeForm(prev => ({ ...prev, isPfEligible: e.target.checked }))}
                   />
                   EPF Eligible (12%)
                 </label>
@@ -948,7 +948,7 @@ export const PayrollPage: React.FC<PayrollPageProps> = ({ can }) => {
                   <input
                     type="checkbox"
                     checked={employeeForm.isEsiEligible}
-                    onChange={e => setEmployeeForm({ ...employeeForm, isEsiEligible: e.target.checked })}
+                    onChange={e => setEmployeeForm(prev => ({ ...prev, isEsiEligible: e.target.checked }))}
                   />
                   ESIC Eligible (&le; ₹21k)
                 </label>
@@ -956,7 +956,7 @@ export const PayrollPage: React.FC<PayrollPageProps> = ({ can }) => {
                   <input
                     type="checkbox"
                     checked={employeeForm.isPtEligible}
-                    onChange={e => setEmployeeForm({ ...employeeForm, isPtEligible: e.target.checked })}
+                    onChange={e => setEmployeeForm(prev => ({ ...prev, isPtEligible: e.target.checked }))}
                   />
                   Professional Tax Eligible
                 </label>
@@ -988,7 +988,7 @@ export const PayrollPage: React.FC<PayrollPageProps> = ({ can }) => {
                   <input
                     type="number"
                     value={runForm.year}
-                    onChange={e => setRunForm({ ...runForm, year: parseInt(e.target.value) || 2024 })}
+                    onChange={e => setRunForm(prev => ({ ...prev, year: parseInt(e.target.value) || 2024 }))}
                     required
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                   />
@@ -997,7 +997,7 @@ export const PayrollPage: React.FC<PayrollPageProps> = ({ can }) => {
                   <label style={{ display: 'block', fontWeight: 600, fontSize: '13px', marginBottom: '4px' }}>Month *</label>
                   <select
                     value={runForm.month}
-                    onChange={e => setRunForm({ ...runForm, month: parseInt(e.target.value) || 1 })}
+                    onChange={e => setRunForm(prev => ({ ...prev, month: parseInt(e.target.value) || 1 }))}
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                   >
                     {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(m => (
@@ -1014,7 +1014,7 @@ export const PayrollPage: React.FC<PayrollPageProps> = ({ can }) => {
                 <input
                   type="text"
                   value={runForm.notes || ''}
-                  onChange={e => setRunForm({ ...runForm, notes: e.target.value })}
+                  onChange={e => setRunForm(prev => ({ ...prev, notes: e.target.value }))}
                   placeholder="e.g. Regular monthly payroll run"
                   style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                 />

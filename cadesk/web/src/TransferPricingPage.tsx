@@ -1144,7 +1144,7 @@ export const TransferPricingPage: React.FC = () => {
                   <label className="font-semibold text-gray-700">Client / Assessee</label>
                   <select
                     value={studyForm.clientId}
-                    onChange={(e) => setStudyForm({ ...studyForm, clientId: e.target.value })}
+                    onChange={(e) => setStudyForm(prev => ({ ...prev, clientId: e.target.value }))}
                     required
                     className="mt-1 w-full px-3 py-2 border rounded-lg bg-gray-50 text-sm"
                   >
@@ -1159,7 +1159,7 @@ export const TransferPricingPage: React.FC = () => {
                   <input
                     type="text"
                     value={studyForm.studyReference}
-                    onChange={(e) => setStudyForm({ ...studyForm, studyReference: e.target.value })}
+                    onChange={(e) => setStudyForm(prev => ({ ...prev, studyReference: e.target.value }))}
                     required
                     className="mt-1 w-full px-3 py-2 border rounded-lg text-sm"
                   />
@@ -1171,7 +1171,7 @@ export const TransferPricingPage: React.FC = () => {
                 <input
                   type="text"
                   value={studyForm.title}
-                  onChange={(e) => setStudyForm({ ...studyForm, title: e.target.value })}
+                  onChange={(e) => setStudyForm(prev => ({ ...prev, title: e.target.value }))}
                   required
                   className="mt-1 w-full px-3 py-2 border rounded-lg text-sm"
                 />
@@ -1183,7 +1183,7 @@ export const TransferPricingPage: React.FC = () => {
                   <input
                     type="text"
                     value={studyForm.financialYear}
-                    onChange={(e) => setStudyForm({ ...studyForm, financialYear: e.target.value })}
+                    onChange={(e) => setStudyForm(prev => ({ ...prev, financialYear: e.target.value }))}
                     required
                     placeholder="2024-25"
                     className="mt-1 w-full px-3 py-2 border rounded-lg text-sm"
@@ -1194,7 +1194,7 @@ export const TransferPricingPage: React.FC = () => {
                   <input
                     type="text"
                     value={studyForm.assessmentYear}
-                    onChange={(e) => setStudyForm({ ...studyForm, assessmentYear: e.target.value })}
+                    onChange={(e) => setStudyForm(prev => ({ ...prev, assessmentYear: e.target.value }))}
                     required
                     placeholder="2025-26"
                     className="mt-1 w-full px-3 py-2 border rounded-lg text-sm"
@@ -1205,7 +1205,7 @@ export const TransferPricingPage: React.FC = () => {
                   <input
                     type="date"
                     value={studyForm.auditPeriodStart}
-                    onChange={(e) => setStudyForm({ ...studyForm, auditPeriodStart: e.target.value })}
+                    onChange={(e) => setStudyForm(prev => ({ ...prev, auditPeriodStart: e.target.value }))}
                     required
                     className="mt-1 w-full px-3 py-2 border rounded-lg text-sm"
                   />
@@ -1215,7 +1215,7 @@ export const TransferPricingPage: React.FC = () => {
                   <input
                     type="date"
                     value={studyForm.auditPeriodEnd}
-                    onChange={(e) => setStudyForm({ ...studyForm, auditPeriodEnd: e.target.value })}
+                    onChange={(e) => setStudyForm(prev => ({ ...prev, auditPeriodEnd: e.target.value }))}
                     required
                     className="mt-1 w-full px-3 py-2 border rounded-lg text-sm"
                   />
@@ -1227,7 +1227,7 @@ export const TransferPricingPage: React.FC = () => {
                   type="checkbox"
                   id="rule10dCheck"
                   checked={studyForm.rule10DDocumentationMaintained}
-                  onChange={(e) => setStudyForm({ ...studyForm, rule10DDocumentationMaintained: e.target.checked })}
+                  onChange={(e) => setStudyForm(prev => ({ ...prev, rule10DDocumentationMaintained: e.target.checked }))}
                   className="h-4 w-4 text-emerald-600 rounded"
                 />
                 <label htmlFor="rule10dCheck" className="font-semibold text-gray-700 cursor-pointer">
@@ -1245,7 +1245,7 @@ export const TransferPricingPage: React.FC = () => {
                   <input
                     type="text"
                     value={studyForm.accountantName}
-                    onChange={(e) => setStudyForm({ ...studyForm, accountantName: e.target.value })}
+                    onChange={(e) => setStudyForm(prev => ({ ...prev, accountantName: e.target.value }))}
                     required
                     placeholder="CA Amit Kapur"
                     className="mt-1 w-full px-3 py-2 border rounded-lg text-sm"
@@ -1256,7 +1256,7 @@ export const TransferPricingPage: React.FC = () => {
                   <input
                     type="text"
                     value={studyForm.accountantFirmName}
-                    onChange={(e) => setStudyForm({ ...studyForm, accountantFirmName: e.target.value })}
+                    onChange={(e) => setStudyForm(prev => ({ ...prev, accountantFirmName: e.target.value }))}
                     required
                     placeholder="Kapur & Associates LLP"
                     className="mt-1 w-full px-3 py-2 border rounded-lg text-sm"
@@ -1270,7 +1270,7 @@ export const TransferPricingPage: React.FC = () => {
                   <input
                     type="text"
                     value={studyForm.membershipNumber}
-                    onChange={(e) => setStudyForm({ ...studyForm, membershipNumber: e.target.value })}
+                    onChange={(e) => setStudyForm(prev => ({ ...prev, membershipNumber: e.target.value }))}
                     placeholder="098765"
                     className="mt-1 w-full px-3 py-2 border rounded-lg text-sm"
                   />
@@ -1280,7 +1280,7 @@ export const TransferPricingPage: React.FC = () => {
                   <input
                     type="text"
                     value={studyForm.firmRegistrationNumber}
-                    onChange={(e) => setStudyForm({ ...studyForm, firmRegistrationNumber: e.target.value })}
+                    onChange={(e) => setStudyForm(prev => ({ ...prev, firmRegistrationNumber: e.target.value }))}
                     placeholder="101234W"
                     className="mt-1 w-full px-3 py-2 border rounded-lg text-sm"
                   />
@@ -1494,7 +1494,7 @@ export const TransferPricingPage: React.FC = () => {
                   <label className="font-semibold text-gray-700">Associated Enterprise</label>
                   <select
                     value={txForm.associatedEnterpriseId || ''}
-                    onChange={(e) => setTxForm({ ...txForm, associatedEnterpriseId: e.target.value || undefined })}
+                    onChange={(e) => setTxForm(prev => ({ ...prev, associatedEnterpriseId: e.target.value || undefined }))}
                     className="mt-1 w-full px-3 py-2 border rounded-lg bg-gray-50 text-sm"
                   >
                     <option value="">Select AE...</option>
@@ -1507,7 +1507,7 @@ export const TransferPricingPage: React.FC = () => {
                   <label className="font-semibold text-gray-700">Form 3CEB Clause Number</label>
                   <select
                     value={txForm.clauseNumber}
-                    onChange={(e) => setTxForm({ ...txForm, clauseNumber: parseInt(e.target.value) || 11 })}
+                    onChange={(e) => setTxForm(prev => ({ ...prev, clauseNumber: parseInt(e.target.value) || 11 }))}
                     className="mt-1 w-full px-3 py-2 border rounded-lg bg-gray-50 text-sm font-semibold"
                   >
                     <option value={11}>Clause 11: Tangible Property (Raw Materials/Capital Goods)</option>
@@ -1527,7 +1527,7 @@ export const TransferPricingPage: React.FC = () => {
                 <input
                   type="text"
                   value={txForm.descriptionOfTransaction}
-                  onChange={(e) => setTxForm({ ...txForm, descriptionOfTransaction: e.target.value })}
+                  onChange={(e) => setTxForm(prev => ({ ...prev, descriptionOfTransaction: e.target.value }))}
                   required
                   className="mt-1 w-full px-3 py-2 border rounded-lg text-sm"
                 />
@@ -1538,7 +1538,7 @@ export const TransferPricingPage: React.FC = () => {
                   <label className="font-semibold text-gray-700">Currency</label>
                   <select
                     value={txForm.currencyCode}
-                    onChange={(e) => setTxForm({ ...txForm, currencyCode: e.target.value })}
+                    onChange={(e) => setTxForm(prev => ({ ...prev, currencyCode: e.target.value }))}
                     className="mt-1 w-full px-3 py-2 border rounded-lg bg-gray-50 text-sm"
                   >
                     <option value="USD">USD ($)</option>
@@ -1554,7 +1554,7 @@ export const TransferPricingPage: React.FC = () => {
                   <input
                     type="number"
                     value={txForm.foreignCurrencyAmount}
-                    onChange={(e) => setTxForm({ ...txForm, foreignCurrencyAmount: parseFloat(e.target.value) || 0 })}
+                    onChange={(e) => setTxForm(prev => ({ ...prev, foreignCurrencyAmount: parseFloat(e.target.value) || 0 }))}
                     required
                     className="mt-1 w-full px-3 py-2 border rounded-lg text-sm font-mono"
                   />
@@ -1565,7 +1565,7 @@ export const TransferPricingPage: React.FC = () => {
                     type="number"
                     step="0.01"
                     value={txForm.exchangeRate}
-                    onChange={(e) => setTxForm({ ...txForm, exchangeRate: parseFloat(e.target.value) || 1.0 })}
+                    onChange={(e) => setTxForm(prev => ({ ...prev, exchangeRate: parseFloat(e.target.value) || 1.0 }))}
                     required
                     className="mt-1 w-full px-3 py-2 border rounded-lg text-sm font-mono"
                   />
@@ -1577,7 +1577,7 @@ export const TransferPricingPage: React.FC = () => {
                   <label className="font-semibold text-gray-700">Most Appropriate Method (MAM)</label>
                   <select
                     value={txForm.mostAppropriateMethod}
-                    onChange={(e) => setTxForm({ ...txForm, mostAppropriateMethod: e.target.value })}
+                    onChange={(e) => setTxForm(prev => ({ ...prev, mostAppropriateMethod: e.target.value }))}
                     className="mt-1 w-full px-3 py-2 border rounded-lg bg-gray-50 text-sm font-semibold"
                   >
                     <option value="TNMM">TNMM (Transactional Net Margin Method)</option>
@@ -1592,7 +1592,7 @@ export const TransferPricingPage: React.FC = () => {
                   <label className="font-semibold text-gray-700">Profit Level Indicator (PLI)</label>
                   <select
                     value={txForm.profitLevelIndicator}
-                    onChange={(e) => setTxForm({ ...txForm, profitLevelIndicator: e.target.value })}
+                    onChange={(e) => setTxForm(prev => ({ ...prev, profitLevelIndicator: e.target.value }))}
                     className="mt-1 w-full px-3 py-2 border rounded-lg bg-gray-50 text-sm"
                   >
                     <option value="OP_TC">OP / Total Cost (Mark-up)</option>
@@ -1608,7 +1608,7 @@ export const TransferPricingPage: React.FC = () => {
                     type="number"
                     step="0.1"
                     value={txForm.toleranceBandPercentage}
-                    onChange={(e) => setTxForm({ ...txForm, toleranceBandPercentage: parseFloat(e.target.value) || 3.0 })}
+                    onChange={(e) => setTxForm(prev => ({ ...prev, toleranceBandPercentage: parseFloat(e.target.value) || 3.0 }))}
                     className="mt-1 w-full px-3 py-2 border rounded-lg text-sm"
                   />
                 </div>
@@ -1620,7 +1620,7 @@ export const TransferPricingPage: React.FC = () => {
                   <input
                     type="number"
                     value={txForm.testedPartyCostBase}
-                    onChange={(e) => setTxForm({ ...txForm, testedPartyCostBase: parseFloat(e.target.value) || 0 })}
+                    onChange={(e) => setTxForm(prev => ({ ...prev, testedPartyCostBase: parseFloat(e.target.value) || 0 }))}
                     className="mt-1 w-full px-3 py-2 border rounded-lg text-sm font-mono"
                   />
                 </div>
@@ -1630,7 +1630,7 @@ export const TransferPricingPage: React.FC = () => {
                     type="number"
                     step="0.01"
                     value={txForm.testedPartyMargin}
-                    onChange={(e) => setTxForm({ ...txForm, testedPartyMargin: parseFloat(e.target.value) || 0 })}
+                    onChange={(e) => setTxForm(prev => ({ ...prev, testedPartyMargin: parseFloat(e.target.value) || 0 }))}
                     className="mt-1 w-full px-3 py-2 border rounded-lg text-sm font-mono"
                   />
                 </div>
@@ -1640,7 +1640,7 @@ export const TransferPricingPage: React.FC = () => {
                 <label className="font-semibold text-gray-700">Rationale for MAM Selection</label>
                 <textarea
                   value={txForm.methodSelectionRationale}
-                  onChange={(e) => setTxForm({ ...txForm, methodSelectionRationale: e.target.value })}
+                  onChange={(e) => setTxForm(prev => ({ ...prev, methodSelectionRationale: e.target.value }))}
                   rows={2}
                   className="mt-1 w-full px-3 py-2 border rounded-lg text-sm"
                 />

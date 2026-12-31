@@ -95,7 +95,7 @@ async function authedFetch(path: string, init: RequestInit = {}): Promise<Respon
       throw new ApiError(res.status, NETWORK_ERROR_MSG)
     }
     const errorId: string | undefined = typeof body?.errorId === 'string' ? body.errorId : undefined
-    const title: string = body?.title ?? (res.statusText || `HTTP ${res.status}`)
+    const title: string = body?.title ?? body?.error ?? (res.statusText || `HTTP ${res.status}`)
     if (res.status >= 500) {
       // the error monitor (shell/monitor.ts) keeps these for crash and problem reports
       window.dispatchEvent(new CustomEvent('cadesk:api-error', { detail: { status: res.status, path, title, errorId } }))
@@ -194,7 +194,7 @@ export async function opsFetch<T>(path: string, init: RequestInit = {}): Promise
   }
   if (!res.ok) {
     const body = await res.json().catch(() => null)
-    const title: string = body?.title ?? (res.statusText || `HTTP ${res.status}`)
+    const title: string = body?.title ?? body?.error ?? (res.statusText || `HTTP ${res.status}`)
     throw new ApiError(res.status, title, body?.errors)
   }
   if (res.status === 204) return undefined as T

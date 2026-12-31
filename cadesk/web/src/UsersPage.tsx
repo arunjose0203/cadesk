@@ -98,9 +98,9 @@ export default function UsersPage({ can, me }: Props) {
             <p className="notice small">Verify your email address first to unlock team invitations.</p>
           )}
           <div className="grid">
-            <input type="email" placeholder="Email" disabled={busy} value={invite.email} onChange={e => setInvite({ ...invite, email: e.target.value })} />
-            <input placeholder="Name (optional)" disabled={busy} value={invite.name} onChange={e => setInvite({ ...invite, name: e.target.value })} />
-            <select disabled={busy} value={invite.roleId} onChange={e => setInvite({ ...invite, roleId: e.target.value })}>
+            <input type="email" placeholder="Email" disabled={busy} value={invite.email} onChange={e => { const v = e.target.value; setInvite(i => ({ ...i, email: v })) }} />
+            <input placeholder="Name (optional)" disabled={busy} value={invite.name} onChange={e => { const v = e.target.value; setInvite(i => ({ ...i, name: v })) }} />
+            <select disabled={busy} value={invite.roleId} onChange={e => { const v = e.target.value; setInvite(i => ({ ...i, roleId: v })) }}>
               {roles.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
             </select>
             <button disabled={busy || !invite.roleId} onClick={sendInvite}>{busy ? 'Creating…' : 'Create invite'}</button>

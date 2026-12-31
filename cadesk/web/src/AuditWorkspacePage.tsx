@@ -2529,7 +2529,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
               <label style={{ display: 'block', fontSize: '12px', fontWeight: 500, marginBottom: '4px' }}>Client *</label>
               <select
                 value={engForm.clientId}
-                onChange={e => setEngForm({ ...engForm, clientId: e.target.value })}
+                onChange={e => setEngForm(prev => ({ ...prev, clientId: e.target.value }))}
                 style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)' }}
               >
                 {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -2541,7 +2541,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
                 <input
                   type="text"
                   value={engForm.financialYear}
-                  onChange={e => setEngForm({ ...engForm, financialYear: e.target.value })}
+                  onChange={e => setEngForm(prev => ({ ...prev, financialYear: e.target.value }))}
                   style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)' }}
                 />
               </div>
@@ -2549,7 +2549,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
                 <label style={{ display: 'block', fontSize: '12px', fontWeight: 500, marginBottom: '4px' }}>Audit Type</label>
                 <select
                   value={engForm.auditType}
-                  onChange={e => setEngForm({ ...engForm, auditType: e.target.value })}
+                  onChange={e => setEngForm(prev => ({ ...prev, auditType: e.target.value }))}
                   style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)' }}
                 >
                   <option value="statutory">Statutory Audit (Companies Act)</option>
@@ -2564,7 +2564,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
               <input
                 type="text"
                 value={engForm.title}
-                onChange={e => setEngForm({ ...engForm, title: e.target.value })}
+                onChange={e => setEngForm(prev => ({ ...prev, title: e.target.value }))}
                 style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)' }}
               />
             </div>
@@ -2573,7 +2573,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
                 <label style={{ display: 'block', fontSize: '12px', fontWeight: 500, marginBottom: '4px' }}>Benchmark Type</label>
                 <select
                   value={engForm.benchmarkType}
-                  onChange={e => setEngForm({ ...engForm, benchmarkType: e.target.value })}
+                  onChange={e => setEngForm(prev => ({ ...prev, benchmarkType: e.target.value }))}
                   style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)' }}
                 >
                   <option value="revenue">Gross Revenue / Turnover (1%)</option>
@@ -2587,7 +2587,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
                 <input
                   type="number"
                   value={engForm.benchmarkAmount}
-                  onChange={e => setEngForm({ ...engForm, benchmarkAmount: parseFloat(e.target.value) || 0 })}
+                  onChange={e => setEngForm(prev => ({ ...prev, benchmarkAmount: parseFloat(e.target.value) || 0 }))}
                   style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)' }}
                 />
               </div>
@@ -2597,7 +2597,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
                 type="checkbox"
                 id="eqrCheck"
                 checked={engForm.eqrRequired}
-                onChange={e => setEngForm({ ...engForm, eqrRequired: e.target.checked })}
+                onChange={e => setEngForm(prev => ({ ...prev, eqrRequired: e.target.checked }))}
               />
               <label htmlFor="eqrCheck" style={{ fontSize: '13px', fontWeight: 500 }}>
                 Engagement Quality Review (EQR) Mandatory under ICAI SA 220

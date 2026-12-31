@@ -300,6 +300,31 @@ public sealed class AuthService(
         await db.SaveChangesAsync(ct);
     }
 
+    /// <summary>
+    /// Checks a signed-in user again before a sensitive step: password, plus the authenticator code
+    /// when two-step sign-in is on. Wrong attempts count towards the same lockout as sign-in.
+    /// </summary>
+    public async Task<string> ConfirmIdentityAsync(Guid userId, string? password, string? code, CancellationToken ct)
+    {
+        var user = await db.Users.AsNoTracking().FirstAsync(u => u.Id == userId, ct);
+        if (user.LockoutUntil is { } until && until > Now) throw new BusinessRuleException("Too many failed attempts. Try again in 15 minutes.", 429);
+        if (user.PasswordHash is null) throw new BusinessRuleException("Set a password for your account first.");
+        if (!PasswordMatches(user.PasswordHash, password))
+        {
+            await RecordFailureAsync(db, userId, ct);
+            throw new RequestValidationException("password", "The password is not correct.");
+        }
+        var mfa = await db.UserMfa.FirstOrDefaultAsync(m => m.UserId == userId && m.EnabledAt != null, ct);
+        if (mfa is null) return "Password";
+        if (!CheckMfaCode(mfa, code))
+        {
+            await RecordFailureAsync(db, userId, ct);
+            throw new RequestValidationException("code", "Enter the current code from your authenticator app.");
+        }
+        await db.SaveChangesAsync(ct); // the code cannot be used twice
+        return "Password and authenticator code";
+    }
+
     // ------------------------------------------------------------------ invitations
 
     public async Task<AuthResult> AcceptInvitationAsync(AcceptInviteRequest r, RequestInfo info, CancellationToken ct)

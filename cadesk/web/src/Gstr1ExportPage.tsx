@@ -13,6 +13,9 @@ import type { Frequency } from './gst/gstr3b'
 import { download, errorText, fyOfPeriod, saveGeneratedDocument } from './gst/vault'
 import { SchemaNotice } from './shell/SchemaNotice'
 import Gstr3bPanel from './Gstr3bPanel'
+import B2csAmendmentsPanel from './B2csAmendmentsPanel'
+import { toB2csAmendments, type B2csAmendmentDraft } from './gst/b2csAmendments'
+import Gstr9EntriesForm from './Gstr9EntriesForm'
 
 const inr = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const num = { textAlign: 'right' as const }
@@ -29,6 +32,16 @@ function recentFys(): string[] {
   const now = new Date()
   const current = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1
   return [0, 1, 2, 3, 4].map(i => `${current - i}-${String((current - i + 1) % 100).padStart(2, '0')}`)
+}
+
+/** Typed GSTR-9 figures are kept in this browser, per GSTIN and year: there are too many to enter twice. */
+const entriesKey = (gstin: string, fy: string) => `cadesk.gstr9.${gstin}.${fy}`
+function loadEntries(gstin: string, fy: string): AnnualEntries {
+  try {
+    const saved = JSON.parse(localStorage.getItem(entriesKey(gstin, fy)) ?? 'null') as AnnualEntries | null
+    if (saved && typeof saved.rows === 'object' && Array.isArray(saved.inwardHsn)) return saved
+  } catch { /* unreadable or blocked storage: start empty */ }
+  return emptyAnnualEntries()
 }
 
 type Mode = 'monthly' | 'annual'
@@ -72,7 +85,7 @@ function IssuesTable({ issues }: { issues: Issue[] }) {
 }
 
 /* Sprint 66: sales register (CSV) in. Monthly: GSTR-1 JSON for "Prepare offline > Upload", and the
-   GSTR-3B check. Annual: GSTR-9 Tables 4, 5 and 17. The file is read and processed in the browser;
+   GSTR-3B check. Annual: GSTR-9 Tables 4 to 18. The file is read and processed in the browser;
    only files the user chooses to save are sent to the client's document vault. */
 export default function Gstr1ExportPage() {
   const [clients, setClients] = useState<Client[]>([])
@@ -84,8 +97,9 @@ export default function Gstr1ExportPage() {
   const [aato, setAato] = useState(false)
   const [fileName, setFileName] = useState('')
   const [parseIssues, setParseIssues] = useState<Issue[]>([])
-  const [result, setResult] = useState<Gstr1Result | null>(null)
   const [lines, setLines] = useState<SalesLine[]>([])
+  const [cancelled, setCancelled] = useState<CancelledDoc[]>([])
+  const [corrections, setCorrections] = useState<B2csAmendmentDraft[]>([])
   const [entries, setEntries] = useState<AnnualEntries>(emptyAnnualEntries())
   const [loadError, setLoadError] = useState<string | null>(null)
   const [save, setSave] = useState<SaveState>({ busy: false, message: null, ok: false })
@@ -102,7 +116,7 @@ export default function Gstr1ExportPage() {
   const gstinOk = gstin !== '' && isValidGstin(gstin)
 
   const reset = () => {
-    setResult(null); setLines([]); setParseIssues([]); setFileName('')
+    setLines([]); setCancelled([]); setCorrections([]); setParseIssues([]); setFileName('')
     setSave({ busy: false, message: null, ok: false })
   }
 
@@ -122,8 +136,22 @@ export default function Gstr1ExportPage() {
     setParseIssues(parsed.issues)
     if (parsed.lines.length === 0) return
     setLines(parsed.lines)
-    if (mode === 'monthly') setResult(buildGstr1({ gstin, period, lines: parsed.lines, cancelled: parsed.cancelled as CancelledDoc[], aatoAbove5Cr: aato }))
+    setCancelled(parsed.cancelled)
+    if (mode === 'annual') setEntries(loadEntries(gstin, fy))
   }
+
+  const changeEntries = (e: AnnualEntries) => {
+    setEntries(e)
+    try { localStorage.setItem(entriesKey(gstin, fy), JSON.stringify(e)) } catch { /* storage blocked: the figures still work until the page closes */ }
+  }
+  const entered = Object.values(entries.rows).some(r => Object.keys(r).length > 0) || entries.inwardHsn.length > 0
+
+  const result: Gstr1Result | null = useMemo(
+    () => (mode === 'monthly' && lines.length
+      ? buildGstr1({ gstin, period, lines, cancelled, aatoAbove5Cr: aato, b2csAmendments: toB2csAmendments(corrections) })
+      : null),
+    [mode, lines, cancelled, gstin, period, aato, corrections],
+  )
 
   const annual: Gstr9Working | null = useMemo(
     () => (mode === 'annual' && lines.length ? buildGstr9Working(fy, lines, entries) : null),
@@ -162,7 +190,7 @@ export default function Gstr1ExportPage() {
         <p className="muted" style={{ maxWidth: 780 }}>
           {mode === 'monthly'
             ? <>Upload the client's sales register for the period as a CSV file. CaDesk checks every document, sorts it into the GSTR-1 tables and gives you a JSON file for Returns › GSTR-1 › Prepare offline › Upload. Once GSTR-1 is clean, the GSTR-3B check below works out Table 3, ITC from the 2B match and the tax to pay.</>
-            : <>Upload the client's sales register for the whole financial year. CaDesk works out GSTR-9 Tables 4, 5 and 17 so you can check the portal's pre-filled figures before filing.</>}
+            : <>Upload the client's sales register for the whole financial year. CaDesk works out GSTR-9 Tables 4, 5 and 17, you add the ITC, tax and refund figures, and you get a JSON file for Returns › Annual return › GSTR-9 › Prepare offline › Upload.</>}
           {' '}The file is processed in your browser; only files you choose to save are stored in the client's documents.
         </p>
 
@@ -299,6 +327,7 @@ export default function Gstr1ExportPage() {
             </>
           )}
 
+          {result && <B2csAmendmentsPanel rows={corrections} homeState={gstin.slice(0, 2)} onChange={setCorrections} />}
           <IssuesTable issues={issues} />
         </section>
       )}
@@ -313,7 +342,7 @@ export default function Gstr1ExportPage() {
             <div>
               <h2 style={{ marginBottom: 4 }}>GSTR-9 working, FY {fy}</h2>
               <p className="small muted" style={{ margin: 0 }}>
-                The JSON holds Tables 4, 5 and 17. Import it into the GSTR-9 offline tool (Open › Import JSON), complete Tables 6 to 19 from the portal's figures, then generate the file to upload.
+                Tables 4, 5 and 17 come from the sales register; enter the rest below. Compare with the auto-filled GSTR-9 on the portal before you upload the JSON. Late fee (Table 19) is worked out by the portal.
                 {errorCount > 0 && ` ${errorCount} error${errorCount === 1 ? '' : 's'} to fix first.`}
               </p>
             </div>
@@ -335,24 +364,8 @@ export default function Gstr1ExportPage() {
             <SchemaNotice schemaKey="GSTR-9" targetPeriod={fy} />
           </div>
 
-          {annual && (
-            <div className="row" style={{ gap: 24, marginTop: 8, alignItems: 'flex-start', flexWrap: 'wrap' }}>
-              {([['advances', '4F Advances: tax paid, invoice not issued'], ['inwardRcm', '4G Inward supplies on reverse charge']] as const).map(([key, label]) => (
-                <fieldset key={key} style={{ border: '1px solid var(--border)', borderRadius: 8, padding: '8px 12px' }}>
-                  <legend className="small">{label}</legend>
-                  <div className="row" style={{ gap: 8 }}>
-                    {(['txval', 'igst', 'cgst', 'sgst', 'cess'] as const).map(h => (
-                      <label key={h} className="stack" style={{ gap: 2 }}>
-                        <span className="small muted">{{ txval: 'Taxable', igst: 'IGST', cgst: 'CGST', sgst: 'SGST', cess: 'Cess' }[h]}</span>
-                        <input type="number" step="0.01" value={entries[key][h] || ''} placeholder="0" style={{ width: 110, textAlign: 'right' }}
-                          onChange={e => setEntries({ ...entries, [key]: { ...entries[key], [h]: Number(e.target.value) || 0 } })} />
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
-              ))}
-            </div>
-          )}
+          {annual && <Gstr9EntriesForm entries={entries} onChange={changeEntries} />}
+          {annual && entered && <button className="link" onClick={() => changeEntries(emptyAnnualEntries())}>Clear the entered figures</button>}
 
           {annual && annual.table4.length > 0 && (
             <>
@@ -373,6 +386,22 @@ export default function Gstr1ExportPage() {
                   </table>
                 </div>
               ))}
+              {annual.totals.length > 0 && (
+                <>
+                  <h3 style={{ marginTop: 24 }}>ITC totals</h3>
+                  <table>
+                    <thead><tr><th style={{ width: 60 }}>Row</th><th>Details</th><th style={num}>IGST</th><th style={num}>CGST</th><th style={num}>SGST</th><th style={num}>Cess</th></tr></thead>
+                    <tbody>
+                      {annual.totals.map(r => (
+                        <tr key={r.code}>
+                          <td className="muted">{r.code}</td><td>{r.label}</td><td style={num}>{inr.format(r.igst)}</td>
+                          <td style={num}>{inr.format(r.cgst)}</td><td style={num}>{inr.format(r.sgst)}</td><td style={num}>{inr.format(r.cess)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </>
+              )}
               <h3 style={{ marginTop: 24 }}>17 HSN summary of outward supplies</h3>
               <table>
                 <thead><tr><th>HSN/SAC</th><th>Description</th><th>UQC</th><th style={num}>Quantity</th><th style={num}>Rate</th><th style={num}>Taxable value</th><th style={num}>IGST</th><th style={num}>CGST</th><th style={num}>SGST</th><th style={num}>Cess</th></tr></thead>

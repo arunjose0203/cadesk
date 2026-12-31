@@ -328,7 +328,7 @@ export function PersonalExtendedTaxTab({ clients, firmName, onSaved, onError, on
     ]
     const totalSal = next.reduce((s, e) => s + e.grossSalary, 0)
     const totalTds = next.reduce((s, e) => s + e.tdsDeducted, 0)
-    setReq({ ...req, employers: next, grossSalary: totalSal, tdsSalary: totalTds })
+    setReq(prev => ({ ...prev, employers: next, grossSalary: totalSal, tdsSalary: totalTds }))
   }
 
   const addProperty = () => {
@@ -347,7 +347,7 @@ export function PersonalExtendedTaxTab({ clients, firmName, onSaved, onError, on
         assesseeSharePercent: 100,
       },
     ]
-    setReq({ ...req, houseProperties: next })
+    setReq(prev => ({ ...prev, houseProperties: next }))
   }
 
   const addForeignAsset = () => {
@@ -366,7 +366,7 @@ export function PersonalExtendedTaxTab({ clients, firmName, onSaved, onError, on
         incomeAccruedInr: 0,
       },
     ]
-    setReq({ ...req, foreignAssets: next })
+    setReq(prev => ({ ...prev, foreignAssets: next }))
   }
 
   return (
@@ -500,7 +500,7 @@ export function PersonalExtendedTaxTab({ clients, firmName, onSaved, onError, on
             <label style={labelStyle}>Regime Opted</label>
             <select
               value={req.optedRegime}
-              onChange={e => setReq({ ...req, optedRegime: e.target.value as 'auto' | 'new' | 'old' })}
+              onChange={e => setReq(prev => ({ ...prev, optedRegime: e.target.value as 'auto' | 'new' | 'old' }))}
               style={inputStyle}
             >
               <option value="auto">Auto (Optimal)</option>
@@ -522,15 +522,15 @@ export function PersonalExtendedTaxTab({ clients, firmName, onSaved, onError, on
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
               <div>
                 <label style={labelStyle}>Aggregate Gross Salary (Rs.)</label>
-                <input type="number" value={req.grossSalary} onChange={e => setReq({ ...req, grossSalary: Number(e.target.value) })} style={inputStyle} />
+                <input type="number" value={req.grossSalary} onChange={e => setReq(prev => ({ ...prev, grossSalary: Number(e.target.value) }))} style={inputStyle} />
               </div>
               <div>
                 <label style={labelStyle}>Professional Tax u/s 16(iii)</label>
-                <input type="number" value={req.professionalTax} onChange={e => setReq({ ...req, professionalTax: Number(e.target.value) })} style={inputStyle} />
+                <input type="number" value={req.professionalTax} onChange={e => setReq(prev => ({ ...prev, professionalTax: Number(e.target.value) }))} style={inputStyle} />
               </div>
               <div>
                 <label style={labelStyle}>TDS Deducted on Salary</label>
-                <input type="number" value={req.tdsSalary} onChange={e => setReq({ ...req, tdsSalary: Number(e.target.value) })} style={inputStyle} />
+                <input type="number" value={req.tdsSalary} onChange={e => setReq(prev => ({ ...prev, tdsSalary: Number(e.target.value) }))} style={inputStyle} />
               </div>
             </div>
           ) : (
@@ -543,7 +543,7 @@ export function PersonalExtendedTaxTab({ clients, firmName, onSaved, onError, on
                       value={emp.employerName}
                       onChange={e => {
                         const next = employers.map((x, idx) => idx === i ? { ...x, employerName: e.target.value } : x)
-                        setReq({ ...req, employers: next })
+                        setReq(prev => ({ ...prev, employers: next }))
                       }}
                       style={inputStyle}
                     />
@@ -555,7 +555,7 @@ export function PersonalExtendedTaxTab({ clients, firmName, onSaved, onError, on
                       value={emp.grossSalary}
                       onChange={e => {
                         const next = employers.map((x, idx) => idx === i ? { ...x, grossSalary: Number(e.target.value) } : x)
-                        setReq({ ...req, employers: next, grossSalary: next.reduce((s, r) => s + r.grossSalary, 0) })
+                        setReq(prev => ({ ...prev, employers: next, grossSalary: next.reduce((s, r) => s + r.grossSalary, 0) }))
                       }}
                       style={inputStyle}
                     />
@@ -567,7 +567,7 @@ export function PersonalExtendedTaxTab({ clients, firmName, onSaved, onError, on
                       value={emp.tdsDeducted}
                       onChange={e => {
                         const next = employers.map((x, idx) => idx === i ? { ...x, tdsDeducted: Number(e.target.value) } : x)
-                        setReq({ ...req, employers: next, tdsSalary: next.reduce((s, r) => s + r.tdsDeducted, 0) })
+                        setReq(prev => ({ ...prev, employers: next, tdsSalary: next.reduce((s, r) => s + r.tdsDeducted, 0) }))
                       }}
                       style={inputStyle}
                     />
@@ -576,7 +576,7 @@ export function PersonalExtendedTaxTab({ clients, firmName, onSaved, onError, on
                     type="button"
                     onClick={() => {
                       const next = employers.filter((_, idx) => idx !== i)
-                      setReq({ ...req, employers: next })
+                      setReq(prev => ({ ...prev, employers: next }))
                     }}
                     style={{ padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--error)', cursor: 'pointer', fontSize: '11px' }}
                   >
@@ -600,15 +600,15 @@ export function PersonalExtendedTaxTab({ clients, firmName, onSaved, onError, on
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
               <div>
                 <label style={labelStyle}>Annual Rent Received</label>
-                <input type="number" value={req.annualRentReceived} onChange={e => setReq({ ...req, annualRentReceived: Number(e.target.value), isSelfOccupied: Number(e.target.value) === 0 })} style={inputStyle} />
+                <input type="number" value={req.annualRentReceived} onChange={e => setReq(prev => ({ ...prev, annualRentReceived: Number(e.target.value), isSelfOccupied: Number(e.target.value) === 0 }))} style={inputStyle} />
               </div>
               <div>
                 <label style={labelStyle}>Municipal Taxes</label>
-                <input type="number" value={req.municipalTaxesPaid} onChange={e => setReq({ ...req, municipalTaxesPaid: Number(e.target.value) })} style={inputStyle} />
+                <input type="number" value={req.municipalTaxesPaid} onChange={e => setReq(prev => ({ ...prev, municipalTaxesPaid: Number(e.target.value) }))} style={inputStyle} />
               </div>
               <div>
                 <label style={labelStyle}>Loan Interest u/s 24(b)</label>
-                <input type="number" value={req.housingLoanInterest} onChange={e => setReq({ ...req, housingLoanInterest: Number(e.target.value) })} style={inputStyle} />
+                <input type="number" value={req.housingLoanInterest} onChange={e => setReq(prev => ({ ...prev, housingLoanInterest: Number(e.target.value) }))} style={inputStyle} />
               </div>
             </div>
           ) : (
@@ -617,11 +617,11 @@ export function PersonalExtendedTaxTab({ clients, firmName, onSaved, onError, on
                 <div key={i} style={{ display: 'grid', gridTemplateColumns: '1.3fr 0.7fr 0.9fr 0.9fr auto', gap: '8px', alignItems: 'end' }}>
                   <div>
                     <label style={labelStyle}>Property Address</label>
-                    <input value={hp.address} onChange={e => setReq({ ...req, houseProperties: properties.map((x, idx) => idx === i ? { ...x, address: e.target.value } : x) })} style={inputStyle} />
+                    <input value={hp.address} onChange={e => setReq(prev => ({ ...prev, houseProperties: properties.map((x, idx) => idx === i ? { ...x, address: e.target.value } : x) }))} style={inputStyle} />
                   </div>
                   <div>
                     <label style={labelStyle}>Usage</label>
-                    <select value={hp.usageType} onChange={e => setReq({ ...req, houseProperties: properties.map((x, idx) => idx === i ? { ...x, usageType: e.target.value as 'S' | 'L' | 'D' } : x) })} style={inputStyle}>
+                    <select value={hp.usageType} onChange={e => setReq(prev => ({ ...prev, houseProperties: properties.map((x, idx) => idx === i ? { ...x, usageType: e.target.value as 'S' | 'L' | 'D' } : x) }))} style={inputStyle}>
                       <option value="S">Self (S)</option>
                       <option value="L">Let-Out (L)</option>
                       <option value="D">Deemed (D)</option>
@@ -629,13 +629,13 @@ export function PersonalExtendedTaxTab({ clients, firmName, onSaved, onError, on
                   </div>
                   <div>
                     <label style={labelStyle}>Annual Rent</label>
-                    <input type="number" value={hp.annualRent} onChange={e => setReq({ ...req, houseProperties: properties.map((x, idx) => idx === i ? { ...x, annualRent: Number(e.target.value) } : x) })} style={inputStyle} />
+                    <input type="number" value={hp.annualRent} onChange={e => setReq(prev => ({ ...prev, houseProperties: properties.map((x, idx) => idx === i ? { ...x, annualRent: Number(e.target.value) } : x) }))} style={inputStyle} />
                   </div>
                   <div>
                     <label style={labelStyle}>24(b) Interest</label>
-                    <input type="number" value={hp.loanInterest} onChange={e => setReq({ ...req, houseProperties: properties.map((x, idx) => idx === i ? { ...x, loanInterest: Number(e.target.value) } : x) })} style={inputStyle} />
+                    <input type="number" value={hp.loanInterest} onChange={e => setReq(prev => ({ ...prev, houseProperties: properties.map((x, idx) => idx === i ? { ...x, loanInterest: Number(e.target.value) } : x) }))} style={inputStyle} />
                   </div>
-                  <button type="button" onClick={() => setReq({ ...req, houseProperties: properties.filter((_, idx) => idx !== i) })} style={{ padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--error)', cursor: 'pointer', fontSize: '11px' }}>
+                  <button type="button" onClick={() => setReq(prev => ({ ...prev, houseProperties: properties.filter((_, idx) => idx !== i) }))} style={{ padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--error)', cursor: 'pointer', fontSize: '11px' }}>
                     Remove
                   </button>
                 </div>
@@ -653,53 +653,53 @@ export function PersonalExtendedTaxTab({ clients, firmName, onSaved, onError, on
             <div style={{ display: 'grid', gridTemplateColumns: '1.3fr 1fr 0.7fr', gap: '10px', marginBottom: '8px', alignItems: 'end' }}>
               <div>
                 <label style={labelStyle}>Business / Trade Name</label>
-                <input value={req.businessName} onChange={e => setReq({ ...req, businessName: e.target.value })} style={inputStyle} />
+                <input value={req.businessName} onChange={e => setReq(prev => ({ ...prev, businessName: e.target.value }))} style={inputStyle} />
               </div>
               <div>
                 <label style={labelStyle}>NIC Code (CBDT Nature)</label>
-                <input value={req.natureOfBusinessCode} onChange={e => setReq({ ...req, natureOfBusinessCode: e.target.value })} style={inputStyle} />
+                <input value={req.natureOfBusinessCode} onChange={e => setReq(prev => ({ ...prev, natureOfBusinessCode: e.target.value }))} style={inputStyle} />
               </div>
               <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--text)', cursor: 'pointer', paddingBottom: '6px' }}>
-                <input type="checkbox" checked={req.isTaxAuditApplicable} onChange={e => setReq({ ...req, isTaxAuditApplicable: e.target.checked })} />
+                <input type="checkbox" checked={req.isTaxAuditApplicable} onChange={e => setReq(prev => ({ ...prev, isTaxAuditApplicable: e.target.checked }))} />
                 44AB Audit
               </label>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
               <div>
                 <label style={labelStyle}>Turnover / Receipts</label>
-                <input type="number" value={req.revenueFromOperations} onChange={e => setReq({ ...req, revenueFromOperations: Number(e.target.value) })} style={inputStyle} />
+                <input type="number" value={req.revenueFromOperations} onChange={e => setReq(prev => ({ ...prev, revenueFromOperations: Number(e.target.value) }))} style={inputStyle} />
               </div>
               <div>
                 <label style={labelStyle}>Purchases &amp; Direct Cost</label>
-                <input type="number" value={req.purchasesAndDirectCost} onChange={e => setReq({ ...req, purchasesAndDirectCost: Number(e.target.value) })} style={inputStyle} />
+                <input type="number" value={req.purchasesAndDirectCost} onChange={e => setReq(prev => ({ ...prev, purchasesAndDirectCost: Number(e.target.value) }))} style={inputStyle} />
               </div>
               <div>
                 <label style={labelStyle}>Employee Benefit Expense</label>
-                <input type="number" value={req.employeeBenefitExpense} onChange={e => setReq({ ...req, employeeBenefitExpense: Number(e.target.value) })} style={inputStyle} />
+                <input type="number" value={req.employeeBenefitExpense} onChange={e => setReq(prev => ({ ...prev, employeeBenefitExpense: Number(e.target.value) }))} style={inputStyle} />
               </div>
               <div>
                 <label style={labelStyle}>Other Operating Expenses</label>
-                <input type="number" value={req.otherBusinessExpenses} onChange={e => setReq({ ...req, otherBusinessExpenses: Number(e.target.value) })} style={inputStyle} />
+                <input type="number" value={req.otherBusinessExpenses} onChange={e => setReq(prev => ({ ...prev, otherBusinessExpenses: Number(e.target.value) }))} style={inputStyle} />
               </div>
               <div>
                 <label style={labelStyle}>Depreciation per Books</label>
-                <input type="number" value={req.depreciationPerBooks} onChange={e => setReq({ ...req, depreciationPerBooks: Number(e.target.value) })} style={inputStyle} />
+                <input type="number" value={req.depreciationPerBooks} onChange={e => setReq(prev => ({ ...prev, depreciationPerBooks: Number(e.target.value) }))} style={inputStyle} />
               </div>
               <div>
                 <label style={labelStyle}>IT Depreciation u/s 32</label>
-                <input type="number" value={req.incomeTaxDepreciationSec32} onChange={e => setReq({ ...req, incomeTaxDepreciationSec32: Number(e.target.value) })} style={inputStyle} />
+                <input type="number" value={req.incomeTaxDepreciationSec32} onChange={e => setReq(prev => ({ ...prev, incomeTaxDepreciationSec32: Number(e.target.value) }))} style={inputStyle} />
               </div>
               <div>
                 <label style={labelStyle}>43B(h) MSME Disallowance</label>
-                <input type="number" value={req.disallowSec43BhMsme} onChange={e => setReq({ ...req, disallowSec43BhMsme: Number(e.target.value) })} style={inputStyle} />
+                <input type="number" value={req.disallowSec43BhMsme} onChange={e => setReq(prev => ({ ...prev, disallowSec43BhMsme: Number(e.target.value) }))} style={inputStyle} />
               </div>
               <div>
                 <label style={labelStyle}>Sec 40(a)/40A(3) Disallowances</label>
-                <input type="number" value={req.disallowSec40a} onChange={e => setReq({ ...req, disallowSec40a: Number(e.target.value) })} style={inputStyle} />
+                <input type="number" value={req.disallowSec40a} onChange={e => setReq(prev => ({ ...prev, disallowSec40a: Number(e.target.value) }))} style={inputStyle} />
               </div>
               <div>
                 <label style={labelStyle}>Proprietor Capital (BS)</label>
-                <input type="number" value={req.propCapital} onChange={e => setReq({ ...req, propCapital: Number(e.target.value) })} style={inputStyle} />
+                <input type="number" value={req.propCapital} onChange={e => setReq(prev => ({ ...prev, propCapital: Number(e.target.value) }))} style={inputStyle} />
               </div>
             </div>
           </div>
@@ -732,7 +732,7 @@ export function PersonalExtendedTaxTab({ clients, firmName, onSaved, onError, on
                   type="button"
                   onClick={() => {
                     setCgImport(null)
-                    setReq({ ...req, capitalGainTrades: null })
+                    setReq(prev => ({ ...prev, capitalGainTrades: null }))
                   }}
                   style={{ padding: '4px 8px', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)', fontSize: '11px', cursor: 'pointer' }}
                 >
@@ -780,19 +780,19 @@ export function PersonalExtendedTaxTab({ clients, firmName, onSaved, onError, on
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
             <div>
               <label style={labelStyle}>STCG 111A (Equity @ 20%)</label>
-              <input type="number" value={req.stcg111A} onChange={e => setReq({ ...req, stcg111A: Number(e.target.value) })} style={inputStyle} />
+              <input type="number" value={req.stcg111A} onChange={e => setReq(prev => ({ ...prev, stcg111A: Number(e.target.value) }))} style={inputStyle} />
             </div>
             <div>
               <label style={labelStyle}>STCG Normal (Slab Rate)</label>
-              <input type="number" value={req.stcgNormal} onChange={e => setReq({ ...req, stcgNormal: Number(e.target.value) })} style={inputStyle} />
+              <input type="number" value={req.stcgNormal} onChange={e => setReq(prev => ({ ...prev, stcgNormal: Number(e.target.value) }))} style={inputStyle} />
             </div>
             <div>
               <label style={labelStyle}>LTCG 112A (Equity @ 12.5%)</label>
-              <input type="number" value={req.ltcg112A} onChange={e => setReq({ ...req, ltcg112A: Number(e.target.value) })} style={inputStyle} />
+              <input type="number" value={req.ltcg112A} onChange={e => setReq(prev => ({ ...prev, ltcg112A: Number(e.target.value) }))} style={inputStyle} />
             </div>
             <div>
               <label style={labelStyle}>LTCG 112 (Property/Other 12.5%)</label>
-              <input type="number" value={req.ltcg112} onChange={e => setReq({ ...req, ltcg112: Number(e.target.value) })} style={inputStyle} />
+              <input type="number" value={req.ltcg112} onChange={e => setReq(prev => ({ ...prev, ltcg112: Number(e.target.value) }))} style={inputStyle} />
             </div>
             <div>
               <label style={labelStyle}>VDA Sale Value (Sec 115BBH)</label>
@@ -801,14 +801,14 @@ export function PersonalExtendedTaxTab({ clients, firmName, onSaved, onError, on
                 value={req.vdaConsideration}
                 onChange={e => {
                   const sale = Number(e.target.value)
-                  setReq({ ...req, vdaConsideration: sale, vdaIncome115BBH: Math.max(0, sale - req.vdaCostOfAcquisition) })
+                  setReq(prev => ({ ...prev, vdaConsideration: sale, vdaIncome115BBH: Math.max(0, sale - prev.vdaCostOfAcquisition) }))
                 }}
                 style={inputStyle}
               />
             </div>
             <div>
               <label style={labelStyle}>VDA Net Taxable Gain (30%)</label>
-              <input type="number" value={req.vdaIncome115BBH} onChange={e => setReq({ ...req, vdaIncome115BBH: Number(e.target.value) })} style={inputStyle} />
+              <input type="number" value={req.vdaIncome115BBH} onChange={e => setReq(prev => ({ ...prev, vdaIncome115BBH: Number(e.target.value) }))} style={inputStyle} />
             </div>
           </div>
         </div>
@@ -826,19 +826,19 @@ export function PersonalExtendedTaxTab({ clients, firmName, onSaved, onError, on
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '10px', marginBottom: '10px' }}>
             <div>
               <label style={labelStyle}>Savings / FD Interest</label>
-              <input type="number" value={req.savingsInterest + req.fdInterest} onChange={e => setReq({ ...req, savingsInterest: Number(e.target.value), fdInterest: 0 })} style={inputStyle} />
+              <input type="number" value={req.savingsInterest + req.fdInterest} onChange={e => setReq(prev => ({ ...prev, savingsInterest: Number(e.target.value), fdInterest: 0 }))} style={inputStyle} />
             </div>
             <div>
               <label style={labelStyle}>80C Deduction</label>
-              <input type="number" value={req.section80C} onChange={e => setReq({ ...req, section80C: Number(e.target.value) })} style={inputStyle} />
+              <input type="number" value={req.section80C} onChange={e => setReq(prev => ({ ...prev, section80C: Number(e.target.value) }))} style={inputStyle} />
             </div>
             <div>
               <label style={labelStyle}>80D Health Ins.</label>
-              <input type="number" value={req.section80D} onChange={e => setReq({ ...req, section80D: Number(e.target.value) })} style={inputStyle} />
+              <input type="number" value={req.section80D} onChange={e => setReq(prev => ({ ...prev, section80D: Number(e.target.value) }))} style={inputStyle} />
             </div>
             <div>
               <label style={labelStyle}>Advance Tax + TDS Other</label>
-              <input type="number" value={req.advanceTaxPaid} onChange={e => setReq({ ...req, advanceTaxPaid: Number(e.target.value) })} style={inputStyle} />
+              <input type="number" value={req.advanceTaxPaid} onChange={e => setReq(prev => ({ ...prev, advanceTaxPaid: Number(e.target.value) }))} style={inputStyle} />
             </div>
           </div>
           {foreignAssets.length > 0 && (
@@ -847,21 +847,21 @@ export function PersonalExtendedTaxTab({ clients, firmName, onSaved, onError, on
                 <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr 1.2fr 1fr 1fr auto', gap: '6px', alignItems: 'end' }}>
                   <div>
                     <label style={labelStyle}>Country</label>
-                    <input value={fa.countryName} onChange={e => setReq({ ...req, foreignAssets: foreignAssets.map((x, idx) => idx === i ? { ...x, countryName: e.target.value } : x) })} style={inputStyle} />
+                    <input value={fa.countryName} onChange={e => setReq(prev => ({ ...prev, foreignAssets: foreignAssets.map((x, idx) => idx === i ? { ...x, countryName: e.target.value } : x) }))} style={inputStyle} />
                   </div>
                   <div>
                     <label style={labelStyle}>Institution</label>
-                    <input value={fa.institutionName} onChange={e => setReq({ ...req, foreignAssets: foreignAssets.map((x, idx) => idx === i ? { ...x, institutionName: e.target.value } : x) })} style={inputStyle} />
+                    <input value={fa.institutionName} onChange={e => setReq(prev => ({ ...prev, foreignAssets: foreignAssets.map((x, idx) => idx === i ? { ...x, institutionName: e.target.value } : x) }))} style={inputStyle} />
                   </div>
                   <div>
                     <label style={labelStyle}>Peak Balance (INR)</label>
-                    <input type="number" value={fa.peakBalanceInr} onChange={e => setReq({ ...req, foreignAssets: foreignAssets.map((x, idx) => idx === i ? { ...x, peakBalanceInr: Number(e.target.value) } : x) })} style={inputStyle} />
+                    <input type="number" value={fa.peakBalanceInr} onChange={e => setReq(prev => ({ ...prev, foreignAssets: foreignAssets.map((x, idx) => idx === i ? { ...x, peakBalanceInr: Number(e.target.value) } : x) }))} style={inputStyle} />
                   </div>
                   <div>
                     <label style={labelStyle}>Closing (INR)</label>
-                    <input type="number" value={fa.closingBalanceInr} onChange={e => setReq({ ...req, foreignAssets: foreignAssets.map((x, idx) => idx === i ? { ...x, closingBalanceInr: Number(e.target.value) } : x) })} style={inputStyle} />
+                    <input type="number" value={fa.closingBalanceInr} onChange={e => setReq(prev => ({ ...prev, foreignAssets: foreignAssets.map((x, idx) => idx === i ? { ...x, closingBalanceInr: Number(e.target.value) } : x) }))} style={inputStyle} />
                   </div>
-                  <button type="button" onClick={() => setReq({ ...req, foreignAssets: foreignAssets.filter((_, idx) => idx !== i) })} style={{ padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--error)', fontSize: '11px', cursor: 'pointer' }}>
+                  <button type="button" onClick={() => setReq(prev => ({ ...prev, foreignAssets: foreignAssets.filter((_, idx) => idx !== i) }))} style={{ padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--error)', fontSize: '11px', cursor: 'pointer' }}>
                     Remove
                   </button>
                 </div>

@@ -960,7 +960,7 @@ export const TaxNoticesPage: React.FC<TaxNoticesPageProps> = ({ can, isFeatureEn
                   <label style={{ display: 'block', fontWeight: 600, fontSize: '13px', marginBottom: '4px' }}>Client *</label>
                   <select
                     value={noticeForm.clientId}
-                    onChange={e => setNoticeForm({ ...noticeForm, clientId: e.target.value })}
+                    onChange={e => setNoticeForm(prev => ({ ...prev, clientId: e.target.value }))}
                     required
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                   >
@@ -973,7 +973,7 @@ export const TaxNoticesPage: React.FC<TaxNoticesPageProps> = ({ can, isFeatureEn
                   <label style={{ display: 'block', fontWeight: 600, fontSize: '13px', marginBottom: '4px' }}>Authority *</label>
                   <select
                     value={noticeForm.authority}
-                    onChange={e => setNoticeForm({ ...noticeForm, authority: e.target.value as (typeof noticeForm)['authority'] })}
+                    onChange={e => setNoticeForm(prev => ({ ...prev, authority: e.target.value as (typeof noticeForm)['authority'] }))}
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                   >
                     <option value="IncomeTax">Income Tax (ITBA / NFAC)</option>
@@ -989,7 +989,7 @@ export const TaxNoticesPage: React.FC<TaxNoticesPageProps> = ({ can, isFeatureEn
                   <input
                     type="text"
                     value={noticeForm.section}
-                    onChange={e => setNoticeForm({ ...noticeForm, section: e.target.value })}
+                    onChange={e => setNoticeForm(prev => ({ ...prev, section: e.target.value }))}
                     placeholder="e.g. Sec 143(1), Sec 142(1), DRC-01"
                     required
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
@@ -1000,7 +1000,7 @@ export const TaxNoticesPage: React.FC<TaxNoticesPageProps> = ({ can, isFeatureEn
                   <input
                     type="text"
                     value={noticeForm.noticeNumber}
-                    onChange={e => setNoticeForm({ ...noticeForm, noticeNumber: e.target.value })}
+                    onChange={e => setNoticeForm(prev => ({ ...prev, noticeNumber: e.target.value }))}
                     placeholder="e.g. ITBA/AST/S/142(1)/2024-25/..."
                     required
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
@@ -1016,7 +1016,7 @@ export const TaxNoticesPage: React.FC<TaxNoticesPageProps> = ({ can, isFeatureEn
                   <input
                     type="text"
                     value={noticeForm.din || ''}
-                    onChange={e => setNoticeForm({ ...noticeForm, din: e.target.value })}
+                    onChange={e => setNoticeForm(prev => ({ ...prev, din: e.target.value }))}
                     placeholder="Mandatory for CBDT/CBIC notices"
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                   />
@@ -1028,14 +1028,14 @@ export const TaxNoticesPage: React.FC<TaxNoticesPageProps> = ({ can, isFeatureEn
                     <input
                       type="text"
                       value={noticeForm.assessmentYear || ''}
-                      onChange={e => setNoticeForm({ ...noticeForm, assessmentYear: e.target.value })}
+                      onChange={e => setNoticeForm(prev => ({ ...prev, assessmentYear: e.target.value }))}
                       placeholder="AY (e.g. 2024-25)"
                       style={{ width: '50%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                     />
                     <input
                       type="text"
                       value={noticeForm.financialYear}
-                      onChange={e => setNoticeForm({ ...noticeForm, financialYear: e.target.value })}
+                      onChange={e => setNoticeForm(prev => ({ ...prev, financialYear: e.target.value }))}
                       placeholder="FY (e.g. 2023-24)"
                       required
                       style={{ width: '50%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
@@ -1050,7 +1050,7 @@ export const TaxNoticesPage: React.FC<TaxNoticesPageProps> = ({ can, isFeatureEn
                   <input
                     type="date"
                     value={noticeForm.issueDate}
-                    onChange={e => setNoticeForm({ ...noticeForm, issueDate: e.target.value })}
+                    onChange={e => setNoticeForm(prev => ({ ...prev, issueDate: e.target.value }))}
                     required
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                   />
@@ -1060,7 +1060,7 @@ export const TaxNoticesPage: React.FC<TaxNoticesPageProps> = ({ can, isFeatureEn
                   <input
                     type="date"
                     value={noticeForm.dueDate}
-                    onChange={e => setNoticeForm({ ...noticeForm, dueDate: e.target.value })}
+                    onChange={e => setNoticeForm(prev => ({ ...prev, dueDate: e.target.value }))}
                     required
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                   />
@@ -1073,7 +1073,7 @@ export const TaxNoticesPage: React.FC<TaxNoticesPageProps> = ({ can, isFeatureEn
                   <input
                     type="number"
                     value={noticeForm.demandAmount}
-                    onChange={e => setNoticeForm({ ...noticeForm, demandAmount: parseFloat(e.target.value) || 0 })}
+                    onChange={e => setNoticeForm(prev => ({ ...prev, demandAmount: parseFloat(e.target.value) || 0 }))}
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                   />
                 </div>
@@ -1082,7 +1082,7 @@ export const TaxNoticesPage: React.FC<TaxNoticesPageProps> = ({ can, isFeatureEn
                   <input
                     type="text"
                     value={noticeForm.officerJurisdiction || ''}
-                    onChange={e => setNoticeForm({ ...noticeForm, officerJurisdiction: e.target.value })}
+                    onChange={e => setNoticeForm(prev => ({ ...prev, officerJurisdiction: e.target.value }))}
                     placeholder="e.g. NFAC Delhi / Ward 1(1)"
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                   />
@@ -1094,7 +1094,7 @@ export const TaxNoticesPage: React.FC<TaxNoticesPageProps> = ({ can, isFeatureEn
                 <input
                   type="text"
                   value={noticeForm.subject}
-                  onChange={e => setNoticeForm({ ...noticeForm, subject: e.target.value })}
+                  onChange={e => setNoticeForm(prev => ({ ...prev, subject: e.target.value }))}
                   placeholder="e.g. Discrepancy in Chapter VI-A deductions vs AIS"
                   required
                   style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}

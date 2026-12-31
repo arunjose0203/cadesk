@@ -511,7 +511,7 @@ export function PracticeHealthDeskPage() {
                   <input
                     type="number"
                     value={calcForm.annualGrossRevenue}
-                    onChange={(e) => setCalcForm({ ...calcForm, annualGrossRevenue: Number(e.target.value) })}
+                    onChange={(e) => setCalcForm(prev => ({ ...prev, annualGrossRevenue: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '8px', border: '1px solid var(--border-subtle)', borderRadius: '4px', fontWeight: 600 }}
                   />
                   <span style={{ fontSize: '11px', color: 'var(--muted)' }}>₹{(calcForm.annualGrossRevenue / 10000000).toFixed(2)} Cr</span>
@@ -523,7 +523,7 @@ export function PracticeHealthDeskPage() {
                   <input
                     type="number"
                     value={calcForm.recurringComplianceRevenue}
-                    onChange={(e) => setCalcForm({ ...calcForm, recurringComplianceRevenue: Number(e.target.value) })}
+                    onChange={(e) => setCalcForm(prev => ({ ...prev, recurringComplianceRevenue: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '8px', border: '1px solid var(--border-subtle)', borderRadius: '4px' }}
                   />
                   <span style={{ fontSize: '11px', color: 'var(--success)' }}>
@@ -537,7 +537,7 @@ export function PracticeHealthDeskPage() {
                   <input
                     type="number"
                     value={calcForm.advisoryAndOneOffRevenue}
-                    onChange={(e) => setCalcForm({ ...calcForm, advisoryAndOneOffRevenue: Number(e.target.value) })}
+                    onChange={(e) => setCalcForm(prev => ({ ...prev, advisoryAndOneOffRevenue: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '8px', border: '1px solid var(--border-subtle)', borderRadius: '4px' }}
                   />
                 </div>
@@ -551,7 +551,7 @@ export function PracticeHealthDeskPage() {
                   <input
                     type="number"
                     value={calcForm.ebitda}
-                    onChange={(e) => setCalcForm({ ...calcForm, ebitda: Number(e.target.value) })}
+                    onChange={(e) => setCalcForm(prev => ({ ...prev, ebitda: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '8px', border: '1px solid var(--border-subtle)', borderRadius: '4px', fontWeight: 600 }}
                   />
                   <span style={{ fontSize: '11px', color: 'var(--muted)' }}>
@@ -565,7 +565,7 @@ export function PracticeHealthDeskPage() {
                   <input
                     type="number"
                     value={calcForm.partnerNormalizedCompensation}
-                    onChange={(e) => setCalcForm({ ...calcForm, partnerNormalizedCompensation: Number(e.target.value) })}
+                    onChange={(e) => setCalcForm(prev => ({ ...prev, partnerNormalizedCompensation: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '8px', border: '1px solid var(--border-subtle)', borderRadius: '4px' }}
                   />
                 </div>
@@ -576,7 +576,7 @@ export function PracticeHealthDeskPage() {
                   <input
                     type="number"
                     value={calcForm.netTangibleAssets}
-                    onChange={(e) => setCalcForm({ ...calcForm, netTangibleAssets: Number(e.target.value) })}
+                    onChange={(e) => setCalcForm(prev => ({ ...prev, netTangibleAssets: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '8px', border: '1px solid var(--border-subtle)', borderRadius: '4px' }}
                   />
                   <span style={{ fontSize: '11px', color: 'var(--muted)' }}>Book value base</span>
@@ -601,7 +601,7 @@ export function PracticeHealthDeskPage() {
                   <label style={{ fontSize: '12px', color: 'var(--muted)', display: 'block', marginBottom: '4px', fontWeight: 500 }}>Primary Valuation Method</label>
                   <select
                     value={calcForm.method}
-                    onChange={(e) => setCalcForm({ ...calcForm, method: e.target.value as ValuationMethod })}
+                    onChange={(e) => setCalcForm(prev => ({ ...prev, method: e.target.value as ValuationMethod }))}
                     style={{ width: '100%', padding: '8px', border: '1px solid var(--border-subtle)', borderRadius: '4px', backgroundColor: 'var(--card)' }}
                   >
                     <option value="BlendedWeight">Blended (50% DCF + 50% Multiples)</option>
@@ -616,7 +616,7 @@ export function PracticeHealthDeskPage() {
                     type="number"
                     step="0.05"
                     value={calcForm.revenueMultipleBase}
-                    onChange={(e) => setCalcForm({ ...calcForm, revenueMultipleBase: Number(e.target.value) })}
+                    onChange={(e) => setCalcForm(prev => ({ ...prev, revenueMultipleBase: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '8px', border: '1px solid var(--border-subtle)', borderRadius: '4px' }}
                   />
                   <span style={{ fontSize: '11px', color: 'var(--muted)' }}>ICAI norm: 1.1x - 1.5x</span>
@@ -627,7 +627,7 @@ export function PracticeHealthDeskPage() {
                     type="number"
                     step="0.1"
                     value={calcForm.ebitdaMultipleBase}
-                    onChange={(e) => setCalcForm({ ...calcForm, ebitdaMultipleBase: Number(e.target.value) })}
+                    onChange={(e) => setCalcForm(prev => ({ ...prev, ebitdaMultipleBase: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '8px', border: '1px solid var(--border-subtle)', borderRadius: '4px' }}
                   />
                   <span style={{ fontSize: '11px', color: 'var(--muted)' }}>ICAI norm: 4.5x - 6.5x</span>
@@ -644,7 +644,7 @@ export function PracticeHealthDeskPage() {
                     type="number"
                     step="0.01"
                     value={calcForm.auditFranchiseStickinessPremiumPct}
-                    onChange={(e) => setCalcForm({ ...calcForm, auditFranchiseStickinessPremiumPct: Number(e.target.value) })}
+                    onChange={(e) => setCalcForm(prev => ({ ...prev, auditFranchiseStickinessPremiumPct: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '8px', border: '1px solid var(--border-subtle)', borderRadius: '4px' }}
                   />
                   <span style={{ fontSize: '11px', color: 'var(--success)' }}>+{(calcForm.auditFranchiseStickinessPremiumPct * 100).toFixed(0)}% regulatory moat</span>
@@ -657,7 +657,7 @@ export function PracticeHealthDeskPage() {
                     type="number"
                     step="0.01"
                     value={calcForm.partnerConcentrationDiscountPct}
-                    onChange={(e) => setCalcForm({ ...calcForm, partnerConcentrationDiscountPct: Number(e.target.value) })}
+                    onChange={(e) => setCalcForm(prev => ({ ...prev, partnerConcentrationDiscountPct: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '8px', border: '1px solid var(--border-subtle)', borderRadius: '4px' }}
                   />
                   <span style={{ fontSize: '11px', color: 'var(--error)' }}>-{(calcForm.partnerConcentrationDiscountPct * 100).toFixed(0)}% concentration risk</span>
@@ -670,7 +670,7 @@ export function PracticeHealthDeskPage() {
                     type="number"
                     step="0.01"
                     value={calcForm.discountRateWacc}
-                    onChange={(e) => setCalcForm({ ...calcForm, discountRateWacc: Number(e.target.value) })}
+                    onChange={(e) => setCalcForm(prev => ({ ...prev, discountRateWacc: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '8px', border: '1px solid var(--border-subtle)', borderRadius: '4px' }}
                   />
                   <span style={{ fontSize: '11px', color: 'var(--muted)' }}>{(calcForm.discountRateWacc * 100).toFixed(0)}% cost of capital</span>

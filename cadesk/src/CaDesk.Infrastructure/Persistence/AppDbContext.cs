@@ -976,6 +976,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
         b.Entity<EInvoiceRecord>(e =>
         {
             e.ToTable("einvoice_records");
+            e.Property(x => x.Payload).HasColumnType("jsonb");
             e.Property(x => x.DocType).HasConversion<string>();
             e.Property(x => x.SupplyType).HasConversion<string>();
             e.Property(x => x.Status).HasConversion<string>();
@@ -987,6 +988,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
         b.Entity<EWayBillRecord>(e =>
         {
             e.ToTable("eway_bill_records");
+            e.Property(x => x.Payload).HasColumnType("jsonb");
             e.Property(x => x.SupplyType).HasConversion<string>();
             e.Property(x => x.SubSupplyType).HasConversion<string>();
             e.Property(x => x.TransportMode).HasConversion<string>();

@@ -1,43 +1,5 @@
 namespace CaDesk.Application.ConnectedBanking;
 
-public sealed record ConnectedBankSummaryDto(
-    Guid Id,
-    Guid BankAccountId,
-    Guid ClientId,
-    string ClientName,
-    string BankName,
-    string AccountNumber,
-    string IfscCode,
-    string AccountType,
-    string Provider,
-    string CorporateId,
-    string Status,
-    DateTime? LastSyncAt,
-    decimal? LastSyncBalance,
-    decimal CurrentBalance,
-    int SyncFrequencyMinutes
-);
-
-public sealed record ConnectBankRequest(
-    Guid BankAccountId,
-    string Provider,
-    string CorporateId,
-    string UserId,
-    string ApiKey,
-    string ApiSecret,
-    string? WebhookSecret = null
-);
-
-public sealed record LiveSyncResultDto(
-    Guid BankAccountId,
-    string Provider,
-    decimal SyncedBalance,
-    int SyncedTransactionsCount,
-    DateTime SyncTimestamp,
-    Guid? StatementId,
-    string Message
-);
-
 public sealed record PayoutItemDto(
     Guid Id,
     Guid BatchId,
@@ -100,28 +62,36 @@ public sealed record CreatePayoutBatchRequest(
     List<CreatePayoutItemInput> Items
 );
 
+/// <summary>The approver signs in again to approve: their password, and their authenticator code when two-step sign-in is on.</summary>
 public sealed record AuthorizePayoutBatchRequest(
-    string AuthMethod, // OTP, DSC_SHA256, Biometric
-    string? OtpOrToken,
-    string? PartnerRemarks
+    string Password,
+    string? Code
 );
 
 public sealed record RejectPayoutBatchRequest(
     string Reason
 );
 
-public sealed record GenerateTaxChallanPayoutRequest(
+/// <summary>
+/// A tax payment by NEFT/RTGS. The challan is created on the tax portal first; its mandate form
+/// gives the reference and the account to pay. CaDesk does not hold or guess government accounts.
+/// </summary>
+public sealed record CreateTaxChallanPayoutRequest(
     Guid BankAccountId,
-    string ChallanType, // AdvanceTax_ITNS280, TDS_ITNS281, GST_PMT06
-    string FinancialYear,
-    string AssessmentYear,
-    string MajorHeadCode, // 0020 (Company), 0021 (Non-Company), 0005 (GST)
-    string MinorHeadCode, // 100 (Advance Tax), 200 (TDS/TCS), 300 (Self-Assessment)
-    decimal TaxAmount,
-    decimal SurchargeAmount,
-    decimal CessAmount,
-    decimal InterestAmount,
-    decimal FeePenaltyAmount,
-    string PanOrTanOrGstin,
-    DateOnly? ScheduleDate = null
+    string PayoutType, // AdvanceTaxChallan, TdsChallan, GstChallan
+    string TaxpayerId, // PAN, TAN or GSTIN
+    string ChallanReference, // CRN or CPIN
+    string BeneficiaryName,
+    string BeneficiaryAccountNumber,
+    string BeneficiaryIfsc,
+    decimal Amount,
+    string PaymentMode, // NEFT or RTGS
+    DateOnly ValidTill
 );
+
+public sealed record BankFileDto(string FileName, string Content, int Count);
+
+public sealed record PayoutItemResult(Guid ItemId, bool Paid, string? UtrNumber, string? FailureReason);
+
+/// <summary>What the bank did with each payment, read from the bank's own report.</summary>
+public sealed record RecordPayoutResultsRequest(List<PayoutItemResult> Results);

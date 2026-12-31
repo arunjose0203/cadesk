@@ -1,1923 +1,326 @@
-import React, { useState, useEffect, useCallback } from 'react'
-import { toError,
-  eInvoicingApi,
-  api,
-  type EInvoiceDto,
-  type EWayBillDto,
-  type EInvoicingSummaryDto,
-  type GenerateEInvoiceRequest,
-  type GenerateEWayBillRequest,
-  type UpdateEWayBillPartBRequest,
-  type CancelEInvoiceRequest,
-  type CancelEWayBillRequest,
-  type Client,
-  type ClientPage
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import QRCode from 'qrcode'
+import {
+  api, eInvoicingApi, friendlyErrorMessage, E_INVOICE_DOC_TYPES,
+  type Client, type ClientPage, type EInvoiceDto, type EInvoicingSummaryDto, type EWayBillDto, type IrpResponseResult,
+  type PrepareEInvoiceRequest, type PrepareEWayBillRequest,
 } from './api'
+import { download } from './gst/vault'
+import EInvoiceForm from './einvoicing/EInvoiceForm'
+import EWayBillForm from './einvoicing/EWayBillForm'
+import { blankEWayBill, blankInvoice, eWayBillFrom, fromPortalTime, inr, num, showDate, showTime } from './einvoicing/drafts'
+import { Field, Row } from './einvoicing/fields'
 
-interface EInvoicingPageProps {
-  can?: (p: string) => boolean
-}
+type Tab = 'invoices' | 'ewaybills'
+type Panel =
+  | { kind: 'invoice'; id?: string; initial: PrepareEInvoiceRequest }
+  | { kind: 'ewb'; id?: string; initial: PrepareEWayBillRequest }
+  | { kind: 'import' }
+  | { kind: 'irn' | 'cancel' | 'qr'; invoice: EInvoiceDto }
+  | { kind: 'number' | 'vehicle' | 'cancelEwb'; bill: EWayBillDto }
 
-const formatCurrency = (amount: number) => {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 2
-  }).format(amount)
-}
+const INVOICE_STATUS = { 1: ['pending', 'Draft'], 2: ['done', 'Registered'], 3: ['overdue', 'Cancelled'], 4: ['overdue', 'Failed'] } as const
+const EWB_STATUS = { 1: ['done', 'Active'], 2: ['done', 'Active'], 3: ['overdue', 'Cancelled'], 4: ['overdue', 'Expired'], 5: ['pending', 'Draft'] } as const
+const IRN_REASONS = ['Duplicate', 'Data entry mistake', 'Order cancelled', 'Others']
 
-const formatDocType = (docType: number | string) => {
-  if (docType === 1 || docType === 'INV') return 'INV (Tax Invoice)'
-  if (docType === 2 || docType === 'CRN') return 'CRN (Credit Note)'
-  if (docType === 3 || docType === 'DBN') return 'DBN (Debit Note)'
-  return String(docType)
-}
-
-const formatInvoiceStatus = (status: number | string) => {
-  if (status === 1 || status === 'Draft') return 'Draft'
-  if (status === 2 || status === 'Generated') return 'Generated'
-  if (status === 3 || status === 'Cancelled') return 'Cancelled'
-  if (status === 4 || status === 'Failed') return 'Failed'
-  return String(status)
-}
-
-const formatEwbStatus = (status: number | string) => {
-  if (status === 1 || status === 'Active') return 'Active'
-  if (status === 2 || status === 'Extended') return 'Extended'
-  if (status === 3 || status === 'Cancelled') return 'Cancelled'
-  if (status === 4 || status === 'Expired') return 'Expired'
-  return String(status)
-}
-
-export const EInvoicingPage: React.FC<EInvoicingPageProps> = ({ can }) => {
-  const [activeTab, setActiveTab] = useState<'invoices' | 'ewaybills'>('invoices')
-  const [loading, setLoading] = useState<boolean>(false)
+/** One small form for everything copied from the portal. */
+function PortalForm({ title, note, fields, submit, onSubmit, onClose }: {
+  title: string
+  note: string
+  fields: { name: string; label: string; type?: string; options?: string[]; required?: boolean; wide?: boolean }[]
+  submit: string
+  onSubmit: (v: Record<string, string>) => Promise<void>
+  onClose: () => void
+}) {
+  const [v, setV] = useState<Record<string, string>>(() => Object.fromEntries(fields.map(f => [f.name, f.options?.[0] ?? ''])))
   const [error, setError] = useState<string | null>(null)
-  const [success, setSuccess] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const save = async (e: FormEvent) => {
+    e.preventDefault()
+    setBusy(true); setError(null)
+    try { await onSubmit(v) } catch (err) { setError(friendlyErrorMessage(err)) } finally { setBusy(false) }
+  }
+  return (
+    <form className="card" onSubmit={save} aria-label={title}>
+      <h2>{title}</h2>
+      <p className="small muted">{note}</p>
+      <Row>
+        {fields.map(f => (
+          <Field key={f.name} label={f.label + (f.required ? '' : ' (optional)')} width={f.wide ? 420 : 190}>
+            {f.options
+              ? <select value={v[f.name]} onChange={e => setV({ ...v, [f.name]: e.target.value })}>{f.options.map(o => <option key={o}>{o}</option>)}</select>
+              : <input type={f.type ?? 'text'} required={f.required} value={v[f.name]} onChange={e => setV({ ...v, [f.name]: e.target.value })} />}
+          </Field>
+        ))}
+      </Row>
+      {error && <p className="notice small" role="alert">{error}</p>}
+      <div className="row">
+        <button type="submit" disabled={busy}>{busy ? 'Saving…' : submit}</button>
+        <button type="button" className="ghost" onClick={onClose}>Close</button>
+      </div>
+    </form>
+  )
+}
 
-  // Filters & Data
+function ImportPanel({ onDone, onClose }: { onDone: () => void; onClose: () => void }) {
+  const [text, setText] = useState('')
+  const [results, setResults] = useState<IrpResponseResult[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const run = async () => {
+    setError(null)
+    try { setResults(await eInvoicingApi.importPortalResponse(text)); onDone() } catch (e) { setError(friendlyErrorMessage(e)) }
+  }
+  return (
+    <section className="card" aria-label="Import the portal's response">
+      <h2>Import the portal's response</h2>
+      <p className="small muted">Choose the JSON file the e-invoice portal gave you, or paste it. Each IRN is matched to its draft; anything that does not belong here is left out.</p>
+      <input type="file" accept=".json,application/json,text/plain" aria-label="Response file" onChange={e => { void e.target.files?.[0]?.text().then(setText); e.target.value = '' }} />
+      <textarea aria-label="Response text" rows={6} style={{ width: '100%', margin: '10px 0', fontFamily: 'monospace' }} value={text} onChange={e => setText(e.target.value)} />
+      {error && <p className="notice small" role="alert">{error}</p>}
+      {results && (
+        <table>
+          <thead><tr><th>Document</th><th>IRN</th><th>Result</th></tr></thead>
+          <tbody>{results.map((r, i) => <tr key={i}><td>{r.docNumber ?? '–'}</td><td className="mono">{r.irn?.slice(0, 16)}…</td><td><span className={`tag ${r.recorded ? 'done' : 'pending'}`}>{r.recorded ? 'Recorded' : 'Skipped'}</span> {r.message}</td></tr>)}</tbody>
+        </table>
+      )}
+      <div className="row" style={{ marginTop: 10 }}>
+        <button disabled={!text.trim()} onClick={() => void run()}>Import</button>
+        <button className="ghost" onClick={onClose}>Close</button>
+      </div>
+    </section>
+  )
+}
+
+function QrPanel({ invoice, onClose }: { invoice: EInvoiceDto; onClose: () => void }) {
+  const [src, setSrc] = useState<string | null>(null)
+  useEffect(() => {
+    if (!invoice.signedQrCode) return
+    QRCode.toDataURL(invoice.signedQrCode, { errorCorrectionLevel: 'L', width: 420, margin: 2 }).then(setSrc).catch(() => setSrc(null))
+  }, [invoice.signedQrCode])
+  return (
+    <section className="card" aria-label={`Registration details of ${invoice.docNumber}`}>
+      <h2>{invoice.docNumber}</h2>
+      <div className="row" style={{ gap: 24, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+        {src && <img src={src} alt={`Signed QR code of ${invoice.docNumber}`} width={260} height={260} />}
+        <dl className="small" style={{ flex: '1 1 320px', overflowWrap: 'anywhere' }}>
+          <dt className="muted">IRN</dt><dd className="mono">{invoice.irn}</dd>
+          <dt className="muted">Acknowledgement</dt><dd>{invoice.ackNo}, {showTime(invoice.ackDate)}</dd>
+          {invoice.status === 3 && <><dt className="muted">Cancelled</dt><dd>{showTime(invoice.cancelledAt)}: {invoice.cancelReason}</dd></>}
+        </dl>
+      </div>
+      <p className="small muted">
+        {invoice.signedQrCode
+          ? 'Print this QR code on the invoice. CaDesk checked that it is for this invoice; to check the portal\'s signature, scan it with the GSTN e-Invoice QR app.'
+          : 'The signed QR code was not recorded. Take it from the portal: it must be printed on the invoice.'}
+      </p>
+      <div className="row">
+        {src && <button onClick={() => { const a = document.createElement('a'); a.href = src; a.download = `QR_${invoice.docNumber.replace(/[^A-Za-z0-9-]/g, '-')}.png`; a.click() }}>Download QR image</button>}
+        <button className="ghost" onClick={onClose}>Close</button>
+      </div>
+    </section>
+  )
+}
+
+/* E-invoices and e-way bills through the portals' own bulk upload. CaDesk prepares and checks the file;
+   IRNs, acknowledgements, QR codes and e-way bill numbers come only from the portals. */
+export function EInvoicingPage({ can }: { can?: (p: string) => boolean }) {
+  const canEdit = can?.('einvoice.generate') ?? true
+  const canCancel = can?.('einvoice.cancel') ?? true
+  const [tab, setTab] = useState<Tab>('invoices')
   const [clients, setClients] = useState<Client[]>([])
-  const [selectedClientId, setSelectedClientId] = useState<string>('')
+  const [clientId, setClientId] = useState('')
   const [summary, setSummary] = useState<EInvoicingSummaryDto | null>(null)
   const [invoices, setInvoices] = useState<EInvoiceDto[]>([])
-  const [ewaybills, setEwaybills] = useState<EWayBillDto[]>([])
+  const [bills, setBills] = useState<EWayBillDto[]>([])
+  const [chosen, setChosen] = useState<string[]>([])
+  const [panel, setPanel] = useState<Panel | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [message, setMessage] = useState<string | null>(null)
 
-  // Modals
-  const [showGenInvoiceModal, setShowGenInvoiceModal] = useState<boolean>(false)
-  const [showGenEwbModal, setShowGenEwbModal] = useState<boolean>(false)
-  const [showUpdatePartBModal, setShowUpdatePartBModal] = useState<boolean>(false)
-  const [showCancelInvoiceModal, setShowCancelInvoiceModal] = useState<boolean>(false)
-  const [showCancelEwbModal, setShowCancelEwbModal] = useState<boolean>(false)
-  const [showQrModal, setShowQrModal] = useState<boolean>(false)
-
-  // Selected Records
-  const [selectedInvoice, setSelectedInvoice] = useState<EInvoiceDto | null>(null)
-  const [selectedEwb, setSelectedEwb] = useState<EWayBillDto | null>(null)
-
-  // Generate E-Invoice Form State
-  const [invoiceForm, setInvoiceForm] = useState<GenerateEInvoiceRequest>({
-    clientId: '',
-    invoiceId: null,
-    docType: 1,
-    docNumber: '',
-    docDate: new Date().toISOString().split('T')[0],
-    financialYear: '2024-25',
-    supplierGstin: '',
-    supplierTradeName: '',
-    recipientGstin: '',
-    recipientLegalName: '',
-    supplyType: 1,
-    totalTaxableValue: 100000,
-    cgstAmount: 9000,
-    sgstAmount: 9000,
-    igstAmount: 0,
-    cessAmount: 0,
-    mainHsnCode: '998311',
-    itemCount: 1
-  })
-
-  // Generate E-Way Bill Form State
-  const [ewbForm, setEwbForm] = useState<GenerateEWayBillRequest>({
-    clientId: '',
-    eInvoiceId: null,
-    supplyType: 1,
-    subSupplyType: 1,
-    docType: 'INV',
-    docNumber: '',
-    docDate: new Date().toISOString().split('T')[0],
-    fromGstin: '',
-    fromTradeName: '',
-    fromPincode: '400001',
-    fromStateCode: 27,
-    toGstin: '',
-    toTradeName: '',
-    toPincode: '560001',
-    toStateCode: 29,
-    totalValue: 118000,
-    hsnCode: '847130',
-    distanceKm: 980,
-    transportMode: 1,
-    vehicleType: 1,
-    vehicleNumber: 'MH02AB1234',
-    transporterId: '',
-    transporterName: ''
-  })
-
-  // Update Part B Form
-  const [partBForm, setPartBForm] = useState<UpdateEWayBillPartBRequest>({
-    vehicleNumber: '',
-    transporterId: '',
-    transporterName: '',
-    reason: 'Transshipment'
-  })
-
-  // Cancel Invoice Form
-  const [cancelInvoiceForm, setCancelInvoiceForm] = useState<CancelEInvoiceRequest>({
-    reason: '1: Duplicate',
-    remarks: ''
-  })
-
-  // Cancel EWB Form
-  const [cancelEwbForm, setCancelEwbForm] = useState<CancelEWayBillRequest>({
-    reason: 'Duplicate'
-  })
-
-  const loadClients = useCallback(async () => {
+  const load = useCallback(async () => {
     try {
-      const res = await api<ClientPage>('/api/clients?pageSize=100')
-      if (res && res.items) {
-        setClients(res.items)
-        if (res.items.length > 0) {
-          // Pre-populate default clientId in forms
-          setInvoiceForm(f => (f.clientId ? f : { ...f, clientId: res.items[0].id }))
-          setEwbForm(f => (f.clientId ? f : { ...f, clientId: res.items[0].id }))
-        }
-      }
-    } catch {
-      // Non-fatal if clients cannot be loaded immediately
-    }
+      const [s, i, b] = await Promise.all([eInvoicingApi.getSummary(clientId), eInvoicingApi.getInvoices(clientId), eInvoicingApi.getEWayBills(clientId)])
+      setSummary(s); setInvoices(i); setBills(b); setChosen([])
+    } catch (e) { setError(friendlyErrorMessage(e, 'The documents could not be loaded.')) }
+  }, [clientId])
+
+  useEffect(() => {
+    api<ClientPage>('/api/clients?take=500').then(r => setClients(r.items.filter(c => c.isActive))).catch(() => setError('Clients could not be loaded. Refresh the page to try again.'))
   }, [])
+  useEffect(() => { void load() }, [load])
 
-  // Load clients
-  useEffect(() => {
-    loadClients()
-  }, [loadClients])
-
-  // Load desk data when client selection changes
-  useEffect(() => {
-    loadData(selectedClientId || undefined)
-  }, [selectedClientId])
-
-  const loadData = async (cId?: string) => {
-    setLoading(true)
-    setError(null)
-    try {
-      const [sum, invList, ewbList] = await Promise.all([
-        eInvoicingApi.getSummary(cId),
-        eInvoicingApi.getInvoices(cId),
-        eInvoicingApi.getEWayBills(cId)
-      ])
-      setSummary(sum)
-      setInvoices(invList)
-      setEwaybills(ewbList)
-    } catch (caught) {
-      const e = toError(caught)
-      setError(e.message || 'Failed to load E-Invoicing data')
-    } finally {
-      setLoading(false)
-    }
+  const client = clients.find(c => c.id === clientId)
+  const done = (text: string) => { setPanel(null); setError(null); setMessage(text); void load() }
+  const attempt = async (work: () => Promise<void>) => {
+    setError(null); setMessage(null)
+    try { await work() } catch (e) { setError(friendlyErrorMessage(e)) }
   }
+  const open = (p: Panel) => { setMessage(null); setError(null); setPanel(p); window.scrollTo({ top: 0 }) }
 
-  const handleOpenGenInvoice = () => {
-    const curClient = clients.find(c => c.id === (selectedClientId || clients[0]?.id))
-    setInvoiceForm({
-      clientId: curClient?.id || '',
-      invoiceId: null,
-      docType: 1,
-      docNumber: '',
-      docDate: new Date().toISOString().split('T')[0],
-      financialYear: '2024-25',
-      supplierGstin: curClient?.taxIds?.['GSTIN'] || '',
-      supplierTradeName: curClient?.name || '',
-      recipientGstin: '',
-      recipientLegalName: '',
-      supplyType: 1,
-      totalTaxableValue: 100000,
-      cgstAmount: 9000,
-      sgstAmount: 9000,
-      igstAmount: 0,
-      cessAmount: 0,
-      mainHsnCode: '998311',
-      itemCount: 1
-    })
-    setShowGenInvoiceModal(true)
-  }
-
-  const handleOpenGenEwb = (fromInv?: EInvoiceDto) => {
-    const curClient = clients.find(c => c.id === (fromInv?.clientId || selectedClientId || clients[0]?.id))
-    const docNo = fromInv ? fromInv.docNumber : ''
-    setEwbForm({
-      clientId: fromInv?.clientId || curClient?.id || '',
-      eInvoiceId: fromInv?.id || null,
-      supplyType: 1,
-      subSupplyType: 1,
-      docType: fromInv ? 'INV' : 'INV',
-      docNumber: docNo,
-      docDate: fromInv ? fromInv.docDate : new Date().toISOString().split('T')[0],
-      fromGstin: fromInv ? fromInv.supplierGstin : (curClient?.taxIds?.['GSTIN'] || ''),
-      fromTradeName: fromInv ? fromInv.supplierTradeName : (curClient?.name || ''),
-      fromPincode: '400001',
-      fromStateCode: 27,
-      toGstin: fromInv ? fromInv.recipientGstin : '',
-      toTradeName: fromInv ? fromInv.recipientLegalName : '',
-      toPincode: '560001',
-      toStateCode: 29,
-      totalValue: fromInv ? fromInv.totalInvoiceValue : 118000,
-      hsnCode: '847130',
-      distanceKm: 980,
-      transportMode: 1,
-      vehicleType: 1,
-      vehicleNumber: '',
-      transporterId: '',
-      transporterName: ''
-    })
-    setShowGenEwbModal(true)
-  }
-
-  const handleSubmitInvoice = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setError(null)
-    setSuccess(null)
-    try {
-      const created = await eInvoicingApi.generateInvoice(invoiceForm)
-      setSuccess(`E-Invoice generated successfully! IRN: ${created.irn?.substring(0, 16)}...`)
-      setShowGenInvoiceModal(false)
-      loadData(selectedClientId || undefined)
-    } catch (caught) {
-      const e = toError(caught)
-      setError(e.message || 'Failed to generate E-Invoice')
-    }
-  }
-
-  const handleSubmitEwb = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setError(null)
-    setSuccess(null)
-    try {
-      const created = await eInvoicingApi.generateEWayBill(ewbForm)
-      setSuccess(`E-Way Bill #${created.ewbNumber} generated! Valid until: ${new Date(created.validUntil).toLocaleString('en-IN')}`)
-      setShowGenEwbModal(false)
-      loadData(selectedClientId || undefined)
-    } catch (caught) {
-      const e = toError(caught)
-      setError(e.message || 'Failed to generate E-Way Bill')
-    }
-  }
-
-  const handleOpenUpdatePartB = (ewb: EWayBillDto) => {
-    setSelectedEwb(ewb)
-    setPartBForm({
-      vehicleNumber: ewb.vehicleNumber || '',
-      transporterId: ewb.transporterId || '',
-      transporterName: ewb.transporterName || '',
-      reason: 'Transshipment'
-    })
-    setShowUpdatePartBModal(true)
-  }
-
-  const handleSubmitPartB = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!selectedEwb) return
-    setError(null)
-    setSuccess(null)
-    try {
-      await eInvoicingApi.updatePartB(selectedEwb.id, partBForm)
-      setSuccess(`Part-B vehicle updated to ${partBForm.vehicleNumber} for E-Way Bill #${selectedEwb.ewbNumber}`)
-      setShowUpdatePartBModal(false)
-      loadData(selectedClientId || undefined)
-    } catch (caught) {
-      const e = toError(caught)
-      setError(e.message || 'Failed to update Part-B vehicle')
-    }
-  }
-
-  const handleOpenCancelInvoice = (inv: EInvoiceDto) => {
-    setSelectedInvoice(inv)
-    setCancelInvoiceForm({
-      reason: '1: Duplicate',
-      remarks: ''
-    })
-    setShowCancelInvoiceModal(true)
-  }
-
-  const handleSubmitCancelInvoice = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!selectedInvoice) return
-    setError(null)
-    setSuccess(null)
-    try {
-      await eInvoicingApi.cancelInvoice(selectedInvoice.id, cancelInvoiceForm)
-      setSuccess(`IRN cancelled successfully for invoice ${selectedInvoice.docNumber}`)
-      setShowCancelInvoiceModal(false)
-      loadData(selectedClientId || undefined)
-    } catch (caught) {
-      const e = toError(caught)
-      setError(e.message || 'Failed to cancel E-Invoice')
-    }
-  }
-
-  const handleOpenCancelEwb = (ewb: EWayBillDto) => {
-    setSelectedEwb(ewb)
-    setCancelEwbForm({
-      reason: 'Duplicate'
-    })
-    setShowCancelEwbModal(true)
-  }
-
-  const handleSubmitCancelEwb = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!selectedEwb) return
-    setError(null)
-    setSuccess(null)
-    try {
-      await eInvoicingApi.cancelEWayBill(selectedEwb.id, cancelEwbForm)
-      setSuccess(`E-Way Bill #${selectedEwb.ewbNumber} cancelled successfully`)
-      setShowCancelEwbModal(false)
-      loadData(selectedClientId || undefined)
-    } catch (caught) {
-      const e = toError(caught)
-      setError(e.message || 'Failed to cancel E-Way Bill')
-    }
-  }
-
-  const handleOpenQrModal = (inv: EInvoiceDto) => {
-    setSelectedInvoice(inv)
-    setShowQrModal(true)
-  }
-
-  const copyToClipboard = (text: string, label: string) => {
-    navigator.clipboard.writeText(text)
-    setSuccess(`${label} copied to clipboard!`)
-    setTimeout(() => setSuccess(null), 3000)
-  }
-
-  // Calculate estimated EWB validity preview
-  const estimatedDays = Math.max(1, Math.ceil(ewbForm.distanceKm / (ewbForm.vehicleType === 2 ? 20 : 200)))
+  const newInvoice = () => attempt(async () => {
+    if (!client) return
+    // the seller's address is the same every time
+    const last = invoices.find(i => i.hasDetails)
+    const seller = last ? (await eInvoicingApi.getInvoiceDetails(last.id)).seller : undefined
+    open({ kind: 'invoice', initial: blankInvoice(client, seller) })
+  })
+  const editInvoice = (i: EInvoiceDto) => attempt(async () => {
+    const owner = clients.find(c => c.id === i.clientId)
+    if (i.hasDetails) open({ kind: 'invoice', id: i.id, initial: await eInvoicingApi.getInvoiceDetails(i.id) })
+    else if (owner) open({ kind: 'invoice', id: i.id, initial: { ...blankInvoice(owner), docType: i.docType, docNumber: i.docNumber, docDate: i.docDate.slice(0, 10), supplyType: i.supplyType } })
+  })
+  const editBill = (b: EWayBillDto) => attempt(async () => {
+    const owner = clients.find(c => c.id === b.clientId)
+    if (b.hasDetails) open({ kind: 'ewb', id: b.id, initial: await eInvoicingApi.getEWayBillDetails(b.id) })
+    else if (owner) open({ kind: 'ewb', id: b.id, initial: { ...blankEWayBill(owner), docNumber: b.docNumber, docDate: b.docDate.slice(0, 10) } })
+  })
+  const makeFile = () => attempt(async () => {
+    const file = tab === 'invoices' ? await eInvoicingApi.invoiceFile(chosen) : await eInvoicingApi.eWayBillFile(chosen)
+    download(file.fileName, file.content, 'application/json')
+    setMessage(tab === 'invoices'
+      ? `${file.fileName} has ${file.count} document${file.count === 1 ? '' : 's'}. Upload it at einvoice1.gst.gov.in, then import the response here.`
+      : `${file.fileName} has ${file.count} e-way bill${file.count === 1 ? '' : 's'}. Upload it at ewaybillgst.gov.in, then enter the numbers it gives.`)
+  })
+  const drafts = tab === 'invoices' ? invoices.filter(i => i.status === 1 && i.hasDetails).map(i => i.id) : bills.filter(b => b.status === 5 && b.hasDetails).map(b => b.id)
+  const toggle = (id: string) => setChosen(c => (c.includes(id) ? c.filter(x => x !== id) : [...c, id]))
+  const pick = (id: string, name: string) => (drafts.includes(id) ? <input type="checkbox" aria-label={`Choose ${name}`} checked={chosen.includes(id)} onChange={() => toggle(id)} /> : null)
+  const pickAll = <th style={{ width: 30 }}>{drafts.length > 0 && <input type="checkbox" aria-label="Choose all drafts" checked={chosen.length === drafts.length} onChange={() => setChosen(chosen.length === drafts.length ? [] : drafts)} />}</th>
 
   return (
-    <div style={{ padding: '24px', maxWidth: '1400px', margin: '0 auto' }}>
-      {/* Top Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
-        <div>
-          <h1 style={{ margin: 0, fontSize: '26px', fontWeight: 700, color: 'var(--accent)' }}>
-            E-Invoice JSON Prep &amp; E-Way Bill Estimator
-          </h1>
-          <p style={{ margin: '4px 0 0 0', color: 'var(--text-secondary)', fontSize: '14px' }}>
-            Offline GST e-Invoice payload preparation, SHA-256 preview reference &amp; Rule 138(10) E-Way Bill validity calculator. Does not submit directly to NIC / IRP without a GSP integration.
-          </p>
+    <>
+      <section className="card">
+        <div className="row spread" style={{ alignItems: 'flex-start' }}>
+          <h2>E-invoices and e-way bills</h2>
+          <div className="tabs" role="tablist" style={{ margin: 0 }}>
+            <button role="tab" aria-selected={tab === 'invoices'} className={tab === 'invoices' ? 'active' : ''} onClick={() => { setTab('invoices'); setPanel(null); setChosen([]) }}>E-invoices</button>
+            <button role="tab" aria-selected={tab === 'ewaybills'} className={tab === 'ewaybills' ? 'active' : ''} onClick={() => { setTab('ewaybills'); setPanel(null); setChosen([]) }}>E-way bills</button>
+          </div>
         </div>
-
-        <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
-          {/* Client Filter */}
-          <select
-            value={selectedClientId}
-            onChange={e => setSelectedClientId(e.target.value)}
-            style={{
-              padding: '8px 12px',
-              borderRadius: '6px',
-              border: '1px solid var(--border-subtle)',
-              fontSize: '14px',
-              background: 'var(--card)',
-              minWidth: '200px'
-            }}
-          >
-            <option value="">All Clients</option>
-            {clients.map(c => (
-              <option key={c.id} value={c.id}>
-                {c.name} ({c.code})
-              </option>
-            ))}
-          </select>
-
-          <button
-            onClick={() => loadData(selectedClientId || undefined)}
-            disabled={loading}
-            style={{
-              padding: '8px 14px',
-              borderRadius: '6px',
-              border: '1px solid var(--accent)',
-              background: 'var(--card)',
-              color: 'var(--accent)',
-              fontWeight: 600,
-              cursor: 'pointer'
-            }}
-          >
-            {loading ? 'Refreshing...' : '↻ Refresh'}
-          </button>
-
-          {(!can || can('einvoice.generate')) && (
-            <>
-              <button
-                onClick={handleOpenGenInvoice}
-                style={{
-                  padding: '8px 16px',
-                  borderRadius: '6px',
-                  border: 'none',
-                  background: '#1a237e',
-                  color: '#fff',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px'
-                }}
-              >
-                <span>+</span> Generate E-Invoice (IRN)
-              </button>
-
-              <button
-                onClick={() => handleOpenGenEwb()}
-                style={{
-                  padding: '8px 16px',
-                  borderRadius: '6px',
-                  border: 'none',
-                  background: '#0d47a1',
-                  color: '#fff',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px'
-                }}
-              >
-                <span>+</span> Generate E-Way Bill
-              </button>
-            </>
+        <p className="muted" style={{ maxWidth: 780 }}>
+          {tab === 'invoices'
+            ? <>1. Enter the documents. 2. Make the file and upload it on the e-invoice portal (Bulk Upload). 3. Import the portal's response: the IRN, acknowledgement and signed QR code are recorded here.</>
+            : <>1. Enter the consignment. 2. Make the file and upload it on the e-way bill portal (Generate Bulk). 3. Enter the 12-digit number it gives. CaDesk then watches the validity.</>}
+          {' '}Nothing is registered until the portal accepts it.
+        </p>
+        <Row>
+          <Field label="Client" width={280}>
+            <select value={clientId} onChange={e => { setClientId(e.target.value); setPanel(null) }}>
+              <option value="">All clients</option>
+              {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </Field>
+          {canEdit && (
+            <div className="row" style={{ flex: '3 1 0' }}>
+              {tab === 'invoices'
+                ? <button disabled={!client} title={client ? undefined : 'Choose a client first'} onClick={() => void newInvoice()}>New e-invoice</button>
+                : <button disabled={!client} title={client ? undefined : 'Choose a client first'} onClick={() => client && open({ kind: 'ewb', initial: blankEWayBill(client) })}>New e-way bill</button>}
+              <button className="ghost" disabled={chosen.length === 0} onClick={() => void makeFile()}>Make upload file{chosen.length ? ` (${chosen.length})` : ''}</button>
+              {tab === 'invoices' && <button className="ghost" onClick={() => open({ kind: 'import' })}>Import portal response</button>}
+            </div>
           )}
-        </div>
-      </div>
+        </Row>
+        {summary && (
+          <p className="small" style={{ marginBottom: 0 }}>
+            {tab === 'invoices'
+              ? <><b>{summary.draftEInvoices}</b> to upload · <b>{summary.activeIrnCount}</b> registered, {inr.format(summary.totalEInvoicedValue)} · <b>{summary.cancelledIrnCount}</b> cancelled</>
+              : <><b>{summary.draftEWayBills}</b> to upload · <b>{summary.activeEWayBills}</b> active, {inr.format(summary.totalEwbValue)} · <b>{summary.expiringSoonEwbCount}</b> expiring within 24 hours</>}
+          </p>
+        )}
+        {message && <p className="small" role="status">{message}</p>}
+        {error && <p className="notice small" role="alert">{error}</p>}
+      </section>
 
-      {/* Notifications */}
-      {error && (
-        <div style={{
-          padding: '12px 16px',
-          background: 'var(--error-bg)',
-          color: 'var(--error)',
-          borderRadius: '6px',
-          marginBottom: '20px',
-          border: '1px solid var(--error-border)',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center'
-        }}>
-          <span><strong>Error:</strong> {error}</span>
-          <button onClick={() => setError(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--error)', fontWeight: 'bold' }}>✕</button>
-        </div>
+      {panel?.kind === 'invoice' && <EInvoiceForm key={panel.id ?? 'new'} initial={panel.initial} id={panel.id} earlier={invoices} onClose={() => setPanel(null)} onSaved={d => done(`${d.docNumber} saved, total ${inr.format(d.totalInvoiceValue)}. Choose it and make the upload file.`)} />}
+      {panel?.kind === 'ewb' && <EWayBillForm key={panel.id ?? 'new'} initial={panel.initial} id={panel.id} onClose={() => setPanel(null)} onSaved={d => { setTab('ewaybills'); done(`E-way bill for ${d.docNumber} saved, total ${inr.format(d.totalValue)}. Choose it and make the upload file.`) }} />}
+      {panel?.kind === 'import' && <ImportPanel onDone={() => void load()} onClose={() => setPanel(null)} />}
+      {panel?.kind === 'qr' && <QrPanel invoice={panel.invoice} onClose={() => setPanel(null)} />}
+      {panel?.kind === 'irn' && (
+        <PortalForm key={panel.invoice.id} title={`Portal details for ${panel.invoice.docNumber}`} note="Copy these from the e-invoice portal. The IRN is checked against this document before it is saved." submit="Record" onClose={() => setPanel(null)}
+          fields={[{ name: 'irn', label: 'IRN', required: true, wide: true }, { name: 'ackNo', label: 'Acknowledgement number', required: true }, { name: 'ackDate', label: 'Acknowledgement date and time', type: 'datetime-local', required: true }, { name: 'qr', label: 'Signed QR code text', wide: true }]}
+          onSubmit={async v => { await eInvoicingApi.recordIrn(panel.invoice.id, { irn: v.irn, ackNo: v.ackNo, ackDate: fromPortalTime(v.ackDate), signedQrCode: v.qr || undefined }); done(`${panel.invoice.docNumber} is registered.`) }} />
+      )}
+      {panel?.kind === 'cancel' && (
+        <PortalForm key={panel.invoice.id} title={`Record cancellation of ${panel.invoice.docNumber}`} note="Cancel the IRN on the e-invoice portal first; it allows this for 24 hours. This only records it here." submit="Record cancellation" onClose={() => setPanel(null)}
+          fields={[{ name: 'reason', label: 'Reason', options: IRN_REASONS, required: true }, { name: 'remarks', label: 'Remarks' }, { name: 'at', label: 'Cancelled at, if not now', type: 'datetime-local' }]}
+          onSubmit={async v => { await eInvoicingApi.cancelInvoice(panel.invoice.id, { reason: v.reason, remarks: v.remarks || undefined, cancelledAt: v.at ? fromPortalTime(v.at) : undefined }); done(`${panel.invoice.docNumber} is marked cancelled.`) }} />
+      )}
+      {panel?.kind === 'number' && (
+        <PortalForm key={panel.bill.id} title={`E-way bill number for ${panel.bill.docNumber}`} note="Copy these from the e-way bill portal. If you leave the validity empty, it is worked out from the distance under Rule 138(10)." submit="Record" onClose={() => setPanel(null)}
+          fields={[{ name: 'number', label: 'E-way bill number', required: true }, { name: 'at', label: 'Generated at', type: 'datetime-local', required: true }, { name: 'until', label: 'Valid until', type: 'datetime-local' }]}
+          onSubmit={async v => { await eInvoicingApi.recordEwbNumber(panel.bill.id, { ewbNumber: v.number, ewbDate: fromPortalTime(v.at), validUntil: v.until ? fromPortalTime(v.until) : undefined }); done(`E-way bill recorded for ${panel.bill.docNumber}.`) }} />
+      )}
+      {panel?.kind === 'vehicle' && (
+        <PortalForm key={panel.bill.id} title={`Vehicle for e-way bill ${panel.bill.ewbNumber}`} note="Update Part B or extend the validity on the e-way bill portal first. This records it here." submit="Record" onClose={() => setPanel(null)}
+          fields={[{ name: 'vehicle', label: 'Vehicle number', required: true }, { name: 'reason', label: 'Reason', options: ['First time', 'Transhipment', 'Breakdown', 'Validity extended', 'Others'], required: true }, { name: 'transporter', label: 'Transporter ID' }, { name: 'until', label: 'New validity shown on the portal', type: 'datetime-local' }]}
+          onSubmit={async v => { await eInvoicingApi.updateVehicle(panel.bill.id, { vehicleNumber: v.vehicle, reason: v.reason, transporterId: v.transporter || undefined, validUntil: v.until ? fromPortalTime(v.until) : undefined }); done('Vehicle recorded.') }} />
+      )}
+      {panel?.kind === 'cancelEwb' && (
+        <PortalForm key={panel.bill.id} title={`Record cancellation of e-way bill ${panel.bill.ewbNumber}`} note="Cancel it on the e-way bill portal first; it allows this for 24 hours. This only records it here." submit="Record cancellation" onClose={() => setPanel(null)}
+          fields={[{ name: 'reason', label: 'Reason', options: IRN_REASONS, required: true }, { name: 'at', label: 'Cancelled at, if not now', type: 'datetime-local' }]}
+          onSubmit={async v => { await eInvoicingApi.cancelEWayBill(panel.bill.id, { reason: v.reason, cancelledAt: v.at ? fromPortalTime(v.at) : undefined }); done('E-way bill marked cancelled.') }} />
       )}
 
-      {success && (
-        <div style={{
-          padding: '12px 16px',
-          background: 'var(--success-bg)',
-          color: 'var(--success)',
-          borderRadius: '6px',
-          marginBottom: '20px',
-          border: '1px solid var(--success-border)',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center'
-        }}>
-          <span><strong>Success:</strong> {success}</span>
-          <button onClick={() => setSuccess(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--success)', fontWeight: 'bold' }}>✕</button>
-        </div>
-      )}
-
-      {/* Metric Cards */}
-      {summary && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', marginBottom: '24px' }}>
-          <div style={{ background: 'var(--card)', padding: '16px', borderRadius: '8px', boxShadow: '0 2px 4px rgba(0,0,0,0.05)', borderLeft: '4px solid var(--accent)' }}>
-            <div style={{ fontSize: '12px', color: 'var(--muted)', textTransform: 'uppercase', fontWeight: 600 }}>Total E-Invoices</div>
-            <div style={{ fontSize: '24px', fontWeight: 700, color: 'var(--accent)', marginTop: '4px' }}>{summary.totalEInvoices}</div>
-            <div style={{ fontSize: '11px', color: 'var(--muted)', marginTop: '4px' }}>
-              Active IRN: <strong style={{ color: 'var(--success)' }}>{summary.activeIrnCount}</strong> | Cancelled: <strong style={{ color: 'var(--error)' }}>{summary.cancelledIrnCount}</strong>
-            </div>
-          </div>
-
-          <div style={{ background: 'var(--card)', padding: '16px', borderRadius: '8px', boxShadow: '0 2px 4px rgba(0,0,0,0.05)', borderLeft: '4px solid #2e7d32' }}>
-            <div style={{ fontSize: '12px', color: 'var(--muted)', textTransform: 'uppercase', fontWeight: 600 }}>Active IRNs</div>
-            <div style={{ fontSize: '24px', fontWeight: 700, color: 'var(--success)', marginTop: '4px' }}>{summary.activeIrnCount}</div>
-            <div style={{ fontSize: '11px', color: 'var(--muted)', marginTop: '4px' }}>Signed IRP QR Verified</div>
-          </div>
-
-          <div style={{ background: 'var(--card)', padding: '16px', borderRadius: '8px', boxShadow: '0 2px 4px rgba(0,0,0,0.05)', borderLeft: '4px solid #00838f' }}>
-            <div style={{ fontSize: '12px', color: 'var(--muted)', textTransform: 'uppercase', fontWeight: 600 }}>E-Invoiced Value</div>
-            <div style={{ fontSize: '22px', fontWeight: 700, color: '#00838f', marginTop: '4px' }}>{formatCurrency(summary.totalEInvoicedValue)}</div>
-            <div style={{ fontSize: '11px', color: 'var(--muted)', marginTop: '4px' }}>Taxable + Statutory GST</div>
-          </div>
-
-          <div style={{ background: 'var(--card)', padding: '16px', borderRadius: '8px', boxShadow: '0 2px 4px rgba(0,0,0,0.05)', borderLeft: '4px solid #0277bd' }}>
-            <div style={{ fontSize: '12px', color: 'var(--muted)', textTransform: 'uppercase', fontWeight: 600 }}>Active E-Way Bills</div>
-            <div style={{ fontSize: '24px', fontWeight: 700, color: '#0277bd', marginTop: '4px' }}>{summary.activeEWayBills}</div>
-            <div style={{ fontSize: '11px', color: 'var(--muted)', marginTop: '4px' }}>Movement In Transit</div>
-          </div>
-
-          <div style={{
-            background: 'var(--card)',
-            padding: '16px',
-            borderRadius: '8px',
-            boxShadow: '0 2px 4px rgba(0,0,0,0.05)',
-            borderLeft: summary.expiringSoonEwbCount > 0 ? '4px solid #f57f17' : '4px solid #43a047'
-          }}>
-            <div style={{ fontSize: '12px', color: 'var(--muted)', textTransform: 'uppercase', fontWeight: 600 }}>Expiring Soon (&lt; 24h)</div>
-            <div style={{ fontSize: '24px', fontWeight: 700, color: summary.expiringSoonEwbCount > 0 ? '#f57f17' : '#43a047', marginTop: '4px' }}>
-              {summary.expiringSoonEwbCount}
-            </div>
-            <div style={{ fontSize: '11px', color: 'var(--muted)', marginTop: '4px' }}>
-              {summary.expiringSoonEwbCount > 0 ? 'Action required: extend or deliver' : 'All EWBs in validity'}
-            </div>
-          </div>
-
-          <div style={{ background: 'var(--card)', padding: '16px', borderRadius: '8px', boxShadow: '0 2px 4px rgba(0,0,0,0.05)', borderLeft: '4px solid #4527a0' }}>
-            <div style={{ fontSize: '12px', color: 'var(--muted)', textTransform: 'uppercase', fontWeight: 600 }}>Total Consignment Value</div>
-            <div style={{ fontSize: '22px', fontWeight: 700, color: '#4527a0', marginTop: '4px' }}>{formatCurrency(summary.totalEwbValue)}</div>
-            <div style={{ fontSize: '11px', color: 'var(--muted)', marginTop: '4px' }}>Active E-Way Bill Consignments</div>
-          </div>
-        </div>
-      )}
-
-      {/* Tabs */}
-      <div style={{ display: 'flex', borderBottom: '2px solid var(--border)', marginBottom: '20px' }}>
-        <button
-          onClick={() => setActiveTab('invoices')}
-          style={{
-            padding: '12px 24px',
-            fontSize: '15px',
-            fontWeight: 600,
-            background: 'none',
-            border: 'none',
-            borderBottom: activeTab === 'invoices' ? '3px solid var(--accent)' : 'none',
-            color: activeTab === 'invoices' ? 'var(--accent)' : 'var(--muted)',
-            cursor: 'pointer'
-          }}
-        >
-          📄 E-Invoices & IRN Register ({invoices.length})
-        </button>
-        <button
-          onClick={() => setActiveTab('ewaybills')}
-          style={{
-            padding: '12px 24px',
-            fontSize: '15px',
-            fontWeight: 600,
-            background: 'none',
-            border: 'none',
-            borderBottom: activeTab === 'ewaybills' ? '3px solid var(--accent)' : 'none',
-            color: activeTab === 'ewaybills' ? 'var(--accent)' : 'var(--muted)',
-            cursor: 'pointer'
-          }}
-        >
-          🚚 E-Way Bills (Part A & B) ({ewaybills.length})
-        </button>
-      </div>
-
-      {/* Tab 1: E-Invoices & IRN Register */}
-      {activeTab === 'invoices' && (
-        <div style={{ background: 'var(--card)', borderRadius: '8px', boxShadow: '0 2px 4px rgba(0,0,0,0.05)', overflow: 'hidden' }}>
-          <div style={{ padding: '16px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600 }}>Registered E-Invoices</h3>
-            <span style={{ fontSize: '12px', color: 'var(--muted)' }}>Showing {invoices.length} e-invoice records</span>
-          </div>
-
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
-              <thead>
-                <tr style={{ background: 'var(--card-subtle)', color: 'var(--text-secondary)', borderBottom: '2px solid var(--border)' }}>
-                  <th style={{ padding: '12px' }}>Doc Details</th>
-                  <th style={{ padding: '12px' }}>Client & Supplier</th>
-                  <th style={{ padding: '12px' }}>Recipient</th>
-                  <th style={{ padding: '12px', textAlign: 'right' }}>Taxable Value</th>
-                  <th style={{ padding: '12px', textAlign: 'right' }}>Total Invoice</th>
-                  <th style={{ padding: '12px' }}>IRN & Ack</th>
-                  <th style={{ padding: '12px' }}>Status</th>
-                  <th style={{ padding: '12px', textAlign: 'center' }}>Actions</th>
-                </tr>
-              </thead>
+      <section className="card" style={{ position: 'relative', overflowX: 'auto' }}>
+        {tab === 'invoices' ? (
+          invoices.length === 0 ? <p className="muted">No e-invoices yet. Choose a client and add the first one.</p> : (
+            <table>
+              <thead><tr>{pickAll}<th>Document</th><th>Buyer</th><th style={num}>Total</th><th>Status</th><th>IRN</th><th>Actions</th></tr></thead>
               <tbody>
-                {invoices.length === 0 ? (
-                  <tr>
-                    <td colSpan={8} style={{ padding: '32px', textAlign: 'center', color: 'var(--muted)' }}>
-                      No E-Invoices found. Click "+ Generate E-Invoice (IRN)" to register your first IRP invoice.
+                {invoices.map(i => (
+                  <tr key={i.id}>
+                    <td>{pick(i.id, i.docNumber)}</td>
+                    <td><b>{i.docNumber}</b><br /><span className="small muted">{E_INVOICE_DOC_TYPES[i.docType]}, {showDate(i.docDate)}{clientId ? '' : `, ${i.clientName}`}</span></td>
+                    <td>{i.recipientLegalName}<br /><span className="small muted mono">{i.recipientGstin}</span></td>
+                    <td style={num}>{inr.format(i.totalInvoiceValue)}</td>
+                    <td><span className={`tag ${INVOICE_STATUS[i.status][0]}`}>{INVOICE_STATUS[i.status][1]}</span>{!i.hasDetails && i.status === 1 && <div className="small muted">Add addresses and items</div>}</td>
+                    <td className="mono small">{i.irn ? `${i.irn.slice(0, 12)}…` : '–'}</td>
+                    <td>
+                      <div className="row" style={{ gap: 10 }}>
+                        {canEdit && i.status === 1 && <button className="link" onClick={() => void editInvoice(i)}>Edit</button>}
+                        {canEdit && i.status === 1 && i.hasDetails && <button className="link" onClick={() => open({ kind: 'irn', invoice: i })}>Enter IRN</button>}
+                        {canEdit && i.status === 1 && <button className="link" onClick={() => void attempt(async () => { await eInvoicingApi.discardInvoice(i.id); done(`Draft ${i.docNumber} discarded.`) })}>Discard</button>}
+                        {i.irn && <button className="link" onClick={() => open({ kind: 'qr', invoice: i })}>IRN and QR</button>}
+                        {canEdit && i.docType === 1 && i.status !== 3 && i.hasDetails && !bills.some(b => b.eInvoiceId === i.id && b.status !== 3) && (
+                          <button className="link" onClick={() => void attempt(async () => open({ kind: 'ewb', initial: eWayBillFrom(i, await eInvoicingApi.getInvoiceDetails(i.id)) }))}>E-way bill</button>
+                        )}
+                        {canCancel && i.status === 2 && <button className="link" onClick={() => open({ kind: 'cancel', invoice: i })}>Record cancellation</button>}
+                      </div>
                     </td>
                   </tr>
-                ) : (
-                  invoices.map(inv => {
-                    const statusStr = formatInvoiceStatus(inv.status)
-                    const isGenerated = statusStr === 'Generated'
-                    const isCancelled = statusStr === 'Cancelled'
-                    return (
-                      <tr key={inv.id} style={{ borderBottom: '1px solid var(--border)', background: isCancelled ? '#fff9f9' : 'var(--card)' }}>
-                        <td style={{ padding: '12px' }}>
-                          <div style={{ fontWeight: 600, color: 'var(--accent)' }}>{inv.docNumber}</div>
-                          <div style={{ fontSize: '11px', color: 'var(--muted)' }}>
-                            {formatDocType(inv.docType)} | {inv.docDate}
-                          </div>
-                          <div style={{ fontSize: '10px', color: 'var(--muted)' }}>FY: {inv.financialYear}</div>
-                        </td>
-                        <td style={{ padding: '12px' }}>
-                          <div style={{ fontWeight: 600 }}>{inv.clientName}</div>
-                          <div style={{ fontSize: '11px', fontFamily: 'monospace', color: 'var(--text-secondary)' }}>
-                            GSTIN: {inv.supplierGstin}
-                          </div>
-                        </td>
-                        <td style={{ padding: '12px' }}>
-                          <div style={{ fontWeight: 600 }}>{inv.recipientLegalName}</div>
-                          <div style={{ fontSize: '11px', fontFamily: 'monospace', color: 'var(--text-secondary)' }}>
-                            GSTIN: {inv.recipientGstin}
-                          </div>
-                        </td>
-                        <td style={{ padding: '12px', textAlign: 'right', fontWeight: 600 }}>
-                          {formatCurrency(inv.totalTaxableValue)}
-                          <div style={{ fontSize: '11px', color: 'var(--muted)' }}>
-                            CGST+SGST: {formatCurrency(inv.cgstAmount + inv.sgstAmount)}
-                          </div>
-                        </td>
-                        <td style={{ padding: '12px', textAlign: 'right', fontWeight: 700, color: 'var(--accent)' }}>
-                          {formatCurrency(inv.totalInvoiceValue)}
-                        </td>
-                        <td style={{ padding: '12px' }}>
-                          {inv.irn ? (
-                            <div>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                <span style={{ fontFamily: 'monospace', fontSize: '11px', color: 'var(--text)' }}>
-                                  {inv.irn.substring(0, 14)}...{inv.irn.substring(inv.irn.length - 6)}
-                                </span>
-                                <button
-                                  onClick={() => copyToClipboard(inv.irn!, 'IRN Hash')}
-                                  title="Copy 64-character IRN"
-                                  style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '11px', color: 'var(--accent)' }}
-                                >
-                                  📋
-                                </button>
-                              </div>
-                              <div style={{ fontSize: '10px', color: 'var(--muted)' }}>
-                                Ack #{inv.ackNo || '-'}
-                              </div>
-                            </div>
-                          ) : (
-                            <span style={{ color: 'var(--muted)', fontSize: '12px' }}>Pending</span>
-                          )}
-                        </td>
-                        <td style={{ padding: '12px' }}>
-                          <span style={{
-                            padding: '3px 8px',
-                            borderRadius: '12px',
-                            fontSize: '11px',
-                            fontWeight: 700,
-                            background: isGenerated ? 'var(--success-bg)' : isCancelled ? 'var(--error-bg)' : 'var(--warning-bg)',
-                            color: isGenerated ? 'var(--success)' : isCancelled ? 'var(--error)' : '#f57f17'
-                          }}>
-                            {statusStr.toUpperCase()}
-                          </span>
-                          {isCancelled && inv.cancelReason && (
-                            <div style={{ fontSize: '10px', color: 'var(--error)', marginTop: '2px' }}>
-                              {inv.cancelReason}
-                            </div>
-                          )}
-                        </td>
-                        <td style={{ padding: '12px', textAlign: 'center' }}>
-                          <div style={{ display: 'flex', gap: '6px', justifyContent: 'center' }}>
-                            <button
-                              onClick={() => handleOpenQrModal(inv)}
-                              title="View Signed QR & Payload Details"
-                              style={{
-                                padding: '4px 8px',
-                                borderRadius: '4px',
-                                border: '1px solid var(--accent)',
-                                background: 'var(--accent-subtle)',
-                                color: 'var(--accent)',
-                                fontSize: '11px',
-                                fontWeight: 600,
-                                cursor: 'pointer'
-                              }}
-                            >
-                              QR Details
-                            </button>
-
-                            {isGenerated && (!can || can('einvoice.generate')) && (
-                              <button
-                                onClick={() => handleOpenGenEwb(inv)}
-                                title="Create E-Way Bill for this E-Invoice"
-                                style={{
-                                  padding: '4px 8px',
-                                  borderRadius: '4px',
-                                  border: '1px solid #00796b',
-                                  background: '#e0f2f1',
-                                  color: '#00796b',
-                                  fontSize: '11px',
-                                  fontWeight: 600,
-                                  cursor: 'pointer'
-                                }}
-                              >
-                                + EWB
-                              </button>
-                            )}
-
-                            {isGenerated && (!can || can('einvoice.cancel')) && (
-                              <button
-                                onClick={() => handleOpenCancelInvoice(inv)}
-                                title="Cancel IRN within 24 hours statutory window"
-                                style={{
-                                  padding: '4px 8px',
-                                  borderRadius: '4px',
-                                  border: '1px solid #d32f2f',
-                                  background: 'var(--error-bg)',
-                                  color: '#d32f2f',
-                                  fontSize: '11px',
-                                  fontWeight: 600,
-                                  cursor: 'pointer'
-                                }}
-                              >
-                                Cancel
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    )
-                  })
-                )}
+                ))}
               </tbody>
             </table>
-          </div>
-        </div>
-      )}
-
-      {/* Tab 2: E-Way Bills (Part A & B) */}
-      {activeTab === 'ewaybills' && (
-        <div style={{ background: 'var(--card)', borderRadius: '8px', boxShadow: '0 2px 4px rgba(0,0,0,0.05)', overflow: 'hidden' }}>
-          <div style={{ padding: '16px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div>
-              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600 }}>E-Way Bill Transit Register</h3>
-              <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: 'var(--muted)' }}>
-                Rule 138(10): Validity is calculated dynamically (1 day per 200 km regular / 20 km ODC)
-              </p>
-            </div>
-            <span style={{ fontSize: '12px', color: 'var(--muted)' }}>Showing {ewaybills.length} e-way bill records</span>
-          </div>
-
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
-              <thead>
-                <tr style={{ background: 'var(--card-subtle)', color: 'var(--text-secondary)', borderBottom: '2px solid var(--border)' }}>
-                  <th style={{ padding: '12px' }}>EWB Number</th>
-                  <th style={{ padding: '12px' }}>Origin & Destination</th>
-                  <th style={{ padding: '12px' }}>Distance & Goods</th>
-                  <th style={{ padding: '12px' }}>Vehicle (Part-B)</th>
-                  <th style={{ padding: '12px' }}>Validity & Countdown</th>
-                  <th style={{ padding: '12px' }}>Status</th>
-                  <th style={{ padding: '12px', textAlign: 'center' }}>Actions</th>
-                </tr>
-              </thead>
+          )
+        ) : (
+          bills.length === 0 ? <p className="muted">No e-way bills yet. Choose a client and add the first one, or start from an e-invoice.</p> : (
+            <table>
+              <thead><tr>{pickAll}<th>Document</th><th>To</th><th style={num}>Total</th><th>Status</th><th>E-way bill</th><th>Vehicle</th><th>Actions</th></tr></thead>
               <tbody>
-                {ewaybills.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} style={{ padding: '32px', textAlign: 'center', color: 'var(--muted)' }}>
-                      No E-Way Bills found. Click "+ Generate E-Way Bill" to generate goods transit authorization.
+                {bills.map(b => (
+                  <tr key={b.id}>
+                    <td>{pick(b.id, b.docNumber)}</td>
+                    <td><b>{b.docNumber}</b><br /><span className="small muted">{showDate(b.docDate)}{clientId ? '' : `, ${b.clientName}`}</span></td>
+                    <td>{b.toTradeName}<br /><span className="small muted mono">{b.toGstin}</span></td>
+                    <td style={num}>{inr.format(b.totalValue)}</td>
+                    <td><span className={`tag ${EWB_STATUS[b.status][0]}`}>{EWB_STATUS[b.status][1]}</span>{!b.hasDetails && b.status === 5 && <div className="small muted">Add addresses and items</div>}</td>
+                    <td>{b.ewbNumber ? <><span className="mono">{b.ewbNumber}</span><br /><span className="small muted">{b.validUntil ? `Valid until ${showTime(b.validUntil)}` : 'Validity starts when the vehicle is added'}</span></> : '–'}</td>
+                    <td>{b.vehicleNumber ?? '–'}{b.distanceKm > 0 && <div className="small muted">{b.distanceKm} km</div>}</td>
+                    <td>
+                      <div className="row" style={{ gap: 10 }}>
+                        {canEdit && b.status === 5 && <button className="link" onClick={() => void editBill(b)}>Edit</button>}
+                        {canEdit && b.status === 5 && b.hasDetails && <button className="link" onClick={() => open({ kind: 'number', bill: b })}>Enter number</button>}
+                        {canEdit && b.status === 5 && <button className="link" onClick={() => void attempt(async () => { await eInvoicingApi.discardEWayBill(b.id); done(`Draft for ${b.docNumber} discarded.`) })}>Discard</button>}
+                        {canEdit && (b.status === 1 || b.status === 2 || b.status === 4) && <button className="link" onClick={() => open({ kind: 'vehicle', bill: b })}>Vehicle or validity</button>}
+                        {canCancel && (b.status === 1 || b.status === 2) && <button className="link" onClick={() => open({ kind: 'cancelEwb', bill: b })}>Record cancellation</button>}
+                      </div>
                     </td>
                   </tr>
-                ) : (
-                  ewaybills.map(ewb => {
-                    const statusStr = formatEwbStatus(ewb.status)
-                    const isActive = statusStr === 'Active'
-                    const isExpired = statusStr === 'Expired' || ewb.remainingHours <= 0
-                    const isExpiringSoon = isActive && ewb.remainingHours > 0 && ewb.remainingHours <= 24
-
-                    return (
-                      <tr key={ewb.id} style={{ borderBottom: '1px solid var(--border)' }}>
-                        <td style={{ padding: '12px' }}>
-                          <div style={{ fontWeight: 700, fontFamily: 'monospace', color: '#0d47a1', fontSize: '14px' }}>
-                            {ewb.ewbNumber}
-                          </div>
-                          <div style={{ fontSize: '11px', color: 'var(--muted)' }}>
-                            Doc #{ewb.docNumber} ({ewb.docType})
-                          </div>
-                          <div style={{ fontSize: '10px', color: 'var(--muted)' }}>
-                            Generated: {new Date(ewb.ewbDate).toLocaleDateString('en-IN')}
-                          </div>
-                        </td>
-                        <td style={{ padding: '12px' }}>
-                          <div style={{ fontWeight: 600 }}>{ewb.fromTradeName} ({ewb.fromPincode})</div>
-                          <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>➔ {ewb.toTradeName} ({ewb.toPincode})</div>
-                          <div style={{ fontSize: '10px', color: 'var(--muted)' }}>
-                            State {ewb.fromStateCode} ➔ State {ewb.toStateCode}
-                          </div>
-                        </td>
-                        <td style={{ padding: '12px' }}>
-                          <div style={{ fontWeight: 600 }}>{ewb.distanceKm} km</div>
-                          <div style={{ fontSize: '11px', color: 'var(--muted)' }}>HSN: {ewb.hsnCode}</div>
-                          <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--accent)' }}>
-                            Value: {formatCurrency(ewb.totalValue)}
-                          </div>
-                        </td>
-                        <td style={{ padding: '12px' }}>
-                          {ewb.vehicleNumber ? (
-                            <div>
-                              <span style={{
-                                padding: '2px 6px',
-                                borderRadius: '4px',
-                                background: 'var(--success-bg)',
-                                color: 'var(--success)',
-                                fontWeight: 700,
-                                fontFamily: 'monospace',
-                                fontSize: '12px'
-                              }}>
-                                🚚 {ewb.vehicleNumber}
-                              </span>
-                              <div style={{ fontSize: '10px', color: 'var(--muted)', marginTop: '2px' }}>
-                                {ewb.transporterName || 'Self Transporter'}
-                              </div>
-                            </div>
-                          ) : (
-                            <span style={{
-                              padding: '2px 6px',
-                              borderRadius: '4px',
-                              background: 'var(--error-bg)',
-                              color: 'var(--error)',
-                              fontWeight: 600,
-                              fontSize: '11px'
-                            }}>
-                              Part-B Missing
-                            </span>
-                          )}
-                        </td>
-                        <td style={{ padding: '12px' }}>
-                          <div style={{ fontSize: '12px', fontWeight: 600 }}>
-                            {new Date(ewb.validUntil).toLocaleString('en-IN')}
-                          </div>
-                          <div>
-                            {isExpired ? (
-                              <span style={{
-                                display: 'inline-block',
-                                padding: '2px 6px',
-                                borderRadius: '4px',
-                                fontSize: '10px',
-                                fontWeight: 700,
-                                background: 'var(--error-bg)',
-                                color: 'var(--error)',
-                                marginTop: '2px'
-                              }}>
-                                ⚠️ EXPIRED
-                              </span>
-                            ) : isExpiringSoon ? (
-                              <span style={{
-                                display: 'inline-block',
-                                padding: '2px 6px',
-                                borderRadius: '4px',
-                                fontSize: '10px',
-                                fontWeight: 700,
-                                background: 'var(--warning-bg)',
-                                color: 'var(--warning-text)',
-                                marginTop: '2px'
-                              }}>
-                                ⏳ {ewb.remainingHours} hrs remaining
-                              </span>
-                            ) : (
-                              <span style={{
-                                display: 'inline-block',
-                                padding: '2px 6px',
-                                borderRadius: '4px',
-                                fontSize: '10px',
-                                fontWeight: 600,
-                                background: 'var(--success-bg)',
-                                color: 'var(--success)',
-                                marginTop: '2px'
-                              }}>
-                                ✓ {ewb.remainingHours} hrs valid
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                        <td style={{ padding: '12px' }}>
-                          <span style={{
-                            padding: '3px 8px',
-                            borderRadius: '12px',
-                            fontSize: '11px',
-                            fontWeight: 700,
-                            background: isActive ? 'var(--success-bg)' : isExpired ? 'var(--error-bg)' : 'var(--card-subtle)',
-                            color: isActive ? 'var(--success)' : isExpired ? 'var(--error)' : 'var(--muted)'
-                          }}>
-                            {statusStr.toUpperCase()}
-                          </span>
-                        </td>
-                        <td style={{ padding: '12px', textAlign: 'center' }}>
-                          <div style={{ display: 'flex', gap: '6px', justifyContent: 'center' }}>
-                            {isActive && (!can || can('einvoice.generate')) && (
-                              <button
-                                onClick={() => handleOpenUpdatePartB(ewb)}
-                                title="Update vehicle number (breakdown or transshipment)"
-                                style={{
-                                  padding: '4px 8px',
-                                  borderRadius: '4px',
-                                  border: '1px solid var(--accent)',
-                                  background: 'var(--accent-subtle)',
-                                  color: 'var(--accent)',
-                                  fontSize: '11px',
-                                  fontWeight: 600,
-                                  cursor: 'pointer'
-                                }}
-                              >
-                                Update Vehicle
-                              </button>
-                            )}
-
-                            {isActive && (!can || can('einvoice.cancel')) && (
-                              <button
-                                onClick={() => handleOpenCancelEwb(ewb)}
-                                title="Cancel E-Way Bill"
-                                style={{
-                                  padding: '4px 8px',
-                                  borderRadius: '4px',
-                                  border: '1px solid #d32f2f',
-                                  background: 'var(--error-bg)',
-                                  color: '#d32f2f',
-                                  fontSize: '11px',
-                                  fontWeight: 600,
-                                  cursor: 'pointer'
-                                }}
-                              >
-                                Cancel
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    )
-                  })
-                )}
+                ))}
               </tbody>
             </table>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL 1: Generate E-Invoice */}
-      {showGenInvoiceModal && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          background: 'rgba(0,0,0,0.5)',
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          zIndex: 1000,
-          padding: '20px'
-        }}>
-          <div style={{
-            background: 'var(--card)',
-            borderRadius: '8px',
-            width: '100%',
-            maxWidth: '650px',
-            maxHeight: '90vh',
-            overflowY: 'auto',
-            padding: '24px',
-            boxShadow: '0 4px 20px rgba(0,0,0,0.15)'
-          }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', borderBottom: '1px solid var(--border)', paddingBottom: '12px' }}>
-              <h2 style={{ margin: 0, fontSize: '18px', color: 'var(--accent)' }}>Generate IRP E-Invoice & IRN</h2>
-              <button onClick={() => setShowGenInvoiceModal(false)} style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer', color: 'var(--muted)' }}>✕</button>
-            </div>
-
-            <form onSubmit={handleSubmitInvoice}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '14px' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Client</label>
-                  <select
-                    value={invoiceForm.clientId}
-                    onChange={e => {
-                      const c = clients.find(item => item.id === e.target.value)
-                      setInvoiceForm({
-                        ...invoiceForm,
-                        clientId: e.target.value,
-                        supplierGstin: c?.taxIds?.['GSTIN'] || invoiceForm.supplierGstin,
-                        supplierTradeName: c?.name || invoiceForm.supplierTradeName
-                      })
-                    }}
-                    required
-                    style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
-                  >
-                    {clients.map(c => (
-                      <option key={c.id} value={c.id}>{c.name} ({c.code})</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Doc Type</label>
-                  <select
-                    value={invoiceForm.docType}
-                    onChange={e => setInvoiceForm({ ...invoiceForm, docType: Number(e.target.value) as (typeof invoiceForm)['docType'] })}
-                    style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
-                  >
-                    <option value={1}>INV - Tax Invoice</option>
-                    <option value={2}>CRN - Credit Note</option>
-                    <option value={3}>DBN - Debit Note</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Doc Number</label>
-                  <input
-                    type="text"
-                    value={invoiceForm.docNumber}
-                    onChange={e => setInvoiceForm({ ...invoiceForm, docNumber: e.target.value })}
-                    required
-                    style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Doc Date</label>
-                  <input
-                    type="date"
-                    value={invoiceForm.docDate}
-                    onChange={e => setInvoiceForm({ ...invoiceForm, docDate: e.target.value })}
-                    required
-                    style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Financial Year</label>
-                  <input
-                    type="text"
-                    value={invoiceForm.financialYear}
-                    onChange={e => setInvoiceForm({ ...invoiceForm, financialYear: e.target.value })}
-                    placeholder="2024-25"
-                    required
-                    style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Supply Type</label>
-                  <select
-                    value={invoiceForm.supplyType}
-                    onChange={e => setInvoiceForm({ ...invoiceForm, supplyType: Number(e.target.value) as (typeof invoiceForm)['supplyType'] })}
-                    style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
-                  >
-                    <option value={1}>B2B (Regular)</option>
-                    <option value={2}>SEZWP (SEZ with payment)</option>
-                    <option value={3}>SEZWOP (SEZ without payment)</option>
-                    <option value={4}>EXPWP (Export with payment)</option>
-                    <option value={5}>EXPWOP (Export without payment)</option>
-                    <option value={6}>DEXP (Deemed Export)</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Supplier GSTIN</label>
-                  <input
-                    type="text"
-                    value={invoiceForm.supplierGstin}
-                    onChange={e => setInvoiceForm({ ...invoiceForm, supplierGstin: e.target.value.toUpperCase() })}
-                    required
-                    maxLength={15}
-                    style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)', fontFamily: 'monospace' }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Supplier Trade Name</label>
-                  <input
-                    type="text"
-                    value={invoiceForm.supplierTradeName}
-                    onChange={e => setInvoiceForm({ ...invoiceForm, supplierTradeName: e.target.value })}
-                    required
-                    style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Recipient GSTIN</label>
-                  <input
-                    type="text"
-                    value={invoiceForm.recipientGstin}
-                    onChange={e => setInvoiceForm({ ...invoiceForm, recipientGstin: e.target.value.toUpperCase() })}
-                    required
-                    maxLength={15}
-                    style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)', fontFamily: 'monospace' }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Recipient Legal Name</label>
-                  <input
-                    type="text"
-                    value={invoiceForm.recipientLegalName}
-                    onChange={e => setInvoiceForm({ ...invoiceForm, recipientLegalName: e.target.value })}
-                    required
-                    style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Main HSN Code</label>
-                  <input
-                    type="text"
-                    value={invoiceForm.mainHsnCode}
-                    onChange={e => setInvoiceForm({ ...invoiceForm, mainHsnCode: e.target.value })}
-                    required
-                    style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Item Count</label>
-                  <input
-                    type="number"
-                    min={1}
-                    value={invoiceForm.itemCount}
-                    onChange={e => setInvoiceForm({ ...invoiceForm, itemCount: parseInt(e.target.value) || 1 })}
-                    required
-                    style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Taxable Value (₹)</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={invoiceForm.totalTaxableValue}
-                    onChange={e => {
-                      const val = parseFloat(e.target.value) || 0
-                      // Auto populate 9% CGST and 9% SGST for convenience
-                      setInvoiceForm({
-                        ...invoiceForm,
-                        totalTaxableValue: val,
-                        cgstAmount: Math.round(val * 0.09 * 100) / 100,
-                        sgstAmount: Math.round(val * 0.09 * 100) / 100,
-                        igstAmount: 0
-                      })
-                    }}
-                    required
-                    style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>CGST Amount (₹)</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={invoiceForm.cgstAmount}
-                    onChange={e => setInvoiceForm({ ...invoiceForm, cgstAmount: parseFloat(e.target.value) || 0 })}
-                    style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>SGST Amount (₹)</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={invoiceForm.sgstAmount}
-                    onChange={e => setInvoiceForm({ ...invoiceForm, sgstAmount: parseFloat(e.target.value) || 0 })}
-                    style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>IGST Amount (₹)</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={invoiceForm.igstAmount}
-                    onChange={e => setInvoiceForm({ ...invoiceForm, igstAmount: parseFloat(e.target.value) || 0 })}
-                    style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
-                  />
-                </div>
-              </div>
-
-              {/* Total Summary */}
-              <div style={{ background: 'var(--card-subtle)', padding: '12px', borderRadius: '6px', marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: '14px', fontWeight: 600 }}>Calculated Total Invoice Value:</span>
-                <span style={{ fontSize: '18px', fontWeight: 700, color: 'var(--accent)' }}>
-                  {formatCurrency(
-                    Number(invoiceForm.totalTaxableValue) +
-                    Number(invoiceForm.cgstAmount) +
-                    Number(invoiceForm.sgstAmount) +
-                    Number(invoiceForm.igstAmount) +
-                    Number(invoiceForm.cessAmount)
-                  )}
-                </span>
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
-                <button
-                  type="button"
-                  onClick={() => setShowGenInvoiceModal(false)}
-                  style={{ padding: '8px 16px', borderRadius: '4px', border: '1px solid var(--border-subtle)', background: 'var(--card)', cursor: 'pointer' }}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={loading}
-                  style={{ padding: '8px 20px', borderRadius: '4px', border: 'none', background: '#1a237e', color: '#fff', fontWeight: 600, cursor: 'pointer' }}
-                >
-                  {loading ? 'Submitting to IRP...' : 'Generate IRN'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL 2: Generate E-Way Bill */}
-      {showGenEwbModal && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          background: 'rgba(0,0,0,0.5)',
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          zIndex: 1000,
-          padding: '20px'
-        }}>
-          <div style={{
-            background: 'var(--card)',
-            borderRadius: '8px',
-            width: '100%',
-            maxWidth: '700px',
-            maxHeight: '90vh',
-            overflowY: 'auto',
-            padding: '24px',
-            boxShadow: '0 4px 20px rgba(0,0,0,0.15)'
-          }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', borderBottom: '1px solid var(--border)', paddingBottom: '12px' }}>
-              <div>
-                <h2 style={{ margin: 0, fontSize: '18px', color: '#0d47a1' }}>Generate E-Way Bill (Part A & B)</h2>
-                <div style={{ fontSize: '12px', color: 'var(--muted)' }}>Automated validity based on Rule 138(10)</div>
-              </div>
-              <button onClick={() => setShowGenEwbModal(false)} style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer', color: 'var(--muted)' }}>✕</button>
-            </div>
-
-            <form onSubmit={handleSubmitEwb}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '14px' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Client</label>
-                  <select
-                    value={ewbForm.clientId}
-                    onChange={e => {
-                      const c = clients.find(item => item.id === e.target.value)
-                      setEwbForm({
-                        ...ewbForm,
-                        clientId: e.target.value,
-                        fromGstin: c?.taxIds?.['GSTIN'] || ewbForm.fromGstin,
-                        fromTradeName: c?.name || ewbForm.fromTradeName
-                      })
-                    }}
-                    required
-                    style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
-                  >
-                    {clients.map(c => (
-                      <option key={c.id} value={c.id}>{c.name} ({c.code})</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Sub-Supply Type</label>
-                  <select
-                    value={ewbForm.subSupplyType}
-                    onChange={e => setEwbForm({ ...ewbForm, subSupplyType: Number(e.target.value) as (typeof ewbForm)['subSupplyType'] })}
-                    style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
-                  >
-                    <option value={1}>Supply (Regular)</option>
-                    <option value={2}>Export</option>
-                    <option value={3}>Job Work</option>
-                    <option value={4}>SKD / CKD</option>
-                    <option value={5}>Line Sale</option>
-                    <option value={6}>Exhibition</option>
-                    <option value={99}>Others</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Doc Number</label>
-                  <input
-                    type="text"
-                    value={ewbForm.docNumber}
-                    onChange={e => setEwbForm({ ...ewbForm, docNumber: e.target.value })}
-                    required
-                    style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Doc Date</label>
-                  <input
-                    type="date"
-                    value={ewbForm.docDate}
-                    onChange={e => setEwbForm({ ...ewbForm, docDate: e.target.value })}
-                    required
-                    style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Origin Pincode & State</label>
-                  <div style={{ display: 'flex', gap: '8px' }}>
-                    <input
-                      type="text"
-                      placeholder="Pincode (e.g. 400001)"
-                      value={ewbForm.fromPincode}
-                      onChange={e => setEwbForm({ ...ewbForm, fromPincode: e.target.value })}
-                      required
-                      maxLength={6}
-                      style={{ flex: 1, padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
-                    />
-                    <input
-                      type="number"
-                      placeholder="State (27)"
-                      value={ewbForm.fromStateCode}
-                      onChange={e => setEwbForm({ ...ewbForm, fromStateCode: parseInt(e.target.value) || 27 })}
-                      required
-                      style={{ width: '80px', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Destination Pincode & State</label>
-                  <div style={{ display: 'flex', gap: '8px' }}>
-                    <input
-                      type="text"
-                      placeholder="Pincode (e.g. 560001)"
-                      value={ewbForm.toPincode}
-                      onChange={e => setEwbForm({ ...ewbForm, toPincode: e.target.value })}
-                      required
-                      maxLength={6}
-                      style={{ flex: 1, padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
-                    />
-                    <input
-                      type="number"
-                      placeholder="State (29)"
-                      value={ewbForm.toStateCode}
-                      onChange={e => setEwbForm({ ...ewbForm, toStateCode: parseInt(e.target.value) || 29 })}
-                      required
-                      style={{ width: '80px', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>From Trade Name</label>
-                  <input
-                    type="text"
-                    value={ewbForm.fromTradeName}
-                    onChange={e => setEwbForm({ ...ewbForm, fromTradeName: e.target.value })}
-                    required
-                    style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>To Trade Name</label>
-                  <input
-                    type="text"
-                    value={ewbForm.toTradeName}
-                    onChange={e => setEwbForm({ ...ewbForm, toTradeName: e.target.value })}
-                    required
-                    style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Consignment Total Value (₹)</label>
-                  <input
-                    type="number"
-                    value={ewbForm.totalValue}
-                    onChange={e => setEwbForm({ ...ewbForm, totalValue: parseFloat(e.target.value) || 0 })}
-                    required
-                    style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>HSN Code</label>
-                  <input
-                    type="text"
-                    value={ewbForm.hsnCode}
-                    onChange={e => setEwbForm({ ...ewbForm, hsnCode: e.target.value })}
-                    required
-                    style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Distance in KM</label>
-                  <input
-                    type="number"
-                    min={1}
-                    value={ewbForm.distanceKm}
-                    onChange={e => setEwbForm({ ...ewbForm, distanceKm: parseInt(e.target.value) || 1 })}
-                    required
-                    style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Vehicle Type</label>
-                  <select
-                    value={ewbForm.vehicleType}
-                    onChange={e => setEwbForm({ ...ewbForm, vehicleType: Number(e.target.value) as (typeof ewbForm)['vehicleType'] })}
-                    style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
-                  >
-                    <option value={1}>Regular Cargo (1 day / 200 km)</option>
-                    <option value={2}>Over Dimensional Cargo (ODC) (1 day / 20 km)</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Vehicle Number (Part-B)</label>
-                  <input
-                    type="text"
-                    value={ewbForm.vehicleNumber || ''}
-                    onChange={e => setEwbForm({ ...ewbForm, vehicleNumber: e.target.value.toUpperCase() })}
-                    placeholder="MH02AB1234"
-                    style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)', fontFamily: 'monospace' }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Transporter Name / ID</label>
-                  <input
-                    type="text"
-                    value={ewbForm.transporterName || ''}
-                    onChange={e => setEwbForm({ ...ewbForm, transporterName: e.target.value })}
-                    placeholder="Express Cargo Logistics"
-                    style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
-                  />
-                </div>
-              </div>
-
-              {/* Statutory Rule 138(10) Preview Alert */}
-              <div style={{ background: 'var(--accent-subtle)', padding: '12px', borderRadius: '6px', marginBottom: '16px', borderLeft: '4px solid #1565c0' }}>
-                <div style={{ fontSize: '13px', fontWeight: 600, color: '#0d47a1' }}>
-                  Rule 138(10) Statutory Validity Preview:
-                </div>
-                <div style={{ fontSize: '12px', color: 'var(--text)', marginTop: '2px' }}>
-                  Distance: <strong>{ewbForm.distanceKm} km</strong> | Vehicle: <strong>{ewbForm.vehicleType === 2 ? 'ODC' : 'Regular'}</strong> ➔
-                  Validity will be <strong>{estimatedDays} day{estimatedDays > 1 ? 's' : ''}</strong> from issuance date.
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
-                <button
-                  type="button"
-                  onClick={() => setShowGenEwbModal(false)}
-                  style={{ padding: '8px 16px', borderRadius: '4px', border: '1px solid var(--border-subtle)', background: 'var(--card)', cursor: 'pointer' }}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={loading}
-                  style={{ padding: '8px 20px', borderRadius: '4px', border: 'none', background: '#0d47a1', color: '#fff', fontWeight: 600, cursor: 'pointer' }}
-                >
-                  {loading ? 'Generating EWB...' : 'Generate E-Way Bill'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL 3: Update Part-B Vehicle */}
-      {showUpdatePartBModal && selectedEwb && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          background: 'rgba(0,0,0,0.5)',
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          zIndex: 1000,
-          padding: '20px'
-        }}>
-          <div style={{
-            background: 'var(--card)',
-            borderRadius: '8px',
-            width: '100%',
-            maxWidth: '480px',
-            padding: '24px',
-            boxShadow: '0 4px 20px rgba(0,0,0,0.15)'
-          }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', borderBottom: '1px solid var(--border)', paddingBottom: '12px' }}>
-              <div>
-                <h2 style={{ margin: 0, fontSize: '18px', color: 'var(--accent)' }}>Update Part-B Vehicle</h2>
-                <div style={{ fontSize: '12px', color: 'var(--muted)' }}>EWB #{selectedEwb.ewbNumber}</div>
-              </div>
-              <button onClick={() => setShowUpdatePartBModal(false)} style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer', color: 'var(--muted)' }}>✕</button>
-            </div>
-
-            <form onSubmit={handleSubmitPartB}>
-              <div style={{ marginBottom: '14px' }}>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>New Vehicle Number</label>
-                <input
-                  type="text"
-                  value={partBForm.vehicleNumber}
-                  onChange={e => setPartBForm({ ...partBForm, vehicleNumber: e.target.value.toUpperCase() })}
-                  required
-                  placeholder="e.g. DL01AB5678"
-                  style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)', fontFamily: 'monospace' }}
-                />
-              </div>
-
-              <div style={{ marginBottom: '14px' }}>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Transporter Name / ID</label>
-                <input
-                  type="text"
-                  value={partBForm.transporterName || ''}
-                  onChange={e => setPartBForm({ ...partBForm, transporterName: e.target.value })}
-                  placeholder="Transporter Name"
-                  style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
-                />
-              </div>
-
-              <div style={{ marginBottom: '16px' }}>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Reason for Change</label>
-                <select
-                  value={partBForm.reason}
-                  onChange={e => setPartBForm({ ...partBForm, reason: e.target.value })}
-                  style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
-                >
-                  <option value="Transshipment">Transshipment (Hub transfer)</option>
-                  <option value="Vehicle Break down">Vehicle Breakdown</option>
-                  <option value="Others">Others</option>
-                </select>
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
-                <button
-                  type="button"
-                  onClick={() => setShowUpdatePartBModal(false)}
-                  style={{ padding: '8px 16px', borderRadius: '4px', border: '1px solid var(--border-subtle)', background: 'var(--card)', cursor: 'pointer' }}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={loading}
-                  style={{ padding: '8px 20px', borderRadius: '4px', border: 'none', background: '#1a237e', color: '#fff', fontWeight: 600, cursor: 'pointer' }}
-                >
-                  {loading ? 'Updating...' : 'Update Part-B'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL 4: Cancel E-Invoice Modal */}
-      {showCancelInvoiceModal && selectedInvoice && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          background: 'rgba(0,0,0,0.5)',
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          zIndex: 1000,
-          padding: '20px'
-        }}>
-          <div style={{
-            background: 'var(--card)',
-            borderRadius: '8px',
-            width: '100%',
-            maxWidth: '500px',
-            padding: '24px',
-            boxShadow: '0 4px 20px rgba(0,0,0,0.15)'
-          }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', borderBottom: '1px solid var(--border)', paddingBottom: '12px' }}>
-              <div>
-                <h2 style={{ margin: 0, fontSize: '18px', color: 'var(--error)' }}>Cancel E-Invoice (IRP)</h2>
-                <div style={{ fontSize: '12px', color: 'var(--muted)' }}>Invoice #{selectedInvoice.docNumber}</div>
-              </div>
-              <button onClick={() => setShowCancelInvoiceModal(false)} style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer', color: 'var(--muted)' }}>✕</button>
-            </div>
-
-            {/* Statutory Advisory Notice */}
-            <div style={{ background: 'var(--warning-bg)', padding: '12px', borderRadius: '6px', marginBottom: '16px', borderLeft: '4px solid #ef6c00' }}>
-              <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--warning-text)' }}>
-                ⚠️ Statutory 24-Hour Cancellation Limit
-              </div>
-              <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '2px' }}>
-                According to GST E-Invoicing rules, an IRN can only be cancelled within 24 hours of generation on the IRP.
-                After 24 hours, cancellation is blocked and a Credit Note (CRN) must be issued instead.
-              </div>
-            </div>
-
-            <form onSubmit={handleSubmitCancelInvoice}>
-              <div style={{ marginBottom: '14px' }}>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Cancellation Reason</label>
-                <select
-                  value={cancelInvoiceForm.reason}
-                  onChange={e => setCancelInvoiceForm({ ...cancelInvoiceForm, reason: e.target.value })}
-                  style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
-                >
-                  <option value="1: Duplicate">1: Duplicate</option>
-                  <option value="2: Data Entry Mistake">2: Data Entry Mistake</option>
-                  <option value="3: Order Cancelled">3: Order Cancelled</option>
-                  <option value="4: Others">4: Others</option>
-                </select>
-              </div>
-
-              <div style={{ marginBottom: '16px' }}>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Remarks</label>
-                <input
-                  type="text"
-                  value={cancelInvoiceForm.remarks || ''}
-                  onChange={e => setCancelInvoiceForm({ ...cancelInvoiceForm, remarks: e.target.value })}
-                  placeholder="Optional explanatory remarks"
-                  style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
-                />
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
-                <button
-                  type="button"
-                  onClick={() => setShowCancelInvoiceModal(false)}
-                  style={{ padding: '8px 16px', borderRadius: '4px', border: '1px solid var(--border-subtle)', background: 'var(--card)', cursor: 'pointer' }}
-                >
-                  Close
-                </button>
-                <button
-                  type="submit"
-                  disabled={loading}
-                  style={{ padding: '8px 20px', borderRadius: '4px', border: 'none', background: '#c62828', color: '#fff', fontWeight: 600, cursor: 'pointer' }}
-                >
-                  {loading ? 'Cancelling on IRP...' : 'Confirm Cancellation'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL 5: Cancel E-Way Bill Modal */}
-      {showCancelEwbModal && selectedEwb && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          background: 'rgba(0,0,0,0.5)',
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          zIndex: 1000,
-          padding: '20px'
-        }}>
-          <div style={{
-            background: 'var(--card)',
-            borderRadius: '8px',
-            width: '100%',
-            maxWidth: '480px',
-            padding: '24px',
-            boxShadow: '0 4px 20px rgba(0,0,0,0.15)'
-          }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', borderBottom: '1px solid var(--border)', paddingBottom: '12px' }}>
-              <div>
-                <h2 style={{ margin: 0, fontSize: '18px', color: 'var(--error)' }}>Cancel E-Way Bill</h2>
-                <div style={{ fontSize: '12px', color: 'var(--muted)' }}>EWB #{selectedEwb.ewbNumber}</div>
-              </div>
-              <button onClick={() => setShowCancelEwbModal(false)} style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer', color: 'var(--muted)' }}>✕</button>
-            </div>
-
-            <form onSubmit={handleSubmitCancelEwb}>
-              <div style={{ marginBottom: '16px' }}>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Reason</label>
-                <select
-                  value={cancelEwbForm.reason}
-                  onChange={e => setCancelEwbForm({ ...cancelEwbForm, reason: e.target.value })}
-                  style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
-                >
-                  <option value="Duplicate">Duplicate E-Way Bill</option>
-                  <option value="Order Cancelled">Order Cancelled</option>
-                  <option value="Data Entry Mistake">Data Entry Mistake</option>
-                </select>
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
-                <button
-                  type="button"
-                  onClick={() => setShowCancelEwbModal(false)}
-                  style={{ padding: '8px 16px', borderRadius: '4px', border: '1px solid var(--border-subtle)', background: 'var(--card)', cursor: 'pointer' }}
-                >
-                  Close
-                </button>
-                <button
-                  type="submit"
-                  disabled={loading}
-                  style={{ padding: '8px 20px', borderRadius: '4px', border: 'none', background: '#c62828', color: '#fff', fontWeight: 600, cursor: 'pointer' }}
-                >
-                  {loading ? 'Cancelling...' : 'Cancel EWB'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL 6: View IRN & Signed QR Code Details */}
-      {showQrModal && selectedInvoice && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          background: 'rgba(0,0,0,0.5)',
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          zIndex: 1000,
-          padding: '20px'
-        }}>
-          <div style={{
-            background: 'var(--card)',
-            borderRadius: '8px',
-            width: '100%',
-            maxWidth: '650px',
-            maxHeight: '90vh',
-            overflowY: 'auto',
-            padding: '24px',
-            boxShadow: '0 4px 20px rgba(0,0,0,0.15)'
-          }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', borderBottom: '1px solid var(--border)', paddingBottom: '12px' }}>
-              <div>
-                <h2 style={{ margin: 0, fontSize: '18px', color: 'var(--accent)' }}>IRP Verification & Signed QR</h2>
-                <div style={{ fontSize: '12px', color: 'var(--muted)' }}>Invoice #{selectedInvoice.docNumber}</div>
-              </div>
-              <button onClick={() => setShowQrModal(false)} style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer', color: 'var(--muted)' }}>✕</button>
-            </div>
-
-            <div style={{ display: 'flex', gap: '24px', alignItems: 'flex-start', flexWrap: 'wrap' }}>
-              {/* QR Visual */}
-              <div style={{
-                background: 'var(--card-subtle)',
-                border: '2px dashed #9fa8da',
-                borderRadius: '8px',
-                padding: '16px',
-                textAlign: 'center',
-                width: '180px',
-                flexShrink: 0
-              }}>
-                <svg width="140" height="140" viewBox="0 0 100 100">
-                  <rect width="100" height="100" fill="#ffffff" rx="4" />
-                  {/* Outer corner squares */}
-                  <rect x="10" y="10" width="25" height="25" fill="#1a237e" />
-                  <rect x="14" y="14" width="17" height="17" fill="#ffffff" />
-                  <rect x="17" y="17" width="11" height="11" fill="#1a237e" />
-
-                  <rect x="65" y="10" width="25" height="25" fill="#1a237e" />
-                  <rect x="69" y="14" width="17" height="17" fill="#ffffff" />
-                  <rect x="72" y="17" width="11" height="11" fill="#1a237e" />
-
-                  <rect x="10" y="65" width="25" height="25" fill="#1a237e" />
-                  <rect x="14" y="69" width="17" height="17" fill="#ffffff" />
-                  <rect x="17" y="72" width="11" height="11" fill="#1a237e" />
-
-                  {/* Simulated QR bits */}
-                  <rect x="40" y="12" width="6" height="6" fill="#1a237e" />
-                  <rect x="52" y="12" width="6" height="6" fill="#1a237e" />
-                  <rect x="42" y="24" width="12" height="6" fill="#1a237e" />
-                  <rect x="42" y="40" width="16" height="16" fill="#1a237e" />
-                  <rect x="12" y="42" width="6" height="14" fill="#1a237e" />
-                  <rect x="24" y="46" width="10" height="6" fill="#1a237e" />
-                  <rect x="66" y="42" width="10" height="14" fill="#1a237e" />
-                  <rect x="80" y="46" width="8" height="8" fill="#1a237e" />
-                  <rect x="42" y="66" width="8" height="18" fill="#1a237e" />
-                  <rect x="66" y="66" width="18" height="8" fill="#1a237e" />
-                  <rect x="74" y="78" width="14" height="10" fill="#1a237e" />
-                </svg>
-                <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--accent)', marginTop: '8px' }}>
-                  Signed QR Code
-                </div>
-                <div style={{ fontSize: '10px', color: 'var(--muted)' }}>
-                  IRP Digital Signature Verified
-                </div>
-              </div>
-
-              {/* Data Fields */}
-              <div style={{ flex: 1, minWidth: '260px' }}>
-                <div style={{ marginBottom: '12px' }}>
-                  <label style={{ display: 'block', fontSize: '11px', color: 'var(--muted)', textTransform: 'uppercase', fontWeight: 600 }}>
-                    Invoice Reference Number (IRN) (SHA-256):
-                  </label>
-                  <div style={{
-                    background: 'var(--card-subtle)',
-                    padding: '8px',
-                    borderRadius: '4px',
-                    fontFamily: 'monospace',
-                    fontSize: '11px',
-                    wordBreak: 'break-all',
-                    color: 'var(--accent)',
-                    border: '1px solid var(--border-subtle)',
-                    marginTop: '4px'
-                  }}>
-                    {selectedInvoice.irn || 'None'}
-                  </div>
-                  {selectedInvoice.irn && (
-                    <button
-                      onClick={() => copyToClipboard(selectedInvoice.irn!, 'Full IRN Hash')}
-                      style={{
-                        marginTop: '6px',
-                        padding: '4px 10px',
-                        borderRadius: '4px',
-                        border: '1px solid var(--accent)',
-                        background: 'var(--card)',
-                        color: 'var(--accent)',
-                        fontSize: '11px',
-                        fontWeight: 600,
-                        cursor: 'pointer'
-                      }}
-                    >
-                      📋 Copy Full 64-char IRN
-                    </button>
-                  )}
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '12px' }}>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '10px', color: 'var(--muted)', textTransform: 'uppercase', fontWeight: 600 }}>IRP Ack Number</label>
-                    <div style={{ fontFamily: 'monospace', fontWeight: 600 }}>{selectedInvoice.ackNo || '-'}</div>
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '10px', color: 'var(--muted)', textTransform: 'uppercase', fontWeight: 600 }}>IRP Ack Timestamp</label>
-                    <div style={{ fontSize: '12px' }}>{selectedInvoice.ackDate ? new Date(selectedInvoice.ackDate).toLocaleString('en-IN') : '-'}</div>
-                  </div>
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '12px' }}>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '10px', color: 'var(--muted)', textTransform: 'uppercase', fontWeight: 600 }}>Supplier GSTIN</label>
-                    <div style={{ fontFamily: 'monospace', fontSize: '12px' }}>{selectedInvoice.supplierGstin}</div>
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '10px', color: 'var(--muted)', textTransform: 'uppercase', fontWeight: 600 }}>Recipient GSTIN</label>
-                    <div style={{ fontFamily: 'monospace', fontSize: '12px' }}>{selectedInvoice.recipientGstin}</div>
-                  </div>
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '11px', color: 'var(--muted)', textTransform: 'uppercase', fontWeight: 600 }}>Signed QR Payload (JWT)</label>
-                  <textarea
-                    readOnly
-                    value={selectedInvoice.signedQrCode || ''}
-                    rows={3}
-                    style={{
-                      width: '100%',
-                      padding: '6px',
-                      borderRadius: '4px',
-                      border: '1px solid var(--border-subtle)',
-                      fontFamily: 'monospace',
-                      fontSize: '10px',
-                      background: 'var(--card-subtle)',
-                      resize: 'none'
-                    }}
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '20px' }}>
-              <button
-                onClick={() => setShowQrModal(false)}
-                style={{ padding: '8px 20px', borderRadius: '4px', border: 'none', background: '#1a237e', color: '#fff', fontWeight: 600, cursor: 'pointer' }}
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+          )
+        )}
+      </section>
+    </>
   )
 }

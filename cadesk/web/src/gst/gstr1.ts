@@ -393,7 +393,21 @@ export function parseSalesRegisterRows(rows: string[][]): ParsedRegister {
 // ---------------------------------------------------------------------------
 // Building GSTR-1
 
+/**
+ * Table 10 (B2CSA): the corrected whole-month total of B2C small sales for one state and rate.
+ * It replaces what was filed for that month, so it is entered as a total and not worked out from documents.
+ */
+export type B2csAmendment = {
+  originalPeriod: string // MMYYYY; the last month of the quarter for QRMP
+  placeOfSupply: string // two-digit state code
+  rate: number
+  taxableValue: number
+  cess: number
+}
+
 export type Gstr1Input = {
+  /** Corrected monthly totals of B2C small sales filed in earlier periods. */
+  b2csAmendments?: B2csAmendment[]
   gstin: string
   period: string // MMYYYY
   lines: SalesLine[]
@@ -403,7 +417,7 @@ export type Gstr1Input = {
   aatoAbove5Cr: boolean
 }
 
-export type SectionKey = 'b2b' | 'b2cl' | 'b2cs' | 'cdnr' | 'cdnur' | 'exp' | 'nil' | 'b2ba' | 'b2cla' | 'cdnra' | 'cdnura' | 'expa' | 'hsn_b2b' | 'hsn_b2c'
+export type SectionKey = 'b2b' | 'b2cl' | 'b2cs' | 'cdnr' | 'cdnur' | 'exp' | 'nil' | 'b2ba' | 'b2cla' | 'b2csa' | 'cdnra' | 'cdnura' | 'expa' | 'hsn_b2b' | 'hsn_b2c'
 export type SectionTotal = { key: SectionKey; label: string; table: string; documents: number; taxable: number; igst: number; cgst: number; sgst: number; cess: number }
 
 export const SECTION_LABELS: Record<SectionKey, { label: string; table: string }> = {
@@ -416,6 +430,7 @@ export const SECTION_LABELS: Record<SectionKey, { label: string; table: string }
   nil: { label: 'Nil, exempt and non-GST', table: '8' },
   b2ba: { label: 'Amended B2B invoices', table: '9A' },
   b2cla: { label: 'Amended B2C large invoices', table: '9A' },
+  b2csa: { label: 'Amended B2C small totals', table: '10' },
   cdnra: { label: 'Amended notes (registered)', table: '9C' },
   cdnura: { label: 'Amended notes (unregistered)', table: '9C' },
   expa: { label: 'Amended exports', table: '9A' },
@@ -733,7 +748,7 @@ export function buildGstr1(input: Gstr1Input): Gstr1Result {
         tally('cdnura', docAmt, true, d.kind === 'CRN' ? -1 : 1)
       } else {
         // B2CSA replaces the whole month's total for a state and rate, which one document cannot give.
-        err('This is a B2C small supply. Its amendment (B2CSA) replaces the original month\'s total for the state and rate, so it cannot be worked out from one document. Amend it on the portal.', ref)
+        err('This is a B2C small supply. Its amendment (B2CSA) replaces the original month\'s total for the state and rate, so it cannot be worked out from one document. Remove this row and enter the corrected month total under "Corrections to earlier B2C small sales".', ref)
       }
       warn('Amendments are not added to the HSN summary (Table 12) or documents issued (Table 13). Adjust Table 12 for any change in value.', ref)
     } else if (taxable.length) {
@@ -816,6 +831,35 @@ export function buildGstr1(input: Gstr1Input): Gstr1Result {
     }
   }
 
+  // --- Table 10: B2C small amendments ------------------------------------------------
+  const b2csa = new Map<string, { omon: string; sply_ty: 'INTER' | 'INTRA'; pos: string; itms: { rt: number; amt: Amounts }[] }>()
+  for (const a of input.b2csAmendments ?? []) {
+    const original = periodBounds(a.originalPeriod)
+    const where = `B2C small correction for ${original ? `${a.originalPeriod.slice(0, 2)}/${a.originalPeriod.slice(2)}` : 'an unknown month'}, ${STATE_CODES[a.placeOfSupply] ?? 'no state'}, ${a.rate}%`
+    const problems: string[] = []
+    if (!original) problems.push('choose the month being corrected')
+    else if (original.end >= bounds!.start) problems.push('the month must be earlier than this return period; correct this period\'s sales in the register')
+    if (!STATE_CODES[a.placeOfSupply]) problems.push('choose the place of supply')
+    if (!GST_RATES.includes(a.rate)) problems.push('choose a valid GST rate')
+    if (!Number.isFinite(a.taxableValue) || !Number.isFinite(a.cess)) problems.push('enter the corrected amounts')
+    const inter = a.placeOfSupply !== supplierState
+    const key = `${a.originalPeriod}|${a.placeOfSupply}`
+    const group = b2csa.get(key) ?? { omon: a.originalPeriod, sply_ty: inter ? 'INTER' as const : 'INTRA' as const, pos: a.placeOfSupply, itms: [] }
+    if (group.itms.some(i => i.rt === a.rate)) problems.push('this month, state and rate is entered twice')
+    if (problems.length) { err(`${where}: ${problems.join('; ')}.`); continue }
+    if (a.taxableValue < 0) warn(`${where}: the corrected total is negative. The portal accepts this only when credit notes exceeded sales that month.`)
+    const lastFy = Number(original!.end.slice(0, 4)) + (Number(original!.end.slice(5, 7)) >= 4 ? 1 : 0)
+    if (bounds!.start > `${lastFy}-11-30`) warn(`${where}: amendments close on 30 November after the year ends, or when the annual return is filed if that is earlier.`)
+    const tax = a.taxableValue * a.rate / 100
+    const amt: Amounts = inter
+      ? { txval: r2(a.taxableValue), iamt: r2(tax), camt: 0, samt: 0, csamt: r2(a.cess) }
+      : { txval: r2(a.taxableValue), iamt: 0, camt: r2(tax / 2), samt: r2(tax / 2), csamt: r2(a.cess) }
+    group.itms.push({ rt: a.rate, amt })
+    b2csa.set(key, group)
+    tally('b2csa', amt, true)
+  }
+  if (b2csa.size) warn('B2C small corrections are not in the GSTR-3B check below. Add the difference from what you filed earlier to Table 3.1(a).')
+
   // --- Table 13: documents issued ----------------------------------------------------
   const documentsIssued = documentSeries(
     [...docs.values()].filter(d => !d.originalNumber).map(d => ({ kind: d.kind, number: d.number })),
@@ -841,6 +885,12 @@ export function buildGstr1(input: Gstr1Input): Gstr1Result {
   // SCHEMA: amendment sections (oinum/oidt, ont_num/ont_dt).
   if (b2ba.size) json.b2ba = [...b2ba.entries()].map(([ctin, inv]) => ({ ctin, inv }))
   if (b2cla.size) json.b2cla = [...b2cla.entries()].map(([pos, inv]) => ({ pos, inv }))
+  if (b2csa.size) {
+    json.b2csa = [...b2csa.values()].map(g => ({
+      omon: g.omon, sply_ty: g.sply_ty, typ: 'OE', pos: g.pos,
+      itms: g.itms.sort((a, b) => a.rt - b.rt).map(i => itmDet(i.rt, i.amt, g.sply_ty === 'INTER')),
+    }))
+  }
   if (cdnra.size) json.cdnra = [...cdnra.entries()].map(([ctin, nt]) => ({ ctin, nt }))
   if (cdnura.length) json.cdnura = cdnura
   if (expa.size) json.expa = [...expa.entries()].map(([exp_typ, inv]) => ({ exp_typ, inv }))
@@ -873,7 +923,7 @@ export function buildGstr1(input: Gstr1Input): Gstr1Result {
     for (const h of m.values()) tally(key, { txval: h.txval as number, iamt: h.iamt as number, camt: h.camt as number, samt: h.samt as number, csamt: h.csamt as number }, false)
   }
 
-  const order: SectionKey[] = ['b2b', 'b2cl', 'b2cs', 'cdnr', 'cdnur', 'exp', 'nil', 'b2ba', 'b2cla', 'cdnra', 'cdnura', 'expa', 'hsn_b2b', 'hsn_b2c']
+  const order: SectionKey[] = ['b2b', 'b2cl', 'b2cs', 'cdnr', 'cdnur', 'exp', 'nil', 'b2ba', 'b2cla', 'b2csa', 'cdnra', 'cdnura', 'expa', 'hsn_b2b', 'hsn_b2c']
   const sections = order.filter(k => totals.has(k)).map(k => {
     const t = totals.get(k)!
     return { ...t, taxable: r2(t.taxable), igst: r2(t.igst), cgst: r2(t.cgst), sgst: r2(t.sgst), cess: r2(t.cess) }

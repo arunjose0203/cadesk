@@ -1444,7 +1444,7 @@ export function CostAuditPage() {
                   <label className="block font-medium text-gray-700 mb-1">Client Company *</label>
                   <select
                     value={newEngForm.clientId}
-                    onChange={(e) => setNewEngForm({ ...newEngForm, clientId: e.target.value })}
+                    onChange={(e) => setNewEngForm(prev => ({ ...prev, clientId: e.target.value }))}
                     className="w-full border rounded px-3 py-1.5 bg-gray-50"
                     required
                   >
@@ -1459,7 +1459,7 @@ export function CostAuditPage() {
                   <input
                     type="text"
                     value={newEngForm.engagementReference}
-                    onChange={(e) => setNewEngForm({ ...newEngForm, engagementReference: e.target.value })}
+                    onChange={(e) => setNewEngForm(prev => ({ ...prev, engagementReference: e.target.value }))}
                     className="w-full border rounded px-3 py-1.5"
                     required
                   />
@@ -1472,7 +1472,7 @@ export function CostAuditPage() {
                   <input
                     type="text"
                     value={newEngForm.financialYear}
-                    onChange={(e) => setNewEngForm({ ...newEngForm, financialYear: e.target.value })}
+                    onChange={(e) => setNewEngForm(prev => ({ ...prev, financialYear: e.target.value }))}
                     className="w-full border rounded px-3 py-1.5"
                     required
                   />
@@ -1482,7 +1482,7 @@ export function CostAuditPage() {
                   <input
                     type="date"
                     value={newEngForm.periodStart}
-                    onChange={(e) => setNewEngForm({ ...newEngForm, periodStart: e.target.value })}
+                    onChange={(e) => setNewEngForm(prev => ({ ...prev, periodStart: e.target.value }))}
                     className="w-full border rounded px-3 py-1.5"
                     required
                   />
@@ -1492,7 +1492,7 @@ export function CostAuditPage() {
                   <input
                     type="date"
                     value={newEngForm.periodEnd}
-                    onChange={(e) => setNewEngForm({ ...newEngForm, periodEnd: e.target.value })}
+                    onChange={(e) => setNewEngForm(prev => ({ ...prev, periodEnd: e.target.value }))}
                     className="w-full border rounded px-3 py-1.5"
                     required
                   />
@@ -1504,7 +1504,7 @@ export function CostAuditPage() {
                   <label className="block font-medium text-gray-700 mb-1">Sector Type</label>
                   <select
                     value={newEngForm.sectorType}
-                    onChange={(e) => setNewEngForm({ ...newEngForm, sectorType: e.target.value })}
+                    onChange={(e) => setNewEngForm(prev => ({ ...prev, sectorType: e.target.value }))}
                     className="w-full border rounded px-3 py-1.5 bg-gray-50"
                   >
                     <option value="Regulated">Table A: Regulated</option>
@@ -1516,7 +1516,7 @@ export function CostAuditPage() {
                   <input
                     type="text"
                     value={newEngForm.sectorCategory}
-                    onChange={(e) => setNewEngForm({ ...newEngForm, sectorCategory: e.target.value })}
+                    onChange={(e) => setNewEngForm(prev => ({ ...prev, sectorCategory: e.target.value }))}
                     className="w-full border rounded px-3 py-1.5"
                     placeholder="e.g. DrugsAndPharma, Steel, Cement, etc."
                     required
@@ -1530,7 +1530,7 @@ export function CostAuditPage() {
                   <input
                     type="number"
                     value={newEngForm.overallTurnoverInr}
-                    onChange={(e) => setNewEngForm({ ...newEngForm, overallTurnoverInr: parseFloat(e.target.value) || 0 })}
+                    onChange={(e) => setNewEngForm(prev => ({ ...prev, overallTurnoverInr: parseFloat(e.target.value) || 0 }))}
                     className="w-full border rounded px-3 py-1.5"
                   />
                 </div>
@@ -1539,7 +1539,7 @@ export function CostAuditPage() {
                   <input
                     type="number"
                     value={newEngForm.productTurnoverInr}
-                    onChange={(e) => setNewEngForm({ ...newEngForm, productTurnoverInr: parseFloat(e.target.value) || 0 })}
+                    onChange={(e) => setNewEngForm(prev => ({ ...prev, productTurnoverInr: parseFloat(e.target.value) || 0 }))}
                     className="w-full border rounded px-3 py-1.5"
                   />
                 </div>
@@ -1548,7 +1548,7 @@ export function CostAuditPage() {
                   <input
                     type="number"
                     value={newEngForm.exportTurnoverInr}
-                    onChange={(e) => setNewEngForm({ ...newEngForm, exportTurnoverInr: parseFloat(e.target.value) || 0 })}
+                    onChange={(e) => setNewEngForm(prev => ({ ...prev, exportTurnoverInr: parseFloat(e.target.value) || 0 }))}
                     className="w-full border rounded px-3 py-1.5"
                   />
                 </div>
@@ -1560,7 +1560,7 @@ export function CostAuditPage() {
                   <input
                     type="date"
                     value={newEngForm.boardResolutionDate || ''}
-                    onChange={(e) => setNewEngForm({ ...newEngForm, boardResolutionDate: e.target.value })}
+                    onChange={(e) => setNewEngForm(prev => ({ ...prev, boardResolutionDate: e.target.value }))}
                     className="w-full border rounded px-3 py-1.5"
                   />
                 </div>
@@ -1569,7 +1569,7 @@ export function CostAuditPage() {
                   <input
                     type="number"
                     value={newEngForm.auditedFinancialProfitInr}
-                    onChange={(e) => setNewEngForm({ ...newEngForm, auditedFinancialProfitInr: parseFloat(e.target.value) || 0 })}
+                    onChange={(e) => setNewEngForm(prev => ({ ...prev, auditedFinancialProfitInr: parseFloat(e.target.value) || 0 }))}
                     className="w-full border rounded px-3 py-1.5"
                   />
                 </div>
@@ -1581,7 +1581,7 @@ export function CostAuditPage() {
                   <input
                     type="text"
                     value={newEngForm.costAuditorName}
-                    onChange={(e) => setNewEngForm({ ...newEngForm, costAuditorName: e.target.value })}
+                    onChange={(e) => setNewEngForm(prev => ({ ...prev, costAuditorName: e.target.value }))}
                     className="w-full border rounded px-3 py-1.5"
                   />
                 </div>
@@ -1590,7 +1590,7 @@ export function CostAuditPage() {
                   <input
                     type="text"
                     value={newEngForm.costAuditorFirmName}
-                    onChange={(e) => setNewEngForm({ ...newEngForm, costAuditorFirmName: e.target.value })}
+                    onChange={(e) => setNewEngForm(prev => ({ ...prev, costAuditorFirmName: e.target.value }))}
                     className="w-full border rounded px-3 py-1.5"
                   />
                 </div>
@@ -1601,7 +1601,7 @@ export function CostAuditPage() {
                   type="checkbox"
                   id="seedHeadsCheck"
                   checked={newEngForm.seedDefaultHeads}
-                  onChange={(e) => setNewEngForm({ ...newEngForm, seedDefaultHeads: e.target.checked })}
+                  onChange={(e) => setNewEngForm(prev => ({ ...prev, seedDefaultHeads: e.target.checked }))}
                 />
                 <label htmlFor="seedHeadsCheck" className="text-gray-700 cursor-pointer">
                   Automatically seed standard 30 Form CRA-1 Cost Records heads

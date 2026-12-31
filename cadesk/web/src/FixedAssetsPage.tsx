@@ -1036,7 +1036,7 @@ export const FixedAssetsPage: React.FC<FixedAssetsPageProps> = ({ can }) => {
                   <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Client</label>
                   <select
                     value={assetForm.clientId}
-                    onChange={e => setAssetForm({ ...assetForm, clientId: e.target.value })}
+                    onChange={e => setAssetForm(prev => ({ ...prev, clientId: e.target.value }))}
                     required
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                   >
@@ -1051,7 +1051,7 @@ export const FixedAssetsPage: React.FC<FixedAssetsPageProps> = ({ can }) => {
                   <input
                     type="text"
                     value={assetForm.assetTag}
-                    onChange={e => setAssetForm({ ...assetForm, assetTag: e.target.value.toUpperCase() })}
+                    onChange={e => setAssetForm(prev => ({ ...prev, assetTag: e.target.value.toUpperCase() }))}
                     required
                     placeholder="e.g. FA-2024-001"
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)', fontFamily: 'monospace' }}
@@ -1063,7 +1063,7 @@ export const FixedAssetsPage: React.FC<FixedAssetsPageProps> = ({ can }) => {
                   <input
                     type="text"
                     value={assetForm.name}
-                    onChange={e => setAssetForm({ ...assetForm, name: e.target.value })}
+                    onChange={e => setAssetForm(prev => ({ ...prev, name: e.target.value }))}
                     required
                     placeholder="e.g. Dell PowerEdge R750 Rack Server"
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
@@ -1110,7 +1110,7 @@ export const FixedAssetsPage: React.FC<FixedAssetsPageProps> = ({ can }) => {
                   <input
                     type="date"
                     value={assetForm.purchaseDate}
-                    onChange={e => setAssetForm({ ...assetForm, purchaseDate: e.target.value })}
+                    onChange={e => setAssetForm(prev => ({ ...prev, purchaseDate: e.target.value }))}
                     required
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                   />
@@ -1121,7 +1121,7 @@ export const FixedAssetsPage: React.FC<FixedAssetsPageProps> = ({ can }) => {
                   <input
                     type="date"
                     value={assetForm.capitalizationDate}
-                    onChange={e => setAssetForm({ ...assetForm, capitalizationDate: e.target.value })}
+                    onChange={e => setAssetForm(prev => ({ ...prev, capitalizationDate: e.target.value }))}
                     required
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                   />
@@ -1135,7 +1135,7 @@ export const FixedAssetsPage: React.FC<FixedAssetsPageProps> = ({ can }) => {
                     value={assetForm.purchaseCost}
                     onChange={e => {
                       const cost = parseFloat(e.target.value) || 0
-                      setAssetForm({ ...assetForm, purchaseCost: cost, salvageValue: Math.round(cost * 0.05) })
+                      setAssetForm(prev => ({ ...prev, purchaseCost: cost, salvageValue: Math.round(cost * 0.05) }))
                     }}
                     required
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
@@ -1148,7 +1148,7 @@ export const FixedAssetsPage: React.FC<FixedAssetsPageProps> = ({ can }) => {
                     type="number"
                     step="0.01"
                     value={assetForm.inwardFreight}
-                    onChange={e => setAssetForm({ ...assetForm, inwardFreight: parseFloat(e.target.value) || 0 })}
+                    onChange={e => setAssetForm(prev => ({ ...prev, inwardFreight: parseFloat(e.target.value) || 0 }))}
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                   />
                 </div>
@@ -1159,7 +1159,7 @@ export const FixedAssetsPage: React.FC<FixedAssetsPageProps> = ({ can }) => {
                     type="number"
                     step="0.01"
                     value={assetForm.installationCost}
-                    onChange={e => setAssetForm({ ...assetForm, installationCost: parseFloat(e.target.value) || 0 })}
+                    onChange={e => setAssetForm(prev => ({ ...prev, installationCost: parseFloat(e.target.value) || 0 }))}
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                   />
                 </div>
@@ -1170,7 +1170,7 @@ export const FixedAssetsPage: React.FC<FixedAssetsPageProps> = ({ can }) => {
                     type="number"
                     step="0.01"
                     value={assetForm.gstItcClaimed}
-                    onChange={e => setAssetForm({ ...assetForm, gstItcClaimed: parseFloat(e.target.value) || 0 })}
+                    onChange={e => setAssetForm(prev => ({ ...prev, gstItcClaimed: parseFloat(e.target.value) || 0 }))}
                     placeholder="Reduces cost if claimed"
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                   />
@@ -1182,7 +1182,7 @@ export const FixedAssetsPage: React.FC<FixedAssetsPageProps> = ({ can }) => {
                     type="number"
                     step="0.01"
                     value={assetForm.salvageValue || ''}
-                    onChange={e => setAssetForm({ ...assetForm, salvageValue: parseFloat(e.target.value) || 0 })}
+                    onChange={e => setAssetForm(prev => ({ ...prev, salvageValue: parseFloat(e.target.value) || 0 }))}
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                   />
                 </div>
@@ -1195,7 +1195,7 @@ export const FixedAssetsPage: React.FC<FixedAssetsPageProps> = ({ can }) => {
                     step="0.5"
                     min="0.5"
                     value={assetForm.usefulLifeYears}
-                    onChange={e => setAssetForm({ ...assetForm, usefulLifeYears: parseFloat(e.target.value) || 1 })}
+                    onChange={e => setAssetForm(prev => ({ ...prev, usefulLifeYears: parseFloat(e.target.value) || 1 }))}
                     required
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                   />
@@ -1205,7 +1205,7 @@ export const FixedAssetsPage: React.FC<FixedAssetsPageProps> = ({ can }) => {
                   <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Sch II Depr Method</label>
                   <select
                     value={assetForm.companyDepreciationMethod}
-                    onChange={e => setAssetForm({ ...assetForm, companyDepreciationMethod: e.target.value as (typeof assetForm)['companyDepreciationMethod'] })}
+                    onChange={e => setAssetForm(prev => ({ ...prev, companyDepreciationMethod: e.target.value as (typeof assetForm)['companyDepreciationMethod'] }))}
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                   >
                     <option value="SLM">Straight Line Method (SLM)</option>
@@ -1217,7 +1217,7 @@ export const FixedAssetsPage: React.FC<FixedAssetsPageProps> = ({ can }) => {
                   <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Shift Working</label>
                   <select
                     value={assetForm.shiftType}
-                    onChange={e => setAssetForm({ ...assetForm, shiftType: e.target.value as (typeof assetForm)['shiftType'] })}
+                    onChange={e => setAssetForm(prev => ({ ...prev, shiftType: e.target.value as (typeof assetForm)['shiftType'] }))}
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                   >
                     <option value="SingleShift">Single Shift (1.0x)</option>
@@ -1235,7 +1235,7 @@ export const FixedAssetsPage: React.FC<FixedAssetsPageProps> = ({ can }) => {
                     min="1"
                     max="100"
                     value={assetForm.incomeTaxBlockRatePercent}
-                    onChange={e => setAssetForm({ ...assetForm, incomeTaxBlockRatePercent: parseFloat(e.target.value) || 15 })}
+                    onChange={e => setAssetForm(prev => ({ ...prev, incomeTaxBlockRatePercent: parseFloat(e.target.value) || 15 }))}
                     required
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                   />
@@ -1246,7 +1246,7 @@ export const FixedAssetsPage: React.FC<FixedAssetsPageProps> = ({ can }) => {
                     <input
                       type="checkbox"
                       checked={assetForm.isEligibleForAdditionalDepreciation}
-                      onChange={e => setAssetForm({ ...assetForm, isEligibleForAdditionalDepreciation: e.target.checked })}
+                      onChange={e => setAssetForm(prev => ({ ...prev, isEligibleForAdditionalDepreciation: e.target.checked }))}
                     />
                     Eligible for Additional Depreciation u/s 32(1)(iia) (20%)
                   </label>
@@ -1257,7 +1257,7 @@ export const FixedAssetsPage: React.FC<FixedAssetsPageProps> = ({ can }) => {
                   <input
                     type="text"
                     value={assetForm.location || ''}
-                    onChange={e => setAssetForm({ ...assetForm, location: e.target.value })}
+                    onChange={e => setAssetForm(prev => ({ ...prev, location: e.target.value }))}
                     placeholder="e.g. Plant 1, Floor 2"
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                   />
@@ -1268,7 +1268,7 @@ export const FixedAssetsPage: React.FC<FixedAssetsPageProps> = ({ can }) => {
                   <input
                     type="text"
                     value={assetForm.custodianName || ''}
-                    onChange={e => setAssetForm({ ...assetForm, custodianName: e.target.value })}
+                    onChange={e => setAssetForm(prev => ({ ...prev, custodianName: e.target.value }))}
                     placeholder="e.g. Employee Name"
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                   />
@@ -1340,7 +1340,7 @@ export const FixedAssetsPage: React.FC<FixedAssetsPageProps> = ({ can }) => {
                 <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Client</label>
                 <select
                   value={deprForm.clientId}
-                  onChange={e => setDeprForm({ ...deprForm, clientId: e.target.value })}
+                  onChange={e => setDeprForm(prev => ({ ...prev, clientId: e.target.value }))}
                   required
                   style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                 >
@@ -1354,7 +1354,7 @@ export const FixedAssetsPage: React.FC<FixedAssetsPageProps> = ({ can }) => {
                 <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Financial Year</label>
                 <select
                   value={deprForm.financialYear}
-                  onChange={e => setDeprForm({ ...deprForm, financialYear: e.target.value })}
+                  onChange={e => setDeprForm(prev => ({ ...prev, financialYear: e.target.value }))}
                   required
                   style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                 >
@@ -1368,7 +1368,7 @@ export const FixedAssetsPage: React.FC<FixedAssetsPageProps> = ({ can }) => {
                 <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Corporate Tax Rate (for AS 22 DTA/DTL)</label>
                 <select
                   value={deprForm.corporateTaxRate ?? 0.2517}
-                  onChange={e => setDeprForm({ ...deprForm, corporateTaxRate: parseFloat(e.target.value) })}
+                  onChange={e => setDeprForm(prev => ({ ...prev, corporateTaxRate: parseFloat(e.target.value) }))}
                   style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                 >
                   <option value={0.2517}>25.17% (Section 115BAA Domestic Corporate)</option>

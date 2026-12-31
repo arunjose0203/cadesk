@@ -1274,7 +1274,7 @@ export const SecretarialAuditPage: React.FC = () => {
                   <label className="font-semibold text-gray-700">Client / Company</label>
                   <select
                     value={engForm.clientId}
-                    onChange={(e) => setEngForm({ ...engForm, clientId: e.target.value })}
+                    onChange={(e) => setEngForm(prev => ({ ...prev, clientId: e.target.value }))}
                     required
                     className="mt-1 w-full px-3 py-2 border rounded-lg bg-gray-50 text-sm"
                   >
@@ -1290,7 +1290,7 @@ export const SecretarialAuditPage: React.FC = () => {
                   <input
                     type="text"
                     value={engForm.engagementReference}
-                    onChange={(e) => setEngForm({ ...engForm, engagementReference: e.target.value })}
+                    onChange={(e) => setEngForm(prev => ({ ...prev, engagementReference: e.target.value }))}
                     required
                     className="mt-1 w-full px-3 py-2 border rounded-lg text-sm"
                   />
@@ -1302,7 +1302,7 @@ export const SecretarialAuditPage: React.FC = () => {
                 <input
                   type="text"
                   value={engForm.title}
-                  onChange={(e) => setEngForm({ ...engForm, title: e.target.value })}
+                  onChange={(e) => setEngForm(prev => ({ ...prev, title: e.target.value }))}
                   required
                   className="mt-1 w-full px-3 py-2 border rounded-lg text-sm"
                 />
@@ -1314,7 +1314,7 @@ export const SecretarialAuditPage: React.FC = () => {
                   <input
                     type="text"
                     value={engForm.financialYear}
-                    onChange={(e) => setEngForm({ ...engForm, financialYear: e.target.value })}
+                    onChange={(e) => setEngForm(prev => ({ ...prev, financialYear: e.target.value }))}
                     required
                     className="mt-1 w-full px-3 py-2 border rounded-lg text-sm"
                     placeholder="2024-25"
@@ -1325,7 +1325,7 @@ export const SecretarialAuditPage: React.FC = () => {
                   <input
                     type="date"
                     value={engForm.auditPeriodStart}
-                    onChange={(e) => setEngForm({ ...engForm, auditPeriodStart: e.target.value })}
+                    onChange={(e) => setEngForm(prev => ({ ...prev, auditPeriodStart: e.target.value }))}
                     required
                     className="mt-1 w-full px-3 py-2 border rounded-lg text-sm"
                   />
@@ -1335,7 +1335,7 @@ export const SecretarialAuditPage: React.FC = () => {
                   <input
                     type="date"
                     value={engForm.auditPeriodEnd}
-                    onChange={(e) => setEngForm({ ...engForm, auditPeriodEnd: e.target.value })}
+                    onChange={(e) => setEngForm(prev => ({ ...prev, auditPeriodEnd: e.target.value }))}
                     required
                     className="mt-1 w-full px-3 py-2 border rounded-lg text-sm"
                   />
@@ -1348,7 +1348,7 @@ export const SecretarialAuditPage: React.FC = () => {
                   <input
                     type="text"
                     value={engForm.cin}
-                    onChange={(e) => setEngForm({ ...engForm, cin: e.target.value.toUpperCase() })}
+                    onChange={(e) => setEngForm(prev => ({ ...prev, cin: e.target.value.toUpperCase() }))}
                     className="mt-1 w-full px-3 py-2 border rounded-lg font-mono text-sm"
                     placeholder="L17110MH1973PLC019786"
                   />
@@ -1357,7 +1357,7 @@ export const SecretarialAuditPage: React.FC = () => {
                   <label className="font-semibold text-gray-700">Company Type</label>
                   <select
                     value={engForm.companyType}
-                    onChange={(e) => setEngForm({ ...engForm, companyType: e.target.value })}
+                    onChange={(e) => setEngForm(prev => ({ ...prev, companyType: e.target.value }))}
                     className="mt-1 w-full px-3 py-2 border rounded-lg bg-gray-50 text-sm"
                   >
                     <option value="UnlistedPublic">Unlisted Public Company</option>
@@ -1373,7 +1373,7 @@ export const SecretarialAuditPage: React.FC = () => {
                   <input
                     type="number"
                     value={engForm.paidUpShareCapital}
-                    onChange={(e) => setEngForm({ ...engForm, paidUpShareCapital: parseFloat(e.target.value) || 0 })}
+                    onChange={(e) => setEngForm(prev => ({ ...prev, paidUpShareCapital: parseFloat(e.target.value) || 0 }))}
                     className="mt-1 w-full px-3 py-2 border rounded-lg text-sm"
                   />
                 </div>
@@ -1382,7 +1382,7 @@ export const SecretarialAuditPage: React.FC = () => {
                   <input
                     type="number"
                     value={engForm.turnover}
-                    onChange={(e) => setEngForm({ ...engForm, turnover: parseFloat(e.target.value) || 0 })}
+                    onChange={(e) => setEngForm(prev => ({ ...prev, turnover: parseFloat(e.target.value) || 0 }))}
                     className="mt-1 w-full px-3 py-2 border rounded-lg text-sm"
                   />
                 </div>
@@ -1391,7 +1391,7 @@ export const SecretarialAuditPage: React.FC = () => {
                   <input
                     type="number"
                     value={engForm.outstandingBorrowings}
-                    onChange={(e) => setEngForm({ ...engForm, outstandingBorrowings: parseFloat(e.target.value) || 0 })}
+                    onChange={(e) => setEngForm(prev => ({ ...prev, outstandingBorrowings: parseFloat(e.target.value) || 0 }))}
                     className="mt-1 w-full px-3 py-2 border rounded-lg text-sm"
                   />
                 </div>
@@ -1407,7 +1407,7 @@ export const SecretarialAuditPage: React.FC = () => {
                   <input
                     type="text"
                     value={engForm.auditorName}
-                    onChange={(e) => setEngForm({ ...engForm, auditorName: e.target.value })}
+                    onChange={(e) => setEngForm(prev => ({ ...prev, auditorName: e.target.value }))}
                     required
                     className="mt-1 w-full px-3 py-2 border rounded-lg text-sm"
                     placeholder="CS Rajesh Gupta"
@@ -1418,7 +1418,7 @@ export const SecretarialAuditPage: React.FC = () => {
                   <input
                     type="text"
                     value={engForm.auditorFirmName}
-                    onChange={(e) => setEngForm({ ...engForm, auditorFirmName: e.target.value })}
+                    onChange={(e) => setEngForm(prev => ({ ...prev, auditorFirmName: e.target.value }))}
                     required
                     className="mt-1 w-full px-3 py-2 border rounded-lg text-sm"
                     placeholder="R. Gupta & Associates"
@@ -1431,7 +1431,7 @@ export const SecretarialAuditPage: React.FC = () => {
                   <label className="font-semibold text-gray-700">Membership</label>
                   <select
                     value={engForm.membershipType}
-                    onChange={(e) => setEngForm({ ...engForm, membershipType: e.target.value })}
+                    onChange={(e) => setEngForm(prev => ({ ...prev, membershipType: e.target.value }))}
                     className="mt-1 w-full px-2 py-2 border rounded-lg bg-gray-50 text-sm"
                   >
                     <option value="FCS">FCS</option>
@@ -1443,7 +1443,7 @@ export const SecretarialAuditPage: React.FC = () => {
                   <input
                     type="text"
                     value={engForm.membershipNumber}
-                    onChange={(e) => setEngForm({ ...engForm, membershipNumber: e.target.value })}
+                    onChange={(e) => setEngForm(prev => ({ ...prev, membershipNumber: e.target.value }))}
                     className="mt-1 w-full px-3 py-2 border rounded-lg text-sm"
                     placeholder="8899"
                   />
@@ -1453,7 +1453,7 @@ export const SecretarialAuditPage: React.FC = () => {
                   <input
                     type="text"
                     value={engForm.certificateOfPracticeNumber}
-                    onChange={(e) => setEngForm({ ...engForm, certificateOfPracticeNumber: e.target.value })}
+                    onChange={(e) => setEngForm(prev => ({ ...prev, certificateOfPracticeNumber: e.target.value }))}
                     className="mt-1 w-full px-3 py-2 border rounded-lg text-sm"
                     placeholder="12345"
                   />
@@ -1463,7 +1463,7 @@ export const SecretarialAuditPage: React.FC = () => {
                   <input
                     type="text"
                     value={engForm.peerReviewCertificateNumber}
-                    onChange={(e) => setEngForm({ ...engForm, peerReviewCertificateNumber: e.target.value })}
+                    onChange={(e) => setEngForm(prev => ({ ...prev, peerReviewCertificateNumber: e.target.value }))}
                     className="mt-1 w-full px-3 py-2 border rounded-lg text-sm"
                     placeholder="PR-9988"
                   />

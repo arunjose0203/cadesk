@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   buildGstr1, documentSeries, gstinCheckDigitOk, isValidGstin, parseAmount, parseCsv, parseDate, parseSalesRegister,
-  periodBounds, templateCsv, type SalesLine,
+  periodBounds, templateCsv, type B2csAmendment, type SalesLine,
 } from '../src/gst/gstr1.ts'
 
 const B36 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'
@@ -290,4 +290,32 @@ test('cancelled rows: "Cancelled Credit Note" goes to the credit note series', (
   assert.deepEqual(issues, [])
   assert.equal(lines.length, 1)
   assert.deepEqual(cancelled.map(c => [c.kind, c.docNumber]), [['INV', 'T-2'], ['CRN', 'C-5']])
+})
+
+const amended = (b2csAmendments: B2csAmendment[]) => buildGstr1({ gstin: CLIENT, period: '102026', lines: [line({})], aatoAbove5Cr: false, b2csAmendments })
+
+test('B2C small corrections (B2CSA): grouped by month and state, tax by place of supply', () => {
+  const r = amended([
+    { originalPeriod: '082026', placeOfSupply: '32', rate: 18, taxableValue: 1000.55, cess: 0 },
+    { originalPeriod: '082026', placeOfSupply: '32', rate: 5, taxableValue: 200, cess: 0 },
+    { originalPeriod: '082026', placeOfSupply: '29', rate: 18, taxableValue: 5000, cess: 10 },
+  ])
+  assert.deepEqual(errors(r), [])
+  assert.deepEqual(r.json!.b2csa, [
+    { omon: '082026', sply_ty: 'INTRA', typ: 'OE', pos: '32', itms: [{ txval: 200, rt: 5, camt: 5, samt: 5, csamt: 0 }, { txval: 1000.55, rt: 18, camt: 90.05, samt: 90.05, csamt: 0 }] },
+    { omon: '082026', sply_ty: 'INTER', typ: 'OE', pos: '29', itms: [{ txval: 5000, rt: 18, iamt: 900, csamt: 10 }] },
+  ])
+  assert.equal(r.sections.find(s => s.key === 'b2csa')!.documents, 3)
+  assert.ok(r.issues.some(i => i.message.includes('GSTR-3B')))
+})
+
+test('B2C small corrections: this period, blanks and repeats are refused; late ones are flagged', () => {
+  const one = (p: Partial<B2csAmendment>) => ({ originalPeriod: '082026', placeOfSupply: '32', rate: 18, taxableValue: 100, cess: 0, ...p })
+  assert.ok(errors(amended([one({ originalPeriod: '102026' })])).some(m => m.includes('earlier than this return period')))
+  assert.ok(errors(amended([one({ originalPeriod: '' })])).some(m => m.includes('choose the month')))
+  assert.ok(errors(amended([one({ taxableValue: NaN })])).some(m => m.includes('corrected amounts')))
+  assert.ok(errors(amended([one({}), one({})])).some(m => m.includes('entered twice')))
+  const late = buildGstr1({ gstin: CLIENT, period: '122027', lines: [line({ docDate: '2027-12-05' })], aatoAbove5Cr: false, b2csAmendments: [one({ originalPeriod: '032027' })] })
+  assert.ok(late.issues.some(i => i.severity === 'warning' && i.message.includes('30 November')))
+  assert.equal(late.json !== null, true)
 })

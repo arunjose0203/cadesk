@@ -8,6 +8,11 @@ test('Income-tax Sprint 67: ITR-1, ITR-4 & Form 3CA-3CD official JSON export, sc
 
   // 1. ITR-1 (Sahaj) JSON export from Income Tax & Regime Desk
   await openDesk(page, 'tax')
+  // the calculator starts empty, and bank interest is exactly what is typed
+  const interest = page.locator('label', { hasText: 'Bank Interest' }).locator('..').locator('input')
+  await expect(interest).toHaveValue('0')
+  await interest.fill('700')
+  await expect(interest).toHaveValue('700')
   await page.locator('label', { hasText: 'Gross Salary' }).locator('..').locator('input').fill('1250000')
   await page.locator('label', { hasText: 'STCG 111A' }).locator('..').locator('input').fill('0')
   await page.locator('label', { hasText: 'LTCG 112A' }).locator('..').locator('input').fill('0')

@@ -1,5 +1,6 @@
-using System.Security.Cryptography;
+using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 using CaDesk.Application.Abstractions;
 using CaDesk.Domain.BankFeeds;
 using CaDesk.Domain.ConnectedBanking;
@@ -7,193 +8,24 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CaDesk.Application.ConnectedBanking;
 
-public sealed class ConnectedBankingService(
+/// <summary>
+/// Payments prepared by one person, approved by another, and paid by the bank from an uploaded file.
+/// CaDesk is not connected to any bank: nothing here moves money, and a payment counts as made only
+/// when the bank's UTR is recorded.
+/// </summary>
+public sealed partial class ConnectedBankingService(
     IAppDbContext db,
     ITenantContext tenant,
-    TimeProvider clock,
-    CaDesk.Application.Configuration.ISecretStore secrets
+    TimeProvider clock
 )
 {
+    [GeneratedRegex("^[A-Z0-9]{8,22}$")] private static partial Regex UtrPattern();
     private DateTime NowUtc => clock.GetUtcNow().UtcDateTime;
 
-    public async Task<IReadOnlyList<ConnectedBankSummaryDto>> GetConnectedAccountsAsync(Guid? clientId = null, CancellationToken ct = default)
-    {
-        var query = db.ConnectedBankCredentials.AsNoTracking()
-            .Where(c => c.FirmId == tenant.FirmId);
+    public Task<PayoutBatchDto> CreatePayoutBatchAsync(CreatePayoutBatchRequest req, Guid makerUserId, CancellationToken ct = default) =>
+        CreateBatchAsync(req, makerUserId, challanMandate: false, ct);
 
-        if (clientId.HasValue && clientId.Value != Guid.Empty)
-        {
-            query = query.Where(c => c.ClientId == clientId.Value);
-        }
-
-        var list = await query.ToListAsync(ct);
-        var accountIds = list.Select(c => c.BankAccountId).ToList();
-        var clientIds = list.Select(c => c.ClientId).ToList();
-
-        var accounts = await db.BankAccounts.AsNoTracking()
-            .Where(a => a.FirmId == tenant.FirmId && accountIds.Contains(a.Id))
-            .ToDictionaryAsync(a => a.Id, ct);
-
-        var clients = await db.Clients.AsNoTracking()
-            .Where(c => c.FirmId == tenant.FirmId && clientIds.Contains(c.Id))
-            .ToDictionaryAsync(c => c.Id, c => c.Name, ct);
-
-        return list.Select(c =>
-        {
-            var acc = accounts.GetValueOrDefault(c.BankAccountId);
-            string clientName = clients.GetValueOrDefault(c.ClientId, "Client");
-
-            return new ConnectedBankSummaryDto(
-                Id: c.Id,
-                BankAccountId: c.BankAccountId,
-                ClientId: c.ClientId,
-                ClientName: clientName,
-                BankName: acc?.BankName ?? "Bank",
-                AccountNumber: acc?.AccountNumber ?? "****",
-                IfscCode: acc?.IfscCode ?? "",
-                AccountType: acc?.AccountType ?? BankAccountType.Current,
-                Provider: c.Provider,
-                CorporateId: c.CorporateId,
-                Status: c.Status,
-                LastSyncAt: c.LastSyncAt,
-                LastSyncBalance: c.LastSyncBalance,
-                CurrentBalance: acc?.CurrentBalance ?? 0m,
-                SyncFrequencyMinutes: c.SyncFrequencyMinutes
-            );
-        }).ToList();
-    }
-
-    public async Task<ConnectedBankSummaryDto> ConnectBankAccountAsync(ConnectBankRequest req, CancellationToken ct = default)
-    {
-        var acc = await db.BankAccounts
-            .FirstOrDefaultAsync(a => a.FirmId == tenant.FirmId && a.Id == req.BankAccountId, ct);
-
-        if (acc is null)
-        {
-            throw new ArgumentException("Bank account not found in current firm workspace.");
-        }
-
-        var cred = await db.ConnectedBankCredentials
-            .FirstOrDefaultAsync(c => c.FirmId == tenant.FirmId && c.BankAccountId == req.BankAccountId, ct);
-
-        await secrets.SetAsync($"banking.{acc.Id}.api_key", req.ApiKey.Trim(), ct);
-        await secrets.SetAsync($"banking.{acc.Id}.api_secret", req.ApiSecret.Trim(), ct);
-
-        if (cred is null)
-        {
-            cred = new ConnectedBankCredential
-            {
-                FirmId = tenant.FirmId,
-                BankAccountId = acc.Id,
-                ClientId = acc.ClientId,
-                Provider = req.Provider,
-                CorporateId = req.CorporateId.Trim(),
-                UserId = req.UserId.Trim(),
-                EncryptedApiKey = $"secret:banking.{acc.Id}.api_key",
-                EncryptedApiSecret = $"secret:banking.{acc.Id}.api_secret",
-                WebhookSecret = req.WebhookSecret,
-                Status = BankConnectionStatus.Connected,
-                ConsentExpiresAt = NowUtc.AddYears(1),
-                LastSyncAt = NowUtc,
-                LastSyncBalance = acc.CurrentBalance
-            };
-            db.ConnectedBankCredentials.Add(cred);
-        }
-        else
-        {
-            cred.Provider = req.Provider;
-            cred.CorporateId = req.CorporateId.Trim();
-            cred.UserId = req.UserId.Trim();
-            cred.EncryptedApiKey = $"secret:banking.{acc.Id}.api_key";
-            cred.EncryptedApiSecret = $"secret:banking.{acc.Id}.api_secret";
-            cred.WebhookSecret = req.WebhookSecret;
-            cred.Status = BankConnectionStatus.Connected;
-            cred.UpdatedAt = NowUtc;
-        }
-
-        await db.SaveChangesAsync(ct);
-
-        var client = await db.Clients.AsNoTracking()
-            .FirstOrDefaultAsync(c => c.FirmId == tenant.FirmId && c.Id == acc.ClientId, ct);
-
-        return new ConnectedBankSummaryDto(
-            Id: cred.Id,
-            BankAccountId: acc.Id,
-            ClientId: acc.ClientId,
-            ClientName: client?.Name ?? "Client",
-            BankName: acc.BankName,
-            AccountNumber: acc.AccountNumber,
-            IfscCode: acc.IfscCode,
-            AccountType: acc.AccountType,
-            Provider: cred.Provider,
-            CorporateId: cred.CorporateId,
-            Status: cred.Status,
-            LastSyncAt: cred.LastSyncAt,
-            LastSyncBalance: cred.LastSyncBalance,
-            CurrentBalance: acc.CurrentBalance,
-            SyncFrequencyMinutes: cred.SyncFrequencyMinutes
-        );
-    }
-
-    public async Task<LiveSyncResultDto> SyncLiveBankFeedAsync(Guid bankAccountId, CancellationToken ct = default)
-    {
-        var acc = await db.BankAccounts
-            .FirstOrDefaultAsync(a => a.FirmId == tenant.FirmId && a.Id == bankAccountId, ct);
-
-        if (acc is null)
-        {
-            throw new ArgumentException("Bank account not found.");
-        }
-
-        var cred = await db.ConnectedBankCredentials
-            .FirstOrDefaultAsync(c => c.FirmId == tenant.FirmId && c.BankAccountId == bankAccountId, ct);
-
-        if (cred is null)
-        {
-            throw new InvalidOperationException("Bank account has no active Open Banking API connection.");
-        }
-
-        var today = DateOnly.FromDateTime(NowUtc);
-
-        // Open Banking Live Feed Ingestion - Real feeds query the provider adapter.
-        // No fake or synthetic transactions are created.
-        var statement = new BankStatement
-        {
-            FirmId = tenant.FirmId,
-            BankAccountId = acc.Id,
-            StatementDate = today,
-            StartDate = today.AddDays(-7),
-            EndDate = today,
-            FileName = $"LiveFeed_{cred.Provider}_{today:yyyyMMdd_HHmmss}.api",
-            Format = "OPEN_BANKING_API",
-            OpeningBalance = acc.CurrentBalance,
-            ClosingBalance = acc.CurrentBalance,
-            TotalCredits = 0m,
-            TotalDebits = 0m,
-            TotalTransactions = 0,
-            Status = BankStatementStatus.Parsed
-        };
-
-        db.BankStatements.Add(statement);
-
-        cred.LastSyncAt = NowUtc;
-        cred.LastSyncBalance = acc.CurrentBalance;
-        cred.UpdatedAt = NowUtc;
-
-        await db.SaveChangesAsync(ct);
-
-        return new LiveSyncResultDto(
-            BankAccountId: acc.Id,
-            Provider: cred.Provider,
-            SyncedBalance: acc.CurrentBalance,
-            SyncedTransactionsCount: 0,
-            SyncTimestamp: NowUtc,
-            StatementId: statement.Id,
-            Message: $"Successfully synchronized live balance (₹{acc.CurrentBalance:N2}) via {cred.Provider} API. 0 new pending transactions."
-        );
-    }
-
-    public async Task<PayoutBatchDto> CreatePayoutBatchAsync(CreatePayoutBatchRequest req, Guid makerUserId, CancellationToken ct = default)
+    private async Task<PayoutBatchDto> CreateBatchAsync(CreatePayoutBatchRequest req, Guid makerUserId, bool challanMandate, CancellationToken ct)
     {
         if (req.Items == null || req.Items.Count == 0)
         {
@@ -212,7 +44,7 @@ public sealed class ConnectedBankingService(
             .FirstOrDefaultAsync(u => u.FirmId == tenant.FirmId && u.Id == makerUserId, ct);
 
         int count = await db.PayoutBatches.CountAsync(b => b.FirmId == tenant.FirmId, ct);
-        string batchNum = $"PAY-{DateTime.UtcNow.Year}-{(count + 1):D4}";
+        string batchNum = $"PAY-{NowUtc.Year}-{(count + 1):D4}";
 
         decimal total = 0m;
         var items = new List<PayoutItem>();
@@ -224,12 +56,27 @@ public sealed class ConnectedBankingService(
                 throw new ArgumentException($"Invalid payout amount: ₹{item.Amount:N2}. Amount must be positive.");
             }
 
+            if (item.Amount != Math.Round(item.Amount, 2))
+            {
+                throw new ArgumentException("Enter amounts in rupees and paise, with at most 2 decimals.");
+            }
+
+            if (!PayoutItemType.All.Contains(item.PayoutType))
+            {
+                throw new ArgumentException("Choose what each payment is for.");
+            }
+
             if (!BankingValidation.IsValidIfsc(item.BeneficiaryIfsc))
             {
                 throw new ArgumentException($"Invalid beneficiary IFSC Code '{item.BeneficiaryIfsc}'. Must follow Indian IFSC format (e.g. HDFC0000123).");
             }
 
-            if (!BankingValidation.IsValidAccountNumber(item.BeneficiaryAccountNumber))
+            if (string.IsNullOrWhiteSpace(item.BeneficiaryName) || BankText(item.BeneficiaryName, 60).Length == 0)
+            {
+                throw new ArgumentException("Enter the beneficiary's name.");
+            }
+
+            if (!challanMandate && !BankingValidation.IsValidAccountNumber(item.BeneficiaryAccountNumber))
             {
                 throw new ArgumentException($"Invalid account number '{item.BeneficiaryAccountNumber}'. Must be 9 to 18 digits.");
             }
@@ -252,7 +99,8 @@ public sealed class ConnectedBankingService(
                 PaymentMode = item.PaymentMode,
                 Narration = item.Narration.Trim(),
                 InvoiceOrChallanRef = item.InvoiceOrChallanRef?.Trim(),
-                Status = "Pending"
+                Status = PayoutItemStatus.Pending,
+                LineOrder = items.Count
             });
         }
 
@@ -287,9 +135,11 @@ public sealed class ConnectedBankingService(
             .FirstOrDefaultAsync(b => b.FirmId == tenant.FirmId && b.Id == batchId, ct);
 
         if (batch is null) return false;
-        if (batch.Status != PayoutBatchStatus.Draft && batch.Status != PayoutBatchStatus.Rejected)
+        if (batch.Status != PayoutBatchStatus.Draft)
         {
-            throw new InvalidOperationException($"Batch cannot be submitted from status '{batch.Status}'.");
+            throw new InvalidOperationException(batch.Status == PayoutBatchStatus.Rejected
+                ? "A rejected batch cannot be sent again. Prepare a new one with the correction."
+                : "This batch has already been sent for approval.");
         }
 
         batch.Status = PayoutBatchStatus.PendingApproval;
@@ -298,7 +148,7 @@ public sealed class ConnectedBankingService(
         return true;
     }
 
-    public async Task<PayoutBatchDto> AuthorizePayoutBatchAsync(Guid batchId, Guid partnerUserId, AuthorizePayoutBatchRequest req, CancellationToken ct = default)
+    public async Task<PayoutBatchDto> AuthorizePayoutBatchAsync(Guid batchId, Guid partnerUserId, string authMethod, CancellationToken ct = default)
     {
         var batch = await db.PayoutBatches
             .Include(b => b.Items)
@@ -314,17 +164,12 @@ public sealed class ConnectedBankingService(
             throw new InvalidOperationException($"Batch must be in 'PendingApproval' status to authorize. Current status: '{batch.Status}'.");
         }
 
-        var acc = await db.BankAccounts
+        var acc = await db.BankAccounts.AsNoTracking()
             .FirstOrDefaultAsync(a => a.FirmId == tenant.FirmId && a.Id == batch.BankAccountId, ct);
 
         if (acc is null)
         {
             throw new InvalidOperationException("Associated debit bank account not found.");
-        }
-
-        if (acc.CurrentBalance < batch.TotalAmount)
-        {
-            throw new InvalidOperationException($"Insufficient bank balance (Current: ₹{acc.CurrentBalance:N2}, Required: ₹{batch.TotalAmount:N2}).");
         }
 
         // Maker-checker separation of duties (Four-Eyes Principle)
@@ -342,28 +187,95 @@ public sealed class ConnectedBankingService(
         var client = await db.Clients.AsNoTracking()
             .FirstOrDefaultAsync(c => c.FirmId == tenant.FirmId && c.Id == batch.ClientId, ct);
 
-        // Partner authorization & bank execution
-        batch.Status = PayoutBatchStatus.Completed;
+        // Approval only. The bank pays from the file, and its result is recorded afterwards.
+        batch.Status = PayoutBatchStatus.Authorized;
         batch.AuthorizedByUserId = partnerUserId;
         batch.AuthorizedAt = NowUtc;
-        batch.AuthMethod = req.AuthMethod;
-        batch.ExecutedAt = NowUtc;
-        batch.AuthReference = $"AUTH-{batch.BatchNumber}";
-
+        batch.AuthMethod = authMethod;
+        batch.RejectionReason = null;
         foreach (var item in batch.Items)
         {
-            item.Status = "Authorized";
-            item.UtrNumber = null; // Stays null until real settlement from bank gateway
+            item.Status = PayoutItemStatus.Authorized;
             item.UpdatedAt = NowUtc;
         }
-
-        // Debit bank account balance
-        acc.CurrentBalance -= batch.TotalAmount;
-        acc.UpdatedAt = NowUtc;
 
         await db.SaveChangesAsync(ct);
 
         return MapBatchToDto(batch, acc.BankName, acc.AccountNumber, client?.Name ?? "Client", maker?.Name ?? "Staff", partner?.Name);
+    }
+
+    /// <summary>The CSV to upload to the bank's bulk payment screen. Making it marks the batch as sent to the bank.</summary>
+    public async Task<BankFileDto> BuildBankFileAsync(Guid batchId, CancellationToken ct = default)
+    {
+        var batch = await BatchAsync(batchId, ct);
+        if (batch.Status is not (PayoutBatchStatus.Authorized or PayoutBatchStatus.Processing))
+            throw new BusinessRuleException("Only an approved batch can be sent to the bank.");
+        var acc = await db.BankAccounts.AsNoTracking().FirstAsync(a => a.FirmId == tenant.FirmId && a.Id == batch.BankAccountId, ct);
+
+        var today = DateOnly.FromDateTime(NowUtc.AddHours(5.5));
+        var valueDate = batch.ScheduledExecutionDate is { } d && d > today ? d : today;
+        var csv = new StringBuilder("Payment Mode,Debit Account Number,Beneficiary Name,Beneficiary Account Number,Beneficiary IFSC,Amount,Value Date,Narration,Customer Reference\r\n");
+        foreach (var i in batch.Items.OrderBy(i => i.LineOrder).ThenBy(i => i.CreatedAt).ThenBy(i => i.Id))
+        {
+            csv.AppendJoin(',', i.PaymentMode, BankText(acc.AccountNumber, 30), BankText(i.BeneficiaryName, 60), i.BeneficiaryAccountNumber, i.BeneficiaryIfsc,
+                i.Amount.ToString("0.00", CultureInfo.InvariantCulture), valueDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
+                BankText(i.Narration, 30), BankText(i.InvoiceOrChallanRef ?? batch.BatchNumber, 30)).Append("\r\n");
+        }
+        if (batch.Status == PayoutBatchStatus.Authorized)
+        {
+            batch.Status = PayoutBatchStatus.Processing;
+            batch.UpdatedAt = NowUtc;
+            await db.SaveChangesAsync(ct);
+        }
+        return new BankFileDto($"{batch.BatchNumber}_bank-upload.csv", csv.ToString(), batch.Items.Count);
+    }
+
+    /// <summary>Records what the bank reported. A payment is Paid only with its UTR.</summary>
+    public async Task<PayoutBatchDto> RecordResultsAsync(Guid batchId, RecordPayoutResultsRequest req, CancellationToken ct = default)
+    {
+        var batch = await BatchAsync(batchId, ct);
+        if (batch.Status != PayoutBatchStatus.Processing) throw new BusinessRuleException("Record results after the bank file has been made.");
+        if (req.Results is not { Count: > 0 }) throw new ArgumentException("Enter the result of at least one payment.");
+        foreach (var r in req.Results)
+        {
+            var item = batch.Items.FirstOrDefault(i => i.Id == r.ItemId) ?? throw new ArgumentException("A payment in this list is not part of the batch.");
+            if (item.Status is PayoutItemStatus.Paid) throw new BusinessRuleException($"{item.BeneficiaryName} is already recorded as paid.");
+            if (r.Paid)
+            {
+                var utr = Regex.Replace(r.UtrNumber ?? "", @"\s", "").ToUpperInvariant();
+                if (!UtrPattern().IsMatch(utr)) throw new ArgumentException($"Enter the bank's UTR for {item.BeneficiaryName}: 8 to 22 letters and digits.");
+                item.Status = PayoutItemStatus.Paid;
+                item.UtrNumber = utr;
+                item.FailureReason = null;
+            }
+            else
+            {
+                if (string.IsNullOrWhiteSpace(r.FailureReason)) throw new ArgumentException($"Enter why the payment to {item.BeneficiaryName} failed.");
+                item.Status = PayoutItemStatus.Failed;
+                item.UtrNumber = null;
+                item.FailureReason = r.FailureReason.Trim();
+            }
+            item.UpdatedAt = NowUtc;
+        }
+        if (batch.Items.All(i => i.Status is PayoutItemStatus.Paid or PayoutItemStatus.Failed))
+        {
+            batch.Status = batch.Items.Any(i => i.Status == PayoutItemStatus.Paid) ? PayoutBatchStatus.Completed : PayoutBatchStatus.Failed;
+            batch.ExecutedAt = NowUtc;
+        }
+        batch.UpdatedAt = NowUtc;
+        await db.SaveChangesAsync(ct);
+        return (await GetPayoutBatchesAsync(batch.ClientId, null, ct)).First(b => b.Id == batch.Id);
+    }
+
+    private async Task<PayoutBatch> BatchAsync(Guid id, CancellationToken ct) =>
+        await db.PayoutBatches.Include(b => b.Items).FirstOrDefaultAsync(b => b.FirmId == tenant.FirmId && b.Id == id, ct)
+        ?? throw new KeyNotFoundException("Payout batch not found.");
+
+    /// <summary>Banks accept only plain characters; this also stops a name being read as a spreadsheet formula.</summary>
+    public static string BankText(string value, int max)
+    {
+        var s = Regex.Replace(Regex.Replace(value, "[^A-Za-z0-9 ./()&-]", " "), " +", " ").TrimStart(' ', '-', '.', '/', '&', '(', ')').TrimEnd();
+        return s.Length <= max ? s : s[..max].TrimEnd();
     }
 
     public async Task<bool> RejectPayoutBatchAsync(Guid batchId, Guid partnerUserId, RejectPayoutBatchRequest req, CancellationToken ct = default)
@@ -386,70 +298,35 @@ public sealed class ConnectedBankingService(
         return true;
     }
 
-    public async Task<PayoutBatchDto> GenerateTaxChallanPayoutAsync(GenerateTaxChallanPayoutRequest req, Guid makerUserId, CancellationToken ct = default)
+    public async Task<PayoutBatchDto> CreateTaxChallanPayoutAsync(CreateTaxChallanPayoutRequest req, Guid makerUserId, CancellationToken ct = default)
     {
-        decimal totalAmount = req.TaxAmount + req.SurchargeAmount + req.CessAmount + req.InterestAmount + req.FeePenaltyAmount;
-        if (totalAmount <= 0)
-        {
-            throw new ArgumentException("Total tax challan amount must be greater than zero.");
-        }
+        var problems = new List<string>();
+        if (req.PayoutType is not (PayoutItemType.AdvanceTaxChallan or PayoutItemType.TdsChallan or PayoutItemType.GstChallan)) problems.Add("Choose the tax being paid.");
+        if (!Regex.IsMatch(req.ChallanReference?.Trim() ?? "", "^[0-9A-Za-z]{14,20}$")) problems.Add("Enter the challan reference (CRN or CPIN) from the portal: 14 to 20 letters and digits.");
+        if (string.IsNullOrWhiteSpace(req.TaxpayerId)) problems.Add("Enter the PAN, TAN or GSTIN on the challan.");
+        if (string.IsNullOrWhiteSpace(req.BeneficiaryName)) problems.Add("Enter the beneficiary name from the mandate form.");
+        if (!Regex.IsMatch(req.BeneficiaryAccountNumber?.Trim() ?? "", "^[0-9A-Za-z]{9,20}$")) problems.Add("Enter the beneficiary account number from the mandate form.");
+        if (req.PaymentMode is not (PayoutPaymentMode.Neft or PayoutPaymentMode.Rtgs)) problems.Add("A challan mandate can be paid only by NEFT or RTGS.");
+        if (req.ValidTill < DateOnly.FromDateTime(NowUtc.AddHours(5.5))) problems.Add("This challan has expired. Create a new one on the portal.");
+        if (problems.Count > 0) throw new ArgumentException(string.Join(" ", problems));
 
-        string beneficiaryName;
-        string beneficiaryIfsc;
-        string beneficiaryAccount;
-        string narration;
-        string payoutType;
+        var reference = req.ChallanReference!.Trim().ToUpperInvariant();
+        if (await db.PayoutItems.AnyAsync(i => i.FirmId == tenant.FirmId && i.InvoiceOrChallanRef == reference
+            && i.Status != PayoutItemStatus.Failed && i.Batch!.Status != PayoutBatchStatus.Rejected, ct))
+            throw new BusinessRuleException("A payment for this challan has already been prepared.");
 
-        switch (req.ChallanType)
-        {
-            case "AdvanceTax_ITNS280":
-                payoutType = PayoutItemType.AdvanceTaxChallan;
-                beneficiaryName = "Income Tax Department (ZDAO / Advance Tax)";
-                beneficiaryIfsc = "RBIS0CBDT01";
-                beneficiaryAccount = "10452391001";
-                narration = $"ITNS 280 AY {req.AssessmentYear} PAN {req.PanOrTanOrGstin} Maj {req.MajorHeadCode} Min {req.MinorHeadCode}";
-                break;
-
-            case "TDS_ITNS281":
-                payoutType = PayoutItemType.TdsChallan;
-                beneficiaryName = "Income Tax Department (TDS Central Collection)";
-                beneficiaryIfsc = "RBIS0CBDT01";
-                beneficiaryAccount = "10452391002";
-                narration = $"ITNS 281 FY {req.FinancialYear} TAN {req.PanOrTanOrGstin} Maj {req.MajorHeadCode} Min {req.MinorHeadCode}";
-                break;
-
-            case "GST_PMT06":
-            default:
-                payoutType = PayoutItemType.GstChallan;
-                beneficiaryName = "GST Electronic Cash Ledger (RBI CPIN Central)";
-                beneficiaryIfsc = "RBIS0GST001";
-                beneficiaryAccount = "10452391003";
-                narration = $"GST PMT-06 GSTIN {req.PanOrTanOrGstin} Period {req.FinancialYear}";
-                break;
-        }
-
-        var batchInput = new CreatePayoutBatchRequest(
+        var tax = req.PayoutType switch { PayoutItemType.GstChallan => "GST", PayoutItemType.TdsChallan => "TDS", _ => "Income tax" };
+        var id = req.TaxpayerId.Trim().ToUpperInvariant();
+        return await CreateBatchAsync(new CreatePayoutBatchRequest(
             BankAccountId: req.BankAccountId,
-            Title: $"Statutory {req.ChallanType} e-Payment ({req.PanOrTanOrGstin})",
-            MakerRemarks: $"Automated statutory direct debit scheduled for {req.ChallanType}. Tax: ₹{req.TaxAmount:N2}, Int: ₹{req.InterestAmount:N2}, Cess: ₹{req.CessAmount:N2}.",
-            ScheduledExecutionDate: req.ScheduleDate,
+            Title: $"{tax} challan {reference} ({id})",
+            MakerRemarks: $"Pay before the challan expires on {req.ValidTill:dd MMM yyyy}.",
+            ScheduledExecutionDate: null,
             Items:
             [
-                new CreatePayoutItemInput(
-                    PayoutType: payoutType,
-                    BeneficiaryName: beneficiaryName,
-                    BeneficiaryAccountNumber: beneficiaryAccount,
-                    BeneficiaryIfsc: beneficiaryIfsc,
-                    BeneficiaryPan: req.PanOrTanOrGstin,
-                    Amount: totalAmount,
-                    PaymentMode: PayoutPaymentMode.Neft,
-                    Narration: narration,
-                    InvoiceOrChallanRef: $"{req.ChallanType}_{req.PanOrTanOrGstin}"
-                )
-            ]
-        );
-
-        return await CreatePayoutBatchAsync(batchInput, makerUserId, ct);
+                new CreatePayoutItemInput(req.PayoutType, req.BeneficiaryName, req.BeneficiaryAccountNumber!, req.BeneficiaryIfsc, id,
+                    req.Amount, req.PaymentMode, $"{tax} {reference}", reference)
+            ]), makerUserId, challanMandate: true, ct);
     }
 
     public async Task<IReadOnlyList<PayoutBatchDto>> GetPayoutBatchesAsync(Guid? clientId = null, string? status = null, CancellationToken ct = default)
@@ -499,7 +376,11 @@ public sealed class ConnectedBankingService(
 
     private static PayoutBatchDto MapBatchToDto(PayoutBatch b, string bankName, string accNum, string clientName, string makerName, string? checkerName = null)
     {
-        var items = b.Items.Select(i => new PayoutItemDto(
+        var items = b.Items
+            .OrderBy(i => i.LineOrder)
+            .ThenBy(i => i.CreatedAt)
+            .ThenBy(i => i.Id)
+            .Select(i => new PayoutItemDto(
             i.Id,
             i.BatchId,
             i.PayoutType,

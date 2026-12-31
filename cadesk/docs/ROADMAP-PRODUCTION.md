@@ -14,7 +14,7 @@ The planned code is written. What is left needs a server, a CA, a lawyer or the 
 | 76 Security II | First ZAP run (needs staging) |
 | 77 Data protection | Placeholders filled and lawyer sign-off on the legal pages (77.1), tabletop exercise (77.5) |
 | 78 Getting paid | Razorpay live keys and CaDesk's own GSTIN, a CA checks one invoice (78.2), then `SUBSCRIPTIONS_ENFORCE_EXPIRY=true` (78.3) |
-| 79 Only sell what's real | Files accepted by the FVU, the ITD utility and the GSTN offline tool (79.6); build or drop e-invoicing, bank feeds and payouts (79.1; relabelled and off by default for now) |
+| 79 Only sell what's real | Files accepted by the FVU, the ITD utility and the GSTN offline tool; one e-invoice file accepted by the IRP bulk upload, one e-way bill file by the e-way bill portal, and one payment CSV by a bank (79.6) |
 | 80 Resilience | Turn PITR on and test it, second restore drill, k6 at 2x, screen-reader and Safari/Android pass, go/no-go |
 
 Done on 29-31 Dec: no-login flows (76.1), 12-desk isolation tests (76.5), Razorpay plan purchase, GST invoice PDF, trial
@@ -24,13 +24,15 @@ composite indexes) + single-pass `DeadlineService.ListAsync` summary, `SCALE=2` 
 `deploy/pitr/verify-pitr.sh` + `--pitr` precheck + `RUNBOOK.md` §4.2 PITR restore drill (80.1-80.2), modular `web/src/api/` split,
 trimmed navigation, product wording & `<SchemaNotice />` currency warnings across ITR-1–7/3CD/TDS/GSTR-1/GSTR-9 (79.1-79.5),
 skip links, modal ARIA/`Escape`, multi-browser Playwright config (`chromium`, `edge`, `firefox`, `webkit`, `android-chrome`), and
-WCAG 2.1 AA + keyboard E2E verified on Chrome (`35/35`) & Edge (`14/14`) (80.5), CDNURA in GSTR-1. Also fixed earlier in branch:
+WCAG 2.1 AA + keyboard E2E verified (`80.5`), CDNURA & Table 10 B2CSA in GSTR-1, GSTR-9 Tables 4–18 + Table 18 HSN upload, real NIC 1.1 e-invoice & 1.0.0621 e-way bill bulk JSON + portal IRN/EWB recording, and maker-checker payment batches with bank CSV exports & UTR recording (migrations `0089`–`0090`). Also fixed earlier in branch:
 **client invoices printed a sample GSTIN, address, bank account and UPI ID for every firm** (migration 0086; firms now enter
-their own in Settings > Billing); and **audit, FEMA, CSR and anti-profiteering reports avoid invented UDINs/IDs when blank**.
-ITR and 3CD files still need a well-formed value where one is missing, so they use a placeholder and list a warning.
+their own in Settings > Billing); and **audit, FEMA, CSR and anti-profiteering reports avoid invented UDINs/IDs when blank** (migration `0088`).
 
-Still not built, on purpose: B2CSA amendments (they replace a whole month's total, which a sales register cannot give) and
-the GSTR-9 upload file (needs GSTN's current offline-tool schema).
+Not offered, because each needs an agreement CaDesk does not have: registering IRNs by API (a GSP), live bank feeds (a licensed
+Account Aggregator) and paying by API (a bank or payment provider). E-invoices, e-way bills and payments work through upload files
+instead, and both features stay off until a firm turns them on in Settings.
+
+ITR and 3CD files still need a well-formed value where one is missing, so they use a placeholder and list a warning.
 
 Done on 2 Dec: rate limits on every anonymous route plus a per-user limit (76.2), hashed
 header-only agent tokens (76.3), no raw exception text to clients (76.4), WhatsApp webhook signature check (76.1),

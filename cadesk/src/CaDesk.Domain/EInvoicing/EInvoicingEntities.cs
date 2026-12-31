@@ -1,6 +1,5 @@
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
 using CaDesk.Domain.Billing;
 using CaDesk.Domain.Clients;
 using CaDesk.Domain.Common;
@@ -46,6 +45,11 @@ public enum EwbSubSupplyType
     SKD_CKD = 4,
     LineSale = 5,
     Exhibition = 6,
+    Import = 7,
+    ForOwnUse = 8,
+    JobWorkReturns = 9,
+    SalesReturn = 10,
+    RecipientNotKnown = 11,
     Others = 99
 }
 
@@ -68,7 +72,9 @@ public enum EwbStatus
     Active = 1,
     Extended = 2,
     Cancelled = 3,
-    Expired = 4
+    Expired = 4,
+    /// <summary>Prepared here; the portal has not given a number yet.</summary>
+    Draft = 5
 }
 
 public class EInvoiceRecord : TenantEntity
@@ -97,7 +103,11 @@ public class EInvoiceRecord : TenantEntity
     public decimal CessAmount { get; set; }
     public decimal TotalInvoiceValue { get; set; }
 
-    public string? Irn { get; set; } // 64-character SHA-256 hash
+    /// <summary>The full document (parties, items) as entered, used to build the upload file.</summary>
+    public string? Payload { get; set; }
+
+    // Only ever set from what the Invoice Registration Portal returned.
+    public string? Irn { get; set; }
     public string? SignedQrCode { get; set; }
     public string? AckNo { get; set; }
     public DateTimeOffset? AckDate { get; set; }
@@ -116,9 +126,13 @@ public class EWayBillRecord : TenantEntity
     public Guid? EInvoiceId { get; set; }
     public EInvoiceRecord? EInvoice { get; set; }
 
-    public string EwbNumber { get; set; } = ""; // 12-digit number
-    public DateTimeOffset EwbDate { get; set; } = DateTimeOffset.UtcNow;
-    public DateTimeOffset ValidUntil { get; set; }
+    /// <summary>The full document (parties, items) as entered, used to build the upload file.</summary>
+    public string? Payload { get; set; }
+
+    // Only ever set from what the e-way bill portal returned. ValidUntil stays empty until Part B is entered.
+    public string? EwbNumber { get; set; }
+    public DateTimeOffset? EwbDate { get; set; }
+    public DateTimeOffset? ValidUntil { get; set; }
 
     public EwbSupplyType SupplyType { get; set; } = EwbSupplyType.Outward;
     public EwbSubSupplyType SubSupplyType { get; set; } = EwbSubSupplyType.Supply;
@@ -146,12 +160,12 @@ public class EWayBillRecord : TenantEntity
     public string? TransporterId { get; set; }
     public string? TransporterName { get; set; }
 
-    public EwbStatus Status { get; set; } = EwbStatus.Active;
+    public EwbStatus Status { get; set; } = EwbStatus.Draft;
     public string? CancelReason { get; set; }
     public DateTimeOffset? CancelledAt { get; set; }
 
     public int RemainingHours(DateTimeOffset asOf) =>
-        (int)Math.Max(0, (ValidUntil - asOf).TotalHours);
+        ValidUntil is { } until ? (int)Math.Max(0, (until - asOf).TotalHours) : 0;
 }
 
 public static class IrnGenerator
@@ -168,39 +182,6 @@ public static class IrnGenerator
         return Convert.ToHexStringLower(hashBytes);
     }
 
-    /// <summary>
-    /// Constructs the signed QR code string representation containing mandatory fields:
-    /// SupplierGSTIN, RecipientGSTIN, DocNo, DocDate, TotalValue, ItemCount, MainHsn, IRN.
-    /// </summary>
-    public static string GenerateSignedQrPayload(
-        string supplierGstin,
-        string recipientGstin,
-        string docNo,
-        DateOnly docDate,
-        decimal invoiceValue,
-        int itemCount,
-        string mainHsn,
-        string irn)
-    {
-        var payload = new
-        {
-            data = new
-            {
-                SellerGstin = supplierGstin.Trim().ToUpperInvariant(),
-                BuyerGstin = recipientGstin.Trim().ToUpperInvariant(),
-                DocNo = docNo.Trim(),
-                DocTyp = "INV",
-                DocDt = docDate.ToString("dd/MM/yyyy"),
-                TotInvVal = invoiceValue,
-                ItemCnt = Math.Max(1, itemCount),
-                MainHsnCode = mainHsn.Trim(),
-                Irn = irn
-            },
-            sig = $"NIC-IRP-SIG-{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(irn)))[..16]}"
-        };
-
-        return JsonSerializer.Serialize(payload);
-    }
 }
 
 public static class EwbValidityCalculator
@@ -222,11 +203,13 @@ public static class EwbValidityCalculator
     }
 
     /// <summary>
-    /// Calculates expiration timestamp based on generated date and validity days.
+    /// Rule 138(10): the first day ends at midnight of the day after the bill was generated, and each
+    /// further day ends 24 hours later. Indian time.
     /// </summary>
     public static DateTimeOffset CalculateExpiry(DateTimeOffset generatedAt, int distanceKm, EwbVehicleType vehicleType)
     {
-        var days = CalculateValidityDays(distanceKm, vehicleType);
-        return generatedAt.AddDays(days);
+        var india = TimeSpan.FromHours(5.5);
+        var generatedOn = new DateTimeOffset(generatedAt.ToOffset(india).Date, india);
+        return generatedOn.AddDays(1 + CalculateValidityDays(distanceKm, vehicleType));
     }
 }

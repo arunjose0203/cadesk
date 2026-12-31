@@ -13,9 +13,11 @@ test('report a problem and get a reference', async ({ page }) => {
 test('help centre and legal pages are published', async ({ page }) => {
   await page.goto('/help/index.html')
   await expect(page.getByRole('heading', { name: 'CaDesk Help' })).toBeVisible()
-  await expect(page.locator('.topics li')).toHaveCount(8)
+  await expect(page.locator('.topics li')).toHaveCount(9)
   await page.getByRole('link', { name: 'GST returns: GSTR-1, GSTR-3B check and GSTR-9' }).click()
   await expect(page.getByRole('heading', { name: 'GSTR-1', exact: true })).toBeVisible()
+  await page.goto('/help/e-invoices-and-payments.html')
+  await expect(page.getByRole('heading', { name: 'E-way bills', exact: true })).toBeVisible()
   for (const doc of ['terms', 'privacy', 'dpa']) {
     const res = await page.request.get(`/legal/${doc}.html`)
     expect(res.status()).toBe(200)

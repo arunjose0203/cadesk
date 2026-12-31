@@ -21,7 +21,7 @@
 <ol class="steps">
 <li>Download the template if the client’s export doesn’t have the columns: document type, number and date, customer GSTIN, place of supply, rate, taxable value, tax amounts and HSN. For credit notes and amendments, also fill the original document columns.</li>
 <li>Upload the register. CaDesk lists errors (which stop the file) and warnings (worth a look): wrong GSTINs, tax that doesn’t match the rate, place of supply that doesn’t match IGST or CGST+SGST, and gaps in invoice numbering.</li>
-<li>Check the summary by table: B2B, B2CL (invoices to unregistered customers above ₹1 lakh in another state), B2CS, credit and debit notes, exports, nil-rated and exempt supplies, the HSN summary (split into B2B and B2C) and Table 13, documents issued, including cancelled ones.</li>
+<li>Check the summary by table: B2B, B2CL (invoices to unregistered customers above ₹1 lakh in another state), B2CS, Table 10 B2CSA corrections, credit and debit notes (CDNR/CDNUR), exports, nil-rated and exempt supplies, the HSN summary (split into B2B and B2C) and Table 13, documents issued, including cancelled ones.</li>
 <li>Download the JSON or save it to the client’s documents.</li>
 <li><strong>Before filing, import the JSON into the GST offline tool or upload it on the portal and read any errors it reports.</strong> You remain responsible for what is filed.</li>
 </ol>
@@ -36,7 +36,7 @@
 </ul>
 
 <h2>GSTR-9 working</h2>
-<p>Choose <em>Annual</em>, the financial year, and upload the year’s sales register. CaDesk builds Tables 4, 5 and 17. Enter the advances (4F and 4G) yourself. Download the working as CSV or the JSON, and compare it with the GSTR-1s filed during the year before you file.</p>
+<p>Choose <em>Annual</em>, the financial year, and upload the year’s sales register. CaDesk builds Tables 4, 5 and 17 from your sales register, lets you enter Tables 4F–5K and 6–16 (plus optional Table 18 inward HSN upload) right in the browser, and builds the GSTR-9 upload JSON and CSV working. Compare against the auto-filled portal return before uploading.</p>
 <nav class="legal" aria-label="Help">
 <a href="/help/index.html">All help topics</a><a href="/help/report-a-problem.html">Report a problem</a><a href="/legal/privacy.html">Privacy</a>
 </nav>

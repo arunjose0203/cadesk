@@ -995,45 +995,7 @@ export const trialBalanceApi = {
 }
 
 
-// Sprint 54: Connected Corporate Banking & Maker-Checker Payout Desk
-export type ConnectedBankSummary = {
-  id: string
-  bankAccountId: string
-  clientId: string
-  clientName: string
-  bankName: string
-  accountNumber: string
-  ifscCode: string
-  accountType: string
-  provider: string
-  corporateId: string
-  status: string
-  lastSyncAt?: string
-  lastSyncBalance?: number
-  currentBalance: number
-  syncFrequencyMinutes: number
-}
-
-export type ConnectBankRequest = {
-  bankAccountId: string
-  provider: string
-  corporateId: string
-  userId: string
-  apiKey: string
-  apiSecret: string
-  webhookSecret?: string
-}
-
-export type LiveSyncResult = {
-  bankAccountId: string
-  provider: string
-  syncedBalance: number
-  syncedTransactionsCount: number
-  syncTimestamp: string
-  statementId?: string
-  message: string
-}
-
+// Payment batches: prepared by one person, approved by another, paid by the bank from a file
 export type PayoutItem = {
   id: string
   batchId: string
@@ -1097,43 +1059,30 @@ export type CreatePayoutBatchRequest = {
 }
 
 export type AuthorizePayoutBatchRequest = {
-  authMethod: string
-  otpOrToken?: string
-  partnerRemarks?: string
+  password: string
+  code?: string
 }
 
 export type RejectPayoutBatchRequest = {
   reason: string
 }
 
-export type GenerateTaxChallanPayoutRequest = {
+export type CreateTaxChallanPayoutRequest = {
   bankAccountId: string
-  challanType: string
-  financialYear: string
-  assessmentYear: string
-  majorHeadCode: string
-  minorHeadCode: string
-  taxAmount: number
-  surchargeAmount: number
-  cessAmount: number
-  interestAmount: number
-  feePenaltyAmount: number
-  panOrTanOrGstin: string
-  scheduleDate?: string
+  payoutType: string
+  taxpayerId: string
+  challanReference: string
+  beneficiaryName: string
+  beneficiaryAccountNumber: string
+  beneficiaryIfsc: string
+  amount: number
+  paymentMode: string
+  validTill: string
 }
 
+export type PayoutItemResult = { itemId: string; paid: boolean; utrNumber?: string; failureReason?: string }
+
 export const connectedBankingApi = {
-  getAccounts: (clientId?: string) =>
-    api<ConnectedBankSummary[]>(`/api/connected-banking/accounts${clientId ? `?clientId=${clientId}` : ''}`),
-  connectAccount: (req: ConnectBankRequest) =>
-    api<ConnectedBankSummary>('/api/connected-banking/accounts/connect', {
-      method: 'POST',
-      body: JSON.stringify(req)
-    }),
-  syncFeed: (id: string) =>
-    api<LiveSyncResult>(`/api/connected-banking/accounts/${id}/sync`, {
-      method: 'POST'
-    }),
   getPayouts: (clientId?: string, status?: string) => {
     const params = new URLSearchParams()
     if (clientId) params.set('clientId', clientId)
@@ -1160,10 +1109,17 @@ export const connectedBankingApi = {
       method: 'POST',
       body: JSON.stringify(req)
     }),
-  generateTaxChallan: (req: GenerateTaxChallanPayoutRequest) =>
+  createTaxChallan: (req: CreateTaxChallanPayoutRequest) =>
     api<PayoutBatch>('/api/connected-banking/payouts/tax-challan', {
       method: 'POST',
       body: JSON.stringify(req)
+    }),
+  bankFile: (id: string) =>
+    api<{ fileName: string; content: string; count: number }>(`/api/connected-banking/payouts/${id}/bank-file`, { method: 'POST' }),
+  recordResults: (id: string, results: PayoutItemResult[]) =>
+    api<PayoutBatch>(`/api/connected-banking/payouts/${id}/results`, {
+      method: 'POST',
+      body: JSON.stringify({ results })
     })
 }
 

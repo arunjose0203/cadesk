@@ -973,7 +973,7 @@ export function TaxAuditDeskPage({ can }: { can: (p: string) => boolean }) {
                   <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '4px' }}>Financial Year</label>
                   <select
                     value={newForm.financialYear}
-                    onChange={e => setNewForm({ ...newForm, financialYear: e.target.value })}
+                    onChange={e => setNewForm(prev => ({ ...prev, financialYear: e.target.value }))}
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border)', backgroundColor: 'var(--card)', color: 'var(--text)' }}
                   >
                     <option value="2026-27">Tax Year 2026-27 (Income-tax Act, 2025 · Form 26)</option>
@@ -987,7 +987,7 @@ export function TaxAuditDeskPage({ can }: { can: (p: string) => boolean }) {
                   <input
                     type="text"
                     value={newForm.assessmentYear}
-                    onChange={e => setNewForm({ ...newForm, assessmentYear: e.target.value })}
+                    onChange={e => setNewForm(prev => ({ ...prev, assessmentYear: e.target.value }))}
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border)', backgroundColor: 'var(--card)', color: 'var(--text)' }}
                   />
                 </div>
@@ -1000,7 +1000,7 @@ export function TaxAuditDeskPage({ can }: { can: (p: string) => boolean }) {
                     type="text"
                     required
                     value={newForm.assesseeName}
-                    onChange={e => setNewForm({ ...newForm, assesseeName: e.target.value })}
+                    onChange={e => setNewForm(prev => ({ ...prev, assesseeName: e.target.value }))}
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border)', backgroundColor: 'var(--card)', color: 'var(--text)' }}
                   />
                 </div>
@@ -1010,7 +1010,7 @@ export function TaxAuditDeskPage({ can }: { can: (p: string) => boolean }) {
                     type="text"
                     required
                     value={newForm.pan}
-                    onChange={e => setNewForm({ ...newForm, pan: e.target.value })}
+                    onChange={e => setNewForm(prev => ({ ...prev, pan: e.target.value }))}
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border)', backgroundColor: 'var(--card)', color: 'var(--text)' }}
                   />
                 </div>
@@ -1021,7 +1021,7 @@ export function TaxAuditDeskPage({ can }: { can: (p: string) => boolean }) {
                   <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '4px' }}>Status / Entity Type</label>
                   <select
                     value={newForm.status}
-                    onChange={e => setNewForm({ ...newForm, status: e.target.value })}
+                    onChange={e => setNewForm(prev => ({ ...prev, status: e.target.value }))}
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border)', backgroundColor: 'var(--card)', color: 'var(--text)' }}
                   >
                     <option value="Company">Company</option>
@@ -1035,7 +1035,7 @@ export function TaxAuditDeskPage({ can }: { can: (p: string) => boolean }) {
                   <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '4px' }}>Special Tax Regime</label>
                   <select
                     value={newForm.optedSpecialTaxRegime}
-                    onChange={e => setNewForm({ ...newForm, optedSpecialTaxRegime: e.target.value })}
+                    onChange={e => setNewForm(prev => ({ ...prev, optedSpecialTaxRegime: e.target.value }))}
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border)', backgroundColor: 'var(--card)', color: 'var(--text)' }}
                   >
                     <option value="None">Normal Provisions</option>
@@ -1052,7 +1052,7 @@ export function TaxAuditDeskPage({ can }: { can: (p: string) => boolean }) {
                   <input
                     type="number"
                     value={newForm.totalTurnoverOrGrossReceipts}
-                    onChange={e => setNewForm({ ...newForm, totalTurnoverOrGrossReceipts: Number(e.target.value) })}
+                    onChange={e => setNewForm(prev => ({ ...prev, totalTurnoverOrGrossReceipts: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border)', backgroundColor: 'var(--card)', color: 'var(--text)' }}
                   />
                 </div>
@@ -1061,7 +1061,7 @@ export function TaxAuditDeskPage({ can }: { can: (p: string) => boolean }) {
                   <input
                     type="number"
                     value={newForm.totalCashReceipts}
-                    onChange={e => setNewForm({ ...newForm, totalCashReceipts: Number(e.target.value) })}
+                    onChange={e => setNewForm(prev => ({ ...prev, totalCashReceipts: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border)', backgroundColor: 'var(--card)', color: 'var(--text)' }}
                   />
                 </div>
@@ -1073,7 +1073,7 @@ export function TaxAuditDeskPage({ can }: { can: (p: string) => boolean }) {
                   <input
                     type="number"
                     value={newForm.totalPayments}
-                    onChange={e => setNewForm({ ...newForm, totalPayments: Number(e.target.value) })}
+                    onChange={e => setNewForm(prev => ({ ...prev, totalPayments: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border)', backgroundColor: 'var(--card)', color: 'var(--text)' }}
                   />
                 </div>
@@ -1082,7 +1082,7 @@ export function TaxAuditDeskPage({ can }: { can: (p: string) => boolean }) {
                   <input
                     type="number"
                     value={newForm.totalCashPayments}
-                    onChange={e => setNewForm({ ...newForm, totalCashPayments: Number(e.target.value) })}
+                    onChange={e => setNewForm(prev => ({ ...prev, totalCashPayments: Number(e.target.value) }))}
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border)', backgroundColor: 'var(--card)', color: 'var(--text)' }}
                   />
                 </div>
@@ -1093,7 +1093,7 @@ export function TaxAuditDeskPage({ can }: { can: (p: string) => boolean }) {
                   <input
                     type="checkbox"
                     checked={newForm.isAuditedUnderOtherLaw}
-                    onChange={e => setNewForm({ ...newForm, isAuditedUnderOtherLaw: e.target.checked })}
+                    onChange={e => setNewForm(prev => ({ ...prev, isAuditedUnderOtherLaw: e.target.checked }))}
                   />
                   Audited under other law (Form 3CA)
                 </label>
@@ -1101,7 +1101,7 @@ export function TaxAuditDeskPage({ can }: { can: (p: string) => boolean }) {
                   <input
                     type="checkbox"
                     checked={newForm.is44AdLockout}
-                    onChange={e => setNewForm({ ...newForm, is44AdLockout: e.target.checked })}
+                    onChange={e => setNewForm(prev => ({ ...prev, is44AdLockout: e.target.checked }))}
                   />
                   Sec 44AD(4) 5-Yr Lockout
                 </label>
@@ -1110,7 +1110,7 @@ export function TaxAuditDeskPage({ can }: { can: (p: string) => boolean }) {
                     <input
                       type="checkbox"
                       checked={newForm.optsPresumptive44Ada}
-                      onChange={e => setNewForm({ ...newForm, optsPresumptive44Ada: e.target.checked })}
+                      onChange={e => setNewForm(prev => ({ ...prev, optsPresumptive44Ada: e.target.checked }))}
                     />
                     Income offered u/s 44ADA at 50% or more
                   </label>
