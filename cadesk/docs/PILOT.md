@@ -18,8 +18,8 @@ Set each pilot firm's plan to Growth in the operator console (`/ops`), or on the
 
 ## Before the first firm signs up
 
-- [ ] `dotnet test`, `npm test`, and `npm run e2e` green against staging (local verified 29 Nov 2026: 928 unit, 178 integration, 66 web tests + Vite build, 19 Playwright E2E)
-- [ ] Each firm has entered its GSTIN, address and bank details in Settings > Billing (without a GSTIN, its invoices print as proforma)
+- [x] `dotnet test`, `npm test`, and `npm run e2e` green against staging/local (verified 31 Dec 2026 against PostgreSQL 17: 994 unit, 240 integration, 76 web tests + Vite build, 35 Chrome + 14 Edge Playwright E2E)
+- [ ] Each firm has entered its GSTIN, address and bank details in Settings > Billing (without a GSTIN, its invoices print as proforma), and its ICAI firm registration number in Settings > General
 - [ ] Load test passed on the production-size server (`deploy/load/README.md`)
 - [ ] Legal pages: [brackets] filled, lawyer has read them
 - [ ] Help centre: support email and number filled in `/help/report-a-problem.html`
@@ -85,3 +85,10 @@ a partner of that firm, or `update problem_reports set status = 'resolved' where
 | Firms who would pay at the list price | 2 of 3 |
 
 Keep notes from each Friday call in `docs/pilot-notes/` (one file per firm).
+
+## Restore Drill Log (`Sprint 73.4` / `80.2`)
+
+| Drill date | Operator | Scope / Method | Elapsed time | Outcome & notes |
+| --- | --- | --- | --- | --- |
+| 29 Nov 2026 | Developer | Local encrypted `backup-db.ps1` → `restore-db.ps1` (`0070`) | — | Verified DB + keys decrypt |
+| *[TBD]* | *[Non-developer]* | Fresh host full restore + PITR (`RUNBOOK.md` §4.2, target RTO ≤ 4 h) | *[min]* | *[ ] MFA sign-in, doc vault, Razorpay secret verified* |

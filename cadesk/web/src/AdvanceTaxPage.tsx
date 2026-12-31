@@ -228,8 +228,8 @@ export const AdvanceTaxPage: React.FC<AdvanceTaxPageProps> = ({ can }) => {
     setSelectedInstallment(inst)
     setPayForm({
       amountPaid: inst.amountPaid > 0 ? inst.amountPaid : inst.cumulativeTargetAmount,
-      challanBsrCode: inst.challanBsrCode || '0210045',
-      challanNumber: inst.challanNumber || 'CH-2024-' + Math.floor(100 + Math.random() * 900),
+      challanBsrCode: inst.challanBsrCode || '',
+      challanNumber: inst.challanNumber || '',
       challanDate: inst.challanDate || new Date().toISOString().split('T')[0]
     })
     setShowPayModal(true)

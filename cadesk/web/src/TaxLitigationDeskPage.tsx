@@ -75,7 +75,7 @@ export function TaxLitigationDeskPage() {
     financialYear: '2023-24',
     assessingOfficerWardOrCircle: 'Circle 1(1)(1), New Delhi',
     impugnedOrderSection: 'Sec 143(3) r.w.s. 144B',
-    impugnedOrderNumber: `ITBA/AST/S/143(3)/2025-26/${Math.floor(1000000000 + Math.random() * 9000000000)}`,
+    impugnedOrderNumber: '',
     impugnedOrderDate: new Date().toISOString().split('T')[0],
     dateOfServiceOfOrder: new Date().toISOString().split('T')[0],
     assessedTotalIncome: 7500000,

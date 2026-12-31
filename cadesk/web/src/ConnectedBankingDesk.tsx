@@ -640,7 +640,7 @@ export default function ConnectedBankingDesk({ accounts, onRefreshAccounts }: Co
                       <button
                         onClick={() => {
                           setAuthorizingBatch(b)
-                          setOtpToken(Math.floor(100000 + Math.random() * 900000).toString())
+                          setOtpToken('')
                         }}
                         style={{
                           backgroundColor: '#10b981',

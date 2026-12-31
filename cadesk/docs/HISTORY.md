@@ -1428,3 +1428,14 @@ API:
 - `POST /api/tax/updated-returns/calculate`, `GET|POST /api/tax/updated-returns`, `PUT /api/tax/updated-returns/{id}/status`
 - `POST /api/tax/npo-audit/evaluate`, `GET|POST /api/tax/npo-audit`, `PUT /api/tax/npo-audit/{id}/status`
 - `POST /api/mca/companies/{id}/llp-annual-filings` (`mca.manage`)
+
+## Product honesty, modular API, statutory schema registry, query tuning & GA readiness (Sprints 79–80, 31 Dec 2026)
+
+- **Only sell what's real (`Sprint 79.1–79.2`):** Audited landing page, tour, help pages, plan cards, and preview/offline desks (`EInvoicingPage`, `BankFeedsPage`, `ConnectedBankingDesk`, `PartnerMobileDeskPage`, `TaxCopilotDesk`, `LedgerSyncDeskPage`) so copy accurately describes deterministic/offline capabilities without unverified AI or live open-banking claims; `FeatureKeys.DisabledByDefault` preserved for preview modules.
+- **Trimmed everyday navigation (`Sprint 79.3`):** `Practice`, `Tax, GST & Filings`, and `Firm` desks sit up front in `web/src/shell/nav.ts`; specialist/Growth/Enterprise/optional desks collapse cleanly under `"More desks"` while preserving `Ctrl+K` CommandPalette search, URL routing, and pins.
+- **Modular web API client (`Sprint 79.4`):** Split `web/src/api.ts` into domain modules under `web/src/api/` (`client.ts`, `core.ts`, `tax.ts`, `gst.ts`, `audit.ts`, `corporate.ts`, `accounting.ts`, `noticesAndLitigation.ts`, `platform.ts`, `index.ts`) and tightened ESLint `no-restricted-globals` (`fetch` allowed only in `src/api/client.ts`).
+- **Statutory schema currency registry (`Sprint 79.5`):** Added `StatutorySchemaRegistry`, `GET /api/system/schemas`, `docs/SCHEMAS-REFRESH.md`, and `<SchemaNotice />` warnings across ITR-1–7, Form 3CD, TDS FVU, GSTR-1, and GSTR-9 export panels (including the Income-tax Act, 2025 `AY 2027-28` transition).
+- **Performance indexes & single-pass deadline summary (`Sprint 80.3`):** Added migration `0087_query_performance_indexes.sql` (`pg_trgm` conditional GIN indexes on `clients` / `tasks` search columns plus composite B-tree indexes on `deadlines` and `tasks`), optimized `DeadlineService.ListAsync` from 4 count queries to 1 single-pass conditional aggregate, and added `SCALE=2` (`2x`) mode to `deploy/load/run.sh`.
+- **PITR, restore runbook & single hosting path (`Sprint 80.1–80.4`):** Added `deploy/HOSTING.md`, `deploy/pitr/verify-pitr.sh`, `--pitr` / `-Pitr` checks in `precheck-prod.*`, and Section 4.2 PITR/non-developer restore drill instructions in `docs/RUNBOOK.md`.
+- **Accessibility & cross-browser E2E (`Sprint 80.5`):** Added `.skip-link` keyboard jump to `#main-content` across landing, sign-in, wizard, and workspace shells, `role="dialog"` / `aria-modal` / `tablist` / Escape handling across modals, `aria-controls` on nav accordions, Playwright multi-browser/mobile projects (`chromium`, `edge`, `firefox`, `webkit`, `android-chrome` Pixel 7), and expanded `web/e2e/17-accessibility.spec.ts`.
+

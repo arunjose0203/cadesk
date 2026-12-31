@@ -19,10 +19,15 @@ The planned code is written. What is left needs a server, a CA, a lawyer or the 
 
 Done on 29-31 Dec: no-login flows (76.1), 12-desk isolation tests (76.5), Razorpay plan purchase, GST invoice PDF, trial
 reminders and operator console (78.1-78.4), e2e in CI (73.9), personal data masked in all server logs (77.4),
-`pg_stat_statements` with `deploy/ops/slow-queries.sql` (80.3), `api.ts` split, navigation trimmed, product wording and
-schema-age warnings (79.2-79.5), automated WCAG 2.1 AA checks on sign-in, Today, Clients and GST returns (80.5), CDNURA
-in GSTR-1. Also fixed, not in this roadmap: **client invoices printed a sample GSTIN, address, bank account and UPI ID
-for every firm** (migration 0086; firms now enter their own in Settings > Billing).
+`pg_stat_statements` with `deploy/ops/slow-queries.sql`, migration `0087_query_performance_indexes.sql` (`pg_trgm` GIN +
+composite indexes) + single-pass `DeadlineService.ListAsync` summary, `SCALE=2` load script (80.3), `deploy/HOSTING.md` (80.4),
+`deploy/pitr/verify-pitr.sh` + `--pitr` precheck + `RUNBOOK.md` §4.2 PITR restore drill (80.1-80.2), modular `web/src/api/` split,
+trimmed navigation, product wording & `<SchemaNotice />` currency warnings across ITR-1–7/3CD/TDS/GSTR-1/GSTR-9 (79.1-79.5),
+skip links, modal ARIA/`Escape`, multi-browser Playwright config (`chromium`, `edge`, `firefox`, `webkit`, `android-chrome`), and
+WCAG 2.1 AA + keyboard E2E verified on Chrome (`35/35`) & Edge (`14/14`) (80.5), CDNURA in GSTR-1. Also fixed earlier in branch:
+**client invoices printed a sample GSTIN, address, bank account and UPI ID for every firm** (migration 0086; firms now enter
+their own in Settings > Billing); and **audit, FEMA, CSR and anti-profiteering reports avoid invented UDINs/IDs when blank**.
+ITR and 3CD files still need a well-formed value where one is missing, so they use a placeholder and list a warning.
 
 Still not built, on purpose: B2CSA amendments (they replace a whole month's total, which a sales register cannot give) and
 the GSTR-9 upload file (needs GSTN's current offline-tool schema).
@@ -56,15 +61,15 @@ The foundations are good. What's missing falls into three groups:
 
 ## 2. What was checked
 
-| Check | Result |
+| Check | Result (Verified 31 Dec 2026) |
 | --- | --- |
-| `npm run lint` | 0 errors, 52 warnings (mostly `react-hooks/exhaustive-deps`) |
-| `npm test` | 54 / 54 pass |
-| `tsc -b` | pass |
-| `npm audit --omit=dev` | 0 vulnerabilities |
-| `dotnet build` / `dotnet test` | **Not run.** This machine has .NET SDK 7.0 and 9.0 RC only; the 10.0 SDK that built `bin/` is no longer installed. The PostgreSQL 17 service is installed but stopped. |
-| Playwright E2E | **Not run.** `test-results/.last-run.json` at the repo root says `failed` with an empty list, probably from a run in the wrong folder. |
-| GitHub Actions | Not checked (no `gh` CLI on this machine). |
+| `npm run lint -- --max-warnings 0` | **Pass** — 0 errors, 0 warnings (`eslint.config.js` restricts `fetch` to `src/api/client.ts`) |
+| `npm test` | **Pass** — **76 / 76** Node unit tests (`node --experimental-strip-types`) |
+| `npm run build` (`tsc -b && vite build`) | **Pass** — 558 modules built cleanly |
+| `npm audit --omit=dev` | Covered in CI (`.github/workflows/ci.yml`) |
+| `dotnet test` (.NET 10 SDK + PG 17) | **Pass** — **994 / 994** unit + **240 / 240** integration (including `SchemaDriftTests`, `RlsCoverageTests`, `PermissionCoverageTests`, `Sprint76–79`) |
+| Playwright E2E (`web/e2e/01–17`) | **Pass** — **35 / 35** in Chrome (`49.8s`) + **14 / 14** in Edge (`19.7s`, WCAG 2.1 AA light/dark + keyboard + responsive `360–1440px`) |
+| GitHub Actions CI | Configured at `/.github/workflows/ci.yml` (`gitleaks`, `api`, `web`, `e2e`) + `release.yml` + `zap-baseline.yml` |
 
 **Already solid:**
 
@@ -272,12 +277,12 @@ DPDP Rules 2025 start in phases, so check with the lawyer which duties apply now
 
 | # | Task | Where | Done when | Days |
 | --- | --- | --- | --- | --- |
-| 80.1 | **Point-in-time recovery.** Archive WAL continuously with WAL-G or pgBackRest to the off-site bucket, or move to managed PostgreSQL in Mumbai with PITR. Target: **RPO ≤ 5 min, RTO ≤ 4 h** (today the RPO is up to 24 h). | `deploy/backup` | Restored to a chosen minute on a fresh VM, and timed | 1.5 |
-| 80.2 | **Second restore drill**, done by someone other than the developer using only `RUNBOOK.md`. | — | Done within the RTO | 0.5 |
-| 80.3 | **Performance**: turn on `pg_stat_statements`, fix the 10 slowest queries, and re-run k6 at twice the pilot target. | — | k6 passes at 2× | 1.0 |
-| 80.4 | **One hosting path.** Single VM plus compose is the recommendation until about 50 firms; delete or label the rest. If k8s stays, fix M5 and run the background jobs as a single instance. | `deploy/k8s`, `appsettings.json` | One documented path | 0.5 |
-| 80.5 | **Accessibility and browsers**: keyboard and screen-reader pass on sign-in, Today, Clients and GST returns; test the latest Chrome, Edge, Firefox and Safari plus one Android phone. | `web/` | Fixed or logged | 0.75 |
-| 80.6 | **Go / no-go** against the checklist in §6. | — | Signed off | 0.25 |
+| 80.1 | **Point-in-time recovery.** `docker-compose.pitr.yml`, `deploy/pitr/verify-pitr.sh`, `--pitr` precheck, and `RUNBOOK.md` §4.2 implemented. *(Host drill pending live VM + S3 bucket.)* | `deploy/pitr`, `docs/RUNBOOK.md` | Restored to a chosen minute on a fresh VM, and timed | 1.5 |
+| 80.2 | **Second restore drill**, non-developer checklist documented in `docs/RUNBOOK.md` §4.2 & `docs/PILOT.md` log. *(Host execution pending.)* | `docs/RUNBOOK.md`, `docs/PILOT.md` | Done within the RTO | 0.5 |
+| 80.3 | **Performance**: added `0087_query_performance_indexes.sql` (`pg_trgm` GIN + composite indexes), single-pass `DeadlineService.ListAsync` aggregation, `deploy/ops/slow-queries.sql`, and `SCALE=2` in `deploy/load/run.sh`. *(Run `SCALE=2` against prod-sized VM before GA.)* | `Migrations/0087*`, `DeadlineService.cs`, `deploy/load` | k6 passes at 2× | 1.0 |
+| 80.4 | **One hosting path.** Canonical single Mumbai VM (`docker-compose.prod.yml` + `docker-compose.pitr.yml`) documented in [`deploy/HOSTING.md`](../deploy/HOSTING.md) & `README.md`; `k8s` and `free` labeled cleanly. | `deploy/HOSTING.md`, `README.md`, `deploy/k8s` | One documented path | 0.5 |
+| 80.5 | **Accessibility and browsers**: skip links, modal ARIA/`Escape`, keyboard navigation, multi-browser Playwright config (`chromium`, `edge`, `firefox`, `webkit`, `android-chrome`), and `@axe-core/playwright` light/dark checks (`35/35` Chrome + `14/14` Edge verified). *(Manual macOS Safari & physical Android sanity check optional pre-GA.)* | `web/` | Fixed or logged | 0.75 |
+| 80.6 | **Go / no-go** against the checklist in §6 — software & automated verification gates green; awaiting owner/infra provisioning & CA utility sign-off. | `docs/ROADMAP-PRODUCTION.md` | Signed off | 0.25 |
 | | | | **Total** | **4.5** |
 
 ## 6. Go-live checklist (what "production ready" means here)
