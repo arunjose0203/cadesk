@@ -12,6 +12,7 @@ export function LandingPage({ onStartTrial, onSignIn, onOpenTour, onOpenTestDriv
 
   return (
     <div style={{ fontFamily: 'var(--font-sans)', color: 'var(--text)', background: 'var(--card)', minHeight: '100vh' }}>
+      <a href="#main-content" className="skip-link">Skip to main content</a>
       {/* Navigation Header */}
       <header style={{ borderBottom: '1px solid var(--border)', background: 'var(--card)', position: 'sticky', top: 0, zIndex: 100 }}>
         <div className="landing-header">
@@ -27,7 +28,7 @@ export function LandingPage({ onStartTrial, onSignIn, onOpenTour, onOpenTestDriv
             </div>
           </div>
 
-          <nav className="landing-nav">
+          <nav className="landing-nav" aria-label="Landing navigation">
             <a href="#capabilities" style={{ textDecoration: 'none', color: 'var(--muted)', fontSize: '14px', fontWeight: 600 }}>Capabilities</a>
             <a href="#pricing" style={{ textDecoration: 'none', color: 'var(--muted)', fontSize: '14px', fontWeight: 600 }}>Pricing</a>
             <a href="#security" style={{ textDecoration: 'none', color: 'var(--muted)', fontSize: '14px', fontWeight: 600 }}>Two-Lock Security</a>
@@ -62,6 +63,7 @@ export function LandingPage({ onStartTrial, onSignIn, onOpenTour, onOpenTestDriv
       </header>
 
       {/* Hero Section */}
+      <main id="main-content" tabIndex={-1}>
       <section style={{ padding: '80px 24px 68px 24px', background: 'linear-gradient(135deg, #09152e 0%, #102a5c 60%, #1d4ed8 100%)', color: '#fff', textAlign: 'center' }}>
         <div style={{ maxWidth: '960px', margin: '0 auto' }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', background: 'rgba(255, 255, 255, 0.1)', border: '1px solid rgba(125, 211, 252, 0.35)', borderRadius: '24px', padding: '6px 16px', marginBottom: '24px' }}>
@@ -419,6 +421,7 @@ export function LandingPage({ onStartTrial, onSignIn, onOpenTour, onOpenTestDriv
           Start Your 14-Day Free Trial Now
         </button>
       </section>
+      </main>
 
       {/* Footer */}
       <footer style={{ borderTop: '1px solid rgba(255, 255, 255, 0.1)', background: '#060e1f', color: '#94a3b8', padding: '32px 24px', fontSize: '12px' }}>

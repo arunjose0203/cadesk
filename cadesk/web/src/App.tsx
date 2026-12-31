@@ -200,11 +200,13 @@ function Workspace() {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
         setPaletteOpen(o => !o)
+      } else if (e.key === 'Escape' && sidebarOpen) {
+        setSidebarOpen(false)
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  }, [sidebarOpen])
 
   useEffect(() => {
     if (user) {
@@ -313,7 +315,9 @@ function Workspace() {
           />
         )}
         {effectivePublicView === 'auth' && (
-          <main className="auth-shell">
+          <>
+          <a href="#main-content" className="skip-link">Skip to main content</a>
+          <main id="main-content" tabIndex={-1} className="auth-shell">
             <div className="auth-split">
               <div className="auth-brand-panel">
                 <div className="stack" style={{ gap: '18px' }}>
@@ -367,6 +371,7 @@ function Workspace() {
               </div>
             </div>
           </main>
+          </>
         )}
         <ProductTourModal
           isOpen={showTour}
@@ -390,7 +395,7 @@ function Workspace() {
 
   if (user.mfaSetupRequired) {
     return (
-      <main className="page">
+      <main id="main-content" tabIndex={-1} className="page">
         <header className="top">
           <div className="brand-badge">
             <div className="brand-icon">CA</div>
@@ -492,6 +497,7 @@ function Workspace() {
 
   return (
     <div className="app-shell">
+      <a href="#main-content" className="skip-link">Skip to main content</a>
       {sidebarOpen && <div className="app-sidebar-backdrop" onClick={() => setSidebarOpen(false)} aria-hidden="true" />}
 
       <aside className={`app-sidebar ${sidebarOpen ? 'open' : ''}`} aria-label="Desks">
@@ -540,6 +546,7 @@ function Workspace() {
                   type="button"
                   className="sidebar-section-title"
                   aria-expanded={!isCollapsed}
+                  aria-controls={`nav-group-${category.id}`}
                   onClick={() => setCollapsed(c => ({ ...c, [category.id]: !isCollapsed }))}
                 >
                   <span>{category.title}</span>
@@ -548,7 +555,9 @@ function Workspace() {
                     <Chevron />
                   </span>
                 </button>
-                {!isCollapsed && items.map(navButton)}
+                <div id={`nav-group-${category.id}`}>
+                  {!isCollapsed && items.map(navButton)}
+                </div>
               </div>
             )
           })}
@@ -620,7 +629,7 @@ function Workspace() {
           </div>
         </header>
 
-        <main className="app-content">
+        <main id="main-content" tabIndex={-1} className="app-content">
           {user.emailVerified === false && (
             <div className="notice small" style={{ marginBottom: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
               <span>

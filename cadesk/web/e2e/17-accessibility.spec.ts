@@ -49,3 +49,27 @@ test('sign-in works with the keyboard alone', async ({ page }) => {
   await page.keyboard.press('Enter')
   await expect(page.locator('.sidebar-footer')).toBeVisible()
 })
+
+test('skip link and Ctrl+K command palette work with keyboard on workspace screens', async ({ page }) => {
+  await signUpFirm(page)
+  await page.goto('/')
+  await expect(page.locator('main#main-content')).toBeVisible()
+
+  await page.keyboard.press('Tab')
+  const skip = page.getByRole('link', { name: 'Skip to main content' })
+  await expect(skip).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('main#main-content')).toBeFocused()
+
+  await page.keyboard.press('Control+k')
+  const dialog = page.getByRole('dialog', { name: 'Go to a desk' })
+  await expect(dialog).toBeVisible()
+  await page.keyboard.type('GSTR-1')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('heading', { name: /GSTR-1/i }).first()).toBeVisible()
+
+  await page.keyboard.press('Control+k')
+  await expect(dialog).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+})

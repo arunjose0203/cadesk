@@ -131,12 +131,12 @@ grant select, insert, update, delete on <t> to cadesk_app;
 
 ## Deploy and operate
 
-- **Production:** one VM with `docker-compose.prod.yml` (see `deploy/` and `deploy/precheck-prod.sh`). Release images are
+- **Canonical production path (up to ~50 firms):** one Mumbai VM with `docker-compose.prod.yml` (see [`deploy/HOSTING.md`](deploy/HOSTING.md) and `deploy/precheck-prod.sh`). Release images are
   built, Trivy-scanned and pushed to GHCR by `.github/workflows/release.yml`; deploy and roll back with
   `deploy/deploy.sh <commit-sha>`.
-- **Point-in-time recovery:** `docker-compose.pitr.yml` and `deploy/pitr/README.md`.
-- **Kubernetes (optional, larger installs):** `deploy/k8s` with `kubectl apply -k`.
-- **Operating it:** `docs/RUNBOOK.md` (restore, secret rotation, breach response, firm erasure, MFA recovery).
+- **Point-in-time recovery:** `docker-compose.pitr.yml`, `deploy/pitr/verify-pitr.sh`, and `deploy/pitr/README.md`.
+- **Kubernetes (optional HA >50 firms) & Free Eval PaaS:** documented in [`deploy/HOSTING.md`](deploy/HOSTING.md) (`deploy/k8s/`, `deploy/free/`).
+- **Operating it:** `docs/RUNBOOK.md` (restore & PITR drill, secret rotation, breach response, firm erasure, MFA recovery).
 - **Migration rule:** each release's migrations must work with the previous release's code (expand, migrate, contract),
   so a rollback never meets a schema it can't read.
 - **Production readiness status:** `docs/ROADMAP-PRODUCTION.md`.

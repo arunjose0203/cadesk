@@ -156,6 +156,30 @@ docker compose -f docker-compose.prod.yml exec -T \
    - **Settings → Payments** shows the Razorpay secret as set (proves `SecretStore` decryption works).
 4. Record the total restore duration in `docs/PILOT.md`.
 
+### 4.2 Point-in-Time Recovery (PITR) & Non-Developer Restore Drill (`Sprint 80.1–80.2`)
+
+Targets: **RPO ≤ 5 minutes** (continuous encrypted WAL push every ≤ 60s via `docker-compose.pitr.yml`), **RTO ≤ 4 hours**.
+
+1. **Routine health check (non-destructive):**
+   ```bash
+   ./deploy/pitr/verify-pitr.sh
+   ```
+2. **Quarterly / second restore drill (executed by a second operator using only this runbook on a spare/staging host):**
+   - Stop public writes and snapshot old data:
+     ```bash
+     docker compose -f docker-compose.prod.yml -f docker-compose.pitr.yml stop api web
+     docker compose -f docker-compose.prod.yml -f docker-compose.pitr.yml stop db
+     docker run --rm -v cadesk_pgdata:/data alpine sh -c 'rm -rf /data/pgdata.before-restore && mv /data/pgdata /data/pgdata.before-restore'
+     ```
+   - Restore to the chosen recovery timestamp (IST shown; replace with target minute):
+     ```bash
+     docker compose -f docker-compose.prod.yml -f docker-compose.pitr.yml run --rm -u postgres db \
+       pgbackrest --stanza=cadesk restore --type=time --target="2027-01-18 14:05:00+05:30" --target-action=promote
+     ```
+   - Also restore DataProtection `/keys` from the latest `dpkeys_<ts>.tar.gz.enc` (Section 4.1) if restoring onto a brand-new host.
+   - Temporarily set `Offboarding__PurgeEnabled=false` in `.env` until any firm erasures recorded in `firm_deletions` (Section 11) are re-verified.
+   - Start DB + API + Web (`./deploy/deploy.sh <active-sha>`), confirm `/health/ready` is `200`, verify TOTP sign-in and a client document fetch, then take a fresh full PITR base backup (`pgbackrest --stanza=cadesk backup --type=full`) and log elapsed RTO/minutes + operator initials in `docs/PILOT.md`.
+
 ---
 
 ## 5. Secret Rotation (`Sprint 75.7`)

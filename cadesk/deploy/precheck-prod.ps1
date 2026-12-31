@@ -10,6 +10,7 @@ param(
     [string]$TemplateFile = ".env.production.example",
     [switch]$InitEnv,
     [switch]$Force,
+    [switch]$Pitr,
     [string]$SiteUrl = ""
 )
 
@@ -124,6 +125,17 @@ if (-not (Test-Path $envPath)) {
     }
     if ([string]::IsNullOrWhiteSpace($envMap["BACKUP_S3_BUCKET"]) -and [string]::IsNullOrWhiteSpace($envMap["BACKUP_GCS_BUCKET"])) {
         $warnings.Add("Neither BACKUP_S3_BUCKET nor BACKUP_GCS_BUCKET is set; backups stay local to host volume only.")
+    }
+    if ($Pitr) {
+        foreach ($pk in @("PITR_S3_BUCKET", "PITR_S3_ENDPOINT", "PITR_S3_ACCESS_KEY", "PITR_S3_SECRET_KEY", "PITR_CIPHER_PASS")) {
+            $pval = $envMap[$pk]
+            if ([string]::IsNullOrWhiteSpace($pval) -or $pval -like "CHANGE_ME*" -or $pval -like "*YOUR_*") {
+                $issues.Add("-Pitr requires a valid $pk in .env.")
+            }
+        }
+        if ($envMap["PITR_CIPHER_PASS"] -and ($envMap["PITR_CIPHER_PASS"] -eq $envMap["BACKUP_ENCRYPTION_KEY"] -or $envMap["PITR_CIPHER_PASS"] -eq $envMap["BACKUP_KEYS_ENCRYPTION_KEY"])) {
+            $issues.Add("PITR_CIPHER_PASS must be distinct from BACKUP_ENCRYPTION_KEY and BACKUP_KEYS_ENCRYPTION_KEY.")
+        }
     }
 }
 

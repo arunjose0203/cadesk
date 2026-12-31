@@ -167,6 +167,8 @@ export function OnboardingWizard({ onSignedIn, onCancel, onSignIn }: OnboardingW
   }
 
   return (
+    <main id="main-content" tabIndex={-1}>
+      <a href="#main-content" className="skip-link">Skip to main content</a>
     <div style={{ maxWidth: '640px', margin: '40px auto', background: 'var(--card)', border: '1px solid var(--border)', borderRadius: '14px', boxShadow: '0 20px 30px -10px rgba(9, 21, 46, 0.14)', overflow: 'hidden' }}>
       {/* Wizard Header */}
       <div style={{ padding: '24px', background: 'linear-gradient(135deg, #09152e 0%, #102a5c 60%, #1d4ed8 100%)', color: '#ffffff' }}>
@@ -533,5 +535,6 @@ export function OnboardingWizard({ onSignedIn, onCancel, onSignIn }: OnboardingW
         )}
       </div>
     </div>
+    </main>
   )
 }

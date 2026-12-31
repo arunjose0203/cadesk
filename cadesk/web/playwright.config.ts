@@ -37,5 +37,21 @@ export default defineConfig({
         ...(process.env.E2E_CHROME ? { launchOptions: { executablePath: process.env.E2E_CHROME } } : {}),
       },
     },
+    ...(process.env.E2E_EDGE || process.env.E2E_ALL_BROWSERS === '1'
+      ? [{
+          name: 'edge',
+          use: {
+            ...devices['Desktop Edge'],
+            ...(process.env.E2E_EDGE ? { launchOptions: { executablePath: process.env.E2E_EDGE } } : { channel: 'msedge' as const }),
+          },
+        }]
+      : []),
+    ...(process.env.E2E_ALL_BROWSERS === '1'
+      ? [
+          { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+          { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+          { name: 'android-chrome', use: { ...devices['Pixel 7'] } },
+        ]
+      : []),
   ],
 })

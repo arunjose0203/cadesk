@@ -9,7 +9,9 @@ set -euo pipefail
 cd "$(dirname "$0")"
 : "${BASE_URL:?Set BASE_URL to the API, e.g. http://localhost:5080}"
 : "${OWNER_CS:?Set OWNER_CS to the owner connection string of the load-test database}"
-export BASE_URL FIRMS="${FIRMS:-50}" CLIENTS="${CLIENTS:-500}"
+SCALE="${SCALE:-1}"
+DEFAULT_FIRMS=$((50 * SCALE))
+export BASE_URL FIRMS="${FIRMS:-$DEFAULT_FIRMS}" CLIENTS="${CLIENTS:-500}"
 
 if command -v k6 >/dev/null; then K6=(k6); else K6=(docker run --rm -i --network host -e BASE_URL -e FIRMS -e CLIENTS -e USERS_PER_FIRM -e HOLD -e RAMP -v "$PWD:/load" -w /load grafana/k6); fi
 

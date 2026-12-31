@@ -11,12 +11,14 @@ ENV_FILE="${REPO_ROOT}/.env"
 TEMPLATE_FILE="${REPO_ROOT}/.env.production.example"
 INIT_ENV=false
 FORCE=false
+CHECK_PITR=false
 SITE_URL=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --init-env) INIT_ENV=true; shift ;;
     --force) FORCE=true; shift ;;
+    --pitr) CHECK_PITR=true; shift ;;
     --env) ENV_FILE="$2"; shift 2 ;;
     --site) SITE_URL="$2"; shift 2 ;;
     *) echo "Unknown argument: $1" >&2; exit 2 ;;
@@ -79,6 +81,14 @@ else
   if ! grep -q '^BACKUP_KEYS_ENCRYPTION_KEY=' "${ENV_FILE}"; then
     echo "  BACKUP_KEYS_ENCRYPTION_KEY (second passphrase for /keys) is missing in ${ENV_FILE}"
     FAIL=$((FAIL+1))
+  fi
+  if [[ "${CHECK_PITR}" == "true" ]]; then
+    for k in PITR_S3_BUCKET PITR_S3_ENDPOINT PITR_S3_ACCESS_KEY PITR_S3_SECRET_KEY PITR_CIPHER_PASS; do
+      if ! grep -q "^${k}=" "${ENV_FILE}" || grep -qE "^${k}=(CHANGE_ME|YOUR_|$)" "${ENV_FILE}"; then
+        echo "  --pitr enabled, but ${k} is missing or placeholder in ${ENV_FILE}"
+        FAIL=$((FAIL+1))
+      fi
+    done
   fi
 fi
 

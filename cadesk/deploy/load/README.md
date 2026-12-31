@@ -38,7 +38,14 @@ BASE_URL=http://localhost:5080 OWNER_CS="postgresql://cadesk_owner:owner_dev_pw@
 ```
 
 Smaller first run: `FIRMS=5 CLIENTS=100 HOLD=2m ./deploy/load/run.sh`.
-Options: `USERS_PER_FIRM` (default 3), `RAMP` (2m), `HOLD` (10m), `LOAD_PASSWORD`.
+**2× Pilot Gate Target (Sprint 80.3):** `SCALE=2 ./deploy/load/run.sh` (100 firms × 500 clients = 50,000 clients, 300 concurrent VUs).
+Options: `SCALE` (default 1), `USERS_PER_FIRM` (default 3), `RAMP` (2m), `HOLD` (10m), `LOAD_PASSWORD`.
+
+After any run, inspect the 10 slowest database queries using `pg_stat_statements`:
+
+```bash
+docker compose -f docker-compose.prod.yml exec -T db psql -U postgres -d cadesk < deploy/ops/slow-queries.sql
+```
 
 Run it against the same size of server you will use for the pilot (the production compose file gives the
 database 2 CPUs and 2 GB). While it runs, watch `/metrics` and the database's CPU; after it, look at

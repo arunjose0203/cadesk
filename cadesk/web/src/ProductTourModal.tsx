@@ -171,15 +171,23 @@ export function ProductTourModal({ isOpen, onClose, onStartTrial }: ProductTourM
   const current = tourSteps[step]
 
   return (
-    <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(9, 21, 46, 0.78)', backdropFilter: 'blur(4px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
-      <div style={{ background: 'var(--card)', color: 'var(--text)', border: '1px solid var(--border)', width: '100%', maxWidth: '680px', borderRadius: '14px', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.35)', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+    <div
+      style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(9, 21, 46, 0.78)', backdropFilter: 'blur(4px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}
+      onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="product-tour-title"
+        style={{ background: 'var(--card)', color: 'var(--text)', border: '1px solid var(--border)', width: '100%', maxWidth: '680px', borderRadius: '14px', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.35)', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}
+      >
         {/* Header */}
         <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
             <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--accent)', background: 'var(--accent-subtle)', padding: '3px 8px', borderRadius: '4px', textTransform: 'uppercase' }}>
               {current.tag} (Step {step + 1} of {tourSteps.length})
             </span>
-            <h2 style={{ fontSize: '18px', fontWeight: 700, margin: '6px 0 0 0', color: 'var(--text)' }}>
+            <h2 id="product-tour-title" style={{ fontSize: '18px', fontWeight: 700, margin: '6px 0 0 0', color: 'var(--text)' }}>
               {current.title}
             </h2>
           </div>
@@ -197,12 +205,15 @@ export function ProductTourModal({ isOpen, onClose, onStartTrial }: ProductTourM
           </div>
 
           {/* Progress dots */}
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '8px' }}>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: '8px' }} role="group" aria-label="Tour steps">
             {tourSteps.map((_, i) => (
-              <div
+              <button
                 key={i}
+                type="button"
+                aria-label={`Go to step ${i + 1} of ${tourSteps.length}`}
+                aria-current={i === step ? 'step' : undefined}
                 onClick={() => setStep(i)}
-                style={{ width: i === step ? '24px' : '8px', height: '8px', borderRadius: '4px', background: i === step ? 'var(--accent)' : 'var(--border)', cursor: 'pointer', transition: 'all 0.2s' }}
+                style={{ width: i === step ? '24px' : '10px', height: '10px', minWidth: 0, padding: 0, border: 'none', borderRadius: '999px', background: i === step ? 'var(--accent)' : 'var(--border)', cursor: 'pointer', transition: 'all 0.2s' }}
               />
             ))}
           </div>

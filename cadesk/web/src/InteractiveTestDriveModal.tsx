@@ -121,21 +121,36 @@ export function InteractiveTestDriveModal({ isOpen, onClose, onStartTrial }: Int
     return { currentAssets, fixedAssets, payables, disallowedAmount }
   }, [dataset, groupOverrides, flaggedIds])
 
+  useEffect(() => {
+    if (!isOpen) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [isOpen, onClose])
+
   if (!isOpen) return null
 
   const normalizedUdin = udin.trim().toUpperCase()
   const isUdinValid = /^[0-9A-Z]{18}$/.test(normalizedUdin) && (UDIN_REGEX.test(normalizedUdin) || /^\d{8}[A-Z0-9]{10}$/.test(normalizedUdin))
 
   return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.75)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
-      <div style={{ background: '#ffffff', color: '#16191d', width: '100%', maxWidth: '780px', borderRadius: '12px', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', overflow: 'hidden', display: 'flex', flexDirection: 'column', maxHeight: '90vh' }}>
+    <div
+      style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.75)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}
+      onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="test-drive-title"
+        style={{ background: '#ffffff', color: '#16191d', width: '100%', maxWidth: '780px', borderRadius: '12px', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', overflow: 'hidden', display: 'flex', flexDirection: 'column', maxHeight: '90vh' }}
+      >
         {/* Header */}
         <div style={{ padding: '18px 24px', background: '#16191d', color: '#ffffff', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
             <div style={{ fontSize: '11px', fontWeight: 700, color: '#5eead4', textTransform: 'uppercase', letterSpacing: '0.8px' }}>
               CaDesk • Live Interactive Sandbox
             </div>
-            <h2 style={{ fontSize: '19px', fontWeight: 700, margin: '4px 0 0 0', color: '#ffffff' }}>
+            <h2 id="test-drive-title" style={{ fontSize: '19px', fontWeight: 700, margin: '4px 0 0 0', color: '#ffffff' }}>
               3-Minute Interactive Test Drive (No Sign-Up Needed)
             </h2>
           </div>
@@ -167,7 +182,7 @@ export function InteractiveTestDriveModal({ isOpen, onClose, onStartTrial }: Int
         </div>
 
         {/* Workbench Tabs */}
-        <div style={{ padding: '10px 24px 0', borderBottom: '1px solid #e2e8f0', display: 'flex', gap: '16px', background: '#ffffff' }}>
+        <div role="tablist" aria-label="Interactive sandbox desks" style={{ padding: '10px 24px 0', borderBottom: '1px solid #e2e8f0', display: 'flex', gap: '16px', background: '#ffffff' }}>
           {([
             ['tb', '1. Schedule III TB Mapper'],
             ['forensics', '2. Sec 40A(3) Cash Forensics'],
@@ -176,6 +191,8 @@ export function InteractiveTestDriveModal({ isOpen, onClose, onStartTrial }: Int
             <button
               key={id}
               type="button"
+              role="tab"
+              aria-selected={tab === id}
               onClick={() => setTab(id)}
               style={{
                 padding: '8px 4px',
