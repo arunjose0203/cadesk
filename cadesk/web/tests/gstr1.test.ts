@@ -253,6 +253,27 @@ test('amendments: B2BA and CDNRA carry the original number and date; kept out of
   assert.equal(r.json!.b2b, undefined)
 })
 
+test('amended notes to unregistered customers (CDNURA): exports and B2C large, not B2C small', () => {
+  const original = { originalDocNumber: 'CN-1', originalDocDate: '2026-08-10' }
+  const r = run([
+    line({ docNumber: 'CN-11', docKind: 'CRN', exportType: 'WPAY', igst: 180, cgst: 0, sgst: 0, ...original }),
+    line({ docNumber: 'CN-12', docKind: 'CRN', placeOfSupply: '29', igst: 180, cgst: 0, sgst: 0, originalInvoiceValue: 150000, ...original }),
+  ])
+  assert.deepEqual(errors(r), [])
+  const notes = r.json!.cdnura as Record<string, unknown>[]
+  assert.deepEqual(notes.map(n => [n.typ, n.ont_num, n.ont_dt, n.nt_num, n.pos]), [
+    ['EXPWP', 'CN-1', '10-08-2026', 'CN-11', undefined],
+    ['B2CL', 'CN-1', '10-08-2026', 'CN-12', '29'],
+  ])
+  assert.equal(r.json!.cdnur, undefined)
+  assert.equal(r.json!.hsn, undefined)
+  const section = r.sections.find(s => s.key === 'cdnura')!
+  assert.deepEqual([section.documents, section.taxable, section.igst], [2, -2000, -360])
+
+  const small = run([line({ docNumber: 'CN-13', docKind: 'CRN', placeOfSupply: '29', igst: 180, cgst: 0, sgst: 0, originalInvoiceValue: 5000, ...original })])
+  assert.ok(errors(small).some(m => m.includes('B2CSA')))
+})
+
 test('amendment checks: original in this period, missing date, B2C small amendment', () => {
   assert.ok(errors(run([line({ customerGstin: KL_CUST, originalDocNumber: 'X-1', originalDocDate: '2026-10-01' })])).some(m => m.includes('Correct the document itself')))
   assert.ok(errors(run([line({ customerGstin: KL_CUST, originalDocNumber: 'X-1' })])).some(m => m.includes('Original Document Date')))

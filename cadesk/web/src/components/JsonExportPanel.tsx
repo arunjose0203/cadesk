@@ -1,6 +1,8 @@
 import React, { useState } from 'react'
 import type { IncomeTaxJsonExportResult } from '../api'
 import { download, errorText, saveGeneratedDocument } from '../gst/vault'
+import { SchemaNotice } from '../shell/SchemaNotice'
+import type { BuiltInSchemaKey } from '../shell/schemaCurrency.ts'
 
 type Props = {
   title: string
@@ -8,6 +10,8 @@ type Props = {
   clientId: string
   fy: string
   vaultTypeCode: string
+  schemaKey?: BuiltInSchemaKey
+  targetPeriod?: string | null
   generating: boolean
   result: IncomeTaxJsonExportResult | null
   onGenerate: () => void
@@ -20,6 +24,8 @@ export const JsonExportPanel: React.FC<Props> = ({
   clientId,
   fy,
   vaultTypeCode,
+  schemaKey,
+  targetPeriod,
   generating,
   result,
   onGenerate,
@@ -76,6 +82,8 @@ export const JsonExportPanel: React.FC<Props> = ({
           {generating ? 'Validating against CBDT Schema...' : 'Generate & Validate Official JSON'}
         </button>
       </div>
+
+      {schemaKey && <SchemaNotice schemaKey={schemaKey} targetPeriod={targetPeriod ?? fy} />}
 
       {children}
 

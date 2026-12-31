@@ -305,13 +305,13 @@ export default function ConnectedBankingDesk({ accounts, onRefreshAccounts }: Co
           </div>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <h2 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700 }}>Direct Connected Banking &amp; Payout Desk</h2>
-              <span style={{ backgroundColor: 'rgba(2, 132, 199, 0.15)', color: 'var(--accent)', padding: '2px 8px', borderRadius: '9999px', fontSize: '0.7rem', fontWeight: 600 }}>
-                API Gateway Live
+              <h2 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700 }}>Bank Payout &amp; Challan Staging Desk</h2>
+              <span style={{ backgroundColor: 'rgba(245, 158, 11, 0.16)', color: '#d97706', padding: '2px 8px', borderRadius: '9999px', fontSize: '0.7rem', fontWeight: 600 }}>
+                Offline Prep / Staging
               </span>
             </div>
             <p style={{ margin: '2px 0 0', color: 'var(--muted)', fontSize: '0.85rem' }}>
-              Open Banking real-time statement syncs &amp; Maker-Checker payment disbursements (ICICI / HDFC / Axis / Open)
+              Stages Maker-Checker vendor payment batches &amp; tax challans for bank portal upload (no live bank transfer or Account Aggregator debit is executed)
             </p>
           </div>
         </div>
@@ -671,10 +671,10 @@ export default function ConnectedBankingDesk({ accounts, onRefreshAccounts }: Co
       {activeTab === 'challans' && (
         <div style={{ backgroundColor: 'var(--card)', border: '1px solid var(--border)', borderRadius: '16px', padding: '1.5rem', maxWidth: '800px' }}>
           <h3 style={{ margin: '0 0 0.5rem', fontSize: '1.15rem', fontWeight: 700 }}>
-            1-Click Statutory Tax Challan Direct Debit (ITNS 280 / 281 / PMT-06)
+            Statutory Tax Challan Batch Prep (ITNS 280 / 281 / PMT-06)
           </h3>
           <p style={{ color: 'var(--muted)', fontSize: '0.85rem', margin: '0 0 1.25rem' }}>
-            Compiles a statutory tax challan directly into the Maker-Checker payout queue for automatic direct debit from client corporate bank account.
+            Stages a statutory tax challan inside the Maker-Checker review queue for partner sign-off and manual portal remittance (does not auto-debit client bank accounts).
           </p>
 
           <form onSubmit={handleScheduleTaxChallan}>

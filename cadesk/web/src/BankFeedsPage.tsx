@@ -361,10 +361,10 @@ export const BankFeedsPage: React.FC<BankFeedsPageProps> = ({ isFeatureEnabled }
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
         <div>
           <h1 style={{ margin: '0 0 6px 0', fontSize: '24px', fontWeight: 700 }}>
-            Cash & Bank Feeds / BRS Auto-Matcher
+            Bank Statement Import &amp; BRS Matcher
           </h1>
           <p style={{ margin: 0, color: 'var(--muted)', fontSize: '14px' }}>
-            Multi-Bank Statement Parser, Automated Reconciliation & Statutory BRS Generator (Sprint 20)
+            CSV/OFX Bank Statement Parser, Rule-Based Categorization, Forensic Scans &amp; Statutory BRS Generator
           </p>
         </div>
         <div style={{ display: 'flex', gap: '10px' }}>
@@ -396,7 +396,7 @@ export const BankFeedsPage: React.FC<BankFeedsPageProps> = ({ isFeatureEnabled }
           <div style={{ fontSize: '24px', fontWeight: 700, marginTop: '4px' }}>{accounts.length}</div>
         </div>
         <div className="card" style={{ padding: '16px', borderRadius: '8px', border: '1px solid var(--border)' }}>
-          <div style={{ fontSize: '13px', color: 'var(--muted)' }}>Total Live Bank Balance</div>
+          <div style={{ fontSize: '13px', color: 'var(--muted)' }}>Statement Closing Balance</div>
           <div style={{ fontSize: '24px', fontWeight: 700, marginTop: '4px', color: 'var(--success)' }}>
             {formatCurrency(accounts.reduce((sum, a) => sum + (a.currentBalance || a.openingBalance || 0), 0))}
           </div>
@@ -464,7 +464,7 @@ export const BankFeedsPage: React.FC<BankFeedsPageProps> = ({ isFeatureEnabled }
             color: activeTab === 'transactions' ? 'var(--primary, #1976d2)' : 'inherit'
           }}
         >
-          Transactions & Ledger Feed ({transactions.length})
+          Imported Transactions ({transactions.length})
         </button>
         <button
           onClick={() => setActiveTab('brs')}

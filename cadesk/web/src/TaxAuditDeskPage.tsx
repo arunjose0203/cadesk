@@ -874,6 +874,8 @@ export function TaxAuditDeskPage({ can }: { can: (p: string) => boolean }) {
                   clientId={selectedAssessment.clientId}
                   fy={selectedAssessment.financialYear}
                   vaultTypeCode="TAX_AUDIT"
+                  schemaKey="FORM-3CD"
+                  targetPeriod={selectedAssessment.assessmentYear}
                   generating={exporting3Cd}
                   result={form3CdExport}
                   onGenerate={async () => {

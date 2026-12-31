@@ -75,3 +75,63 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
       - run: npm run lint -- --max-warnings 0 # 79.4: warnings fail CI
       - run: npm run build
+      - run: npm test
+
+  # 73.9: the browser tests against the real API and database, as in web/playwright.config.ts
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: cadesk
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: cadesk/web/package-lock.json
+      - name: Create database roles
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f deploy/db-init.sql
+      - run: dotnet build src/CaDesk.Api -c Release
+      - run: npm ci
+        working-directory: cadesk/web
+      - run: npx playwright install --with-deps chromium
+        working-directory: cadesk/web
+      - name: Start the API and the web app
+        env:
+          RateLimits__AuthPerMinute: "1000"
+          RateLimits__PortalPerMinute: "1000"
+        run: |
+          dotnet run --no-build -c Release --project src/CaDesk.Api > api.log 2>&1 &
+          (cd web && npm run dev > ../web.log 2>&1) &
+          for url in http://localhost:5080/health/ready http://localhost:5173/; do
+            timeout 120 sh -c "until curl -fsS $url > /dev/null; do sleep 2; done"
+          done
+      - run: npm run e2e
+        working-directory: cadesk/web
+      - name: Server logs
+        if: failure()
+        run: tail -n 200 api.log web.log
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            cadesk/web/playwright-report
+            cadesk/web/test-results
+          retention-days: 7

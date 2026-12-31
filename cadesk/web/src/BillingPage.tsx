@@ -1,7 +1,8 @@
 import { useEffect, useState, useCallback } from 'react'
-import { api, type Client, type Invoice, type TimeEntry, type BillingSummary, type TimesheetSummary } from './api'
+import { api, apiText, type Client, type Invoice, type TimeEntry, type BillingSummary, type TimesheetSummary } from './api'
 import { fmtDate } from './format'
 import { PaymentLinkButton } from './billing/PaymentLinkButton'
+import { PdfActions } from './pdf/PdfActions'
 
 export default function BillingPage({ can, meId }: { can: (p: string) => boolean; meId: string }) {
   const canManageBilling = can('billing.manage')
@@ -29,6 +30,7 @@ export default function BillingPage({ can, meId }: { can: (p: string) => boolean
     d.setDate(d.getDate() + 15)
     return d.toISOString().slice(0, 10)
   })
+  const [invAddress, setInvAddress] = useState('')
   const [invNotes, setInvNotes] = useState('Payment due within 15 days.')
   const [invItems, setInvItems] = useState<Array<{ description: string; sacCode: string; quantity: number; unitPrice: number; gstRate: number; timeEntryId?: string }>>([
     { description: 'Professional Accounting & Filing Services', sacCode: '9982', quantity: 1, unitPrice: 5000, gstRate: 18 }
@@ -156,11 +158,13 @@ export default function BillingPage({ can, meId }: { can: (p: string) => boolean
           dueDate: invDueDate,
           currency: 'INR',
           notes: invNotes,
+          recipientAddress: invAddress,
           items: invItems,
           timeEntryIds: selectedTimeEntries.map(x => x.id)
         })
       })
       setShowNewInvoice(false)
+      setInvAddress('')
       loadInvoices()
     } catch (err: unknown) {
       if (err instanceof Error) setError(err.message)
@@ -355,6 +359,13 @@ export default function BillingPage({ can, meId }: { can: (p: string) => boolean
             </div>
           </div>
 
+          {invoices.some(i => i.supplierGstin === '' && i.status !== 'cancelled') && (
+            <p role="note" className="small" style={{ margin: '0 0 1rem' }}>
+              Some invoices don't have your firm's GSTIN, so they print as proforma invoices, not tax invoices. Enter your
+              GSTIN, address and bank details in Settings → Billing, then create those invoices again.
+            </p>
+          )}
+
           <table className="data-table">
             <thead>
               <tr>
@@ -363,7 +374,7 @@ export default function BillingPage({ can, meId }: { can: (p: string) => boolean
                 <th>Issue Date</th>
                 <th>Due Date</th>
                 <th>Subtotal</th>
-                <th>GST (18%)</th>
+                <th>GST</th>
                 <th>Total</th>
                 <th>Balance Due</th>
                 <th>Status</th>
@@ -407,6 +418,11 @@ export default function BillingPage({ can, meId }: { can: (p: string) => boolean
                       </td>
                       <td>
                         <div className="row" style={{ gap: '0.25rem' }}>
+                          <PdfActions
+                            title={`Invoice ${inv.invoiceNumber}`}
+                            options={{}}
+                            source={() => apiText(`/api/invoices/${inv.id}/html`)}
+                          />
                           {inv.balanceDue > 0 && inv.status !== 'cancelled' && (
                             <button
                               className="small primary"
@@ -547,6 +563,10 @@ export default function BillingPage({ can, meId }: { can: (p: string) => boolean
                 <div>
                   <label>Due Date *</label>
                   <input type="date" value={invDueDate} onChange={e => setInvDueDate(e.target.value)} required />
+                </div>
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <label htmlFor="inv-address">Client's billing address (printed on the invoice)</label>
+                  <input id="inv-address" value={invAddress} maxLength={300} onChange={e => setInvAddress(e.target.value)} />
                 </div>
               </div>
 
@@ -701,7 +721,7 @@ export default function BillingPage({ can, meId }: { can: (p: string) => boolean
                   <strong>₹{invSubtotal.toFixed(2)}</strong>
                 </div>
                 <div className="row spread" style={{ marginBottom: '0.25rem', fontSize: '0.875rem', color: 'var(--muted)' }}>
-                  <span>CGST (9%) + SGST (9%):</span>
+                  <span>GST:</span>
                   <span>₹{invTaxTotal.toFixed(2)}</span>
                 </div>
                 <div className="row spread" style={{ borderTop: '1px solid var(--border)', paddingTop: '0.5rem', fontSize: '1.1rem', color: 'var(--text)' }}>

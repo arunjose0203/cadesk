@@ -1075,6 +1075,20 @@ export function TaxPage() {
                   clientId={selectedComputation.clientId}
                   fy={selectedComputation.financialYear}
                   vaultTypeCode="ITR"
+                  schemaKey={
+                    selectedComputation.taxpayerCategory === 'trust'
+                      ? 'ITR-7'
+                      : selectedComputation.taxpayerCategory === 'firm'
+                        ? 'ITR-5'
+                        : selectedComputation.taxpayerCategory === 'company'
+                          ? 'ITR-6'
+                          : selectedComputation.extendedPersonalComputation?.returnFormType === 'ITR-3'
+                            ? 'ITR-3'
+                            : selectedComputation.extendedPersonalComputation?.returnFormType === 'ITR-2'
+                              ? 'ITR-2'
+                              : 'ITR-1'
+                  }
+                  targetPeriod={selectedComputation.assessmentYear}
                   generating={exportingItr1}
                   result={itr1Export}
                   onGenerate={async () => {

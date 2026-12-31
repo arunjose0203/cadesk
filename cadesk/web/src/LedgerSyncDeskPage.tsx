@@ -392,9 +392,9 @@ export function LedgerSyncDeskPage() {
           <div className="flex items-center gap-3">
             <span className="text-3xl">🔄</span>
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">Bank & Ledger Auto-Reconciliation Engine</h1>
+              <h1 className="text-2xl font-bold text-gray-900">Bank &amp; Ledger Reconciliation Desk</h1>
               <p className="text-sm text-gray-500 mt-1">
-                Real-time Tally Prime & Busy Sync Agent with AI Probabilistic Discrepancy Matcher & 2-Way Audited Adjustment Posting
+                Deterministic voucher-to-bank matching &amp; TallyPrime XML adjustment staging (requires running the local Windows bridge on port 9000 for live sync)
               </p>
             </div>
           </div>
@@ -404,20 +404,20 @@ export function LedgerSyncDeskPage() {
             onClick={() => setShowAgentModal(true)}
             className="inline-flex items-center px-3.5 py-2 border border-gray-300 text-sm font-medium rounded-lg text-gray-700 bg-white hover:bg-gray-50 shadow-sm"
           >
-            🔌 + Register Sync Agent
+            🔌 + Register Bridge Config
           </button>
           <button
             onClick={() => setShowOutgoingModal(true)}
             className="inline-flex items-center px-3.5 py-2 border border-gray-300 text-sm font-medium rounded-lg text-gray-700 bg-white hover:bg-gray-50 shadow-sm"
           >
-            📤 Push Audited Voucher
+            📤 Stage Audited Voucher
           </button>
           <button
             onClick={handleRunReconciliation}
             disabled={reconciling}
             className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-lg shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50"
           >
-            {reconciling ? 'Matching...' : '⚡ Run AI Auto-Reconciliation'}
+            {reconciling ? 'Matching...' : '⚡ Run Auto-Match Rules'}
           </button>
         </div>
       </div>

@@ -15,6 +15,10 @@ test('raise an invoice, send it and record the payment', async ({ page }) => {
 
   const row = page.locator('tr', { hasText: 'Thomas & Sons Builders' }).first()
   await expect(row).toContainText('draft')
+  await expect(page.getByText(/print as proforma invoices/)).toBeVisible()
+  const download = page.waitForEvent('download')
+  await row.getByRole('button', { name: 'Download PDF' }).click()
+  expect((await download).suggestedFilename()).toMatch(/^Invoice-.*\.pdf$/)
   await row.getByRole('button', { name: 'Send' }).click()
   await expect(row).toContainText('sent')
 

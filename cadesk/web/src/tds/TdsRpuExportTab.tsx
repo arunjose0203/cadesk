@@ -7,6 +7,7 @@ import {
   type TdsReturnExportResult,
 } from '../api'
 import { download, errorText, saveGeneratedDocument } from '../gst/vault'
+import { SchemaNotice } from '../shell/SchemaNotice'
 import {
   DEDUCTOR_TYPES,
   TDS_STATE_CODES,
@@ -365,6 +366,9 @@ export const TdsRpuExportTab: React.FC<Props> = ({
               {generating ? 'Validating & Building...' : 'Validate & Generate RPU .txt'}
             </button>
           </div>
+        </div>
+        <div style={{ marginTop: '12px' }}>
+          <SchemaNotice schemaKey="TDS-FVU" targetPeriod={financialYear} />
         </div>
       </div>
 

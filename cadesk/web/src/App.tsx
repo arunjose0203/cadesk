@@ -533,7 +533,7 @@ function Workspace() {
           {nav.map(category => {
             const items = category.items.filter(i => i.visible)
             if (items.length === 0) return null
-            const isCollapsed = Boolean(collapsed[category.id]) && !items.some(i => i.id === page)
+            const isCollapsed = (collapsed[category.id] ?? Boolean(category.defaultCollapsed)) && !items.some(i => i.id === page)
             return (
               <div key={category.id} className="sidebar-section">
                 <button

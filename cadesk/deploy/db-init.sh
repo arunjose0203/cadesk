@@ -20,4 +20,8 @@ SELECT format('ALTER ROLE cadesk_app WITH PASSWORD %L', :'app_pw')\gexec
 
 SELECT 'CREATE DATABASE cadesk OWNER cadesk_owner'
 WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'cadesk')\gexec
+
+-- slow-query statistics (Sprint 80.3); read them with deploy/ops/slow-queries.sql
+\connect cadesk
+CREATE EXTENSION IF NOT EXISTS pg_stat_statements;
 EOSQL

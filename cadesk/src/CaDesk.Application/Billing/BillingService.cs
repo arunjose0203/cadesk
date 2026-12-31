@@ -1,11 +1,12 @@
 using CaDesk.Application.Abstractions;
 using CaDesk.Application.Clients;
+using CaDesk.Application.Configuration;
 using CaDesk.Domain.Billing;
 using Microsoft.EntityFrameworkCore;
 
 namespace CaDesk.Application.Billing;
 
-public class BillingService(IAppDbContext db, ITenantContext tenant)
+public class BillingService(IAppDbContext db, ITenantContext tenant, ISettings settings)
 {
     private const string InvoiceSequenceEntity = "client_invoice";
     private const string DefaultPrefixPattern = "INV/{FY}/{SEQ:4}";
@@ -164,21 +165,16 @@ public class BillingService(IAppDbContext db, ITenantContext tenant)
 
         var invoiceNumber = await GenerateNextInvoiceNumberAsync(req.IssueDate, ct);
 
-        var firm = await db.Firms.FirstOrDefaultAsync(x => x.Id == tenant.FirmId, ct);
-        var supplierGstin = !string.IsNullOrWhiteSpace(req.SupplierGstin) ? req.SupplierGstin.Trim().ToUpperInvariant()
-            : (firm?.TaxIds.GetValueOrDefault("GSTIN") ?? "32AAACB1234F1Z5");
-        var supplierStateCode = GstInvoiceEngine.ExtractStateCode(supplierGstin, "32");
-        var supplierState = GstInvoiceEngine.GetStateName(supplierStateCode);
-        var supplierName = firm?.LegalName ?? firm?.Name ?? "Chartered Accountants Firm";
-
+        var supplier = await LoadSupplierAsync(req.SupplierGstin, ct);
         var recipientGstin = !string.IsNullOrWhiteSpace(req.RecipientGstin) ? req.RecipientGstin.Trim().ToUpperInvariant()
             : (client.TaxIds.GetValueOrDefault("GSTIN") ?? "");
-        var recipientStateCode = GstInvoiceEngine.ExtractStateCode(recipientGstin, supplierStateCode);
-        var recipientState = GstInvoiceEngine.GetStateName(recipientStateCode);
+        var recipientStateCode = GstInvoiceEngine.ExtractStateCode(recipientGstin, supplier.StateCode);
+        var recipientState = StateName(recipientStateCode);
         var recipientLegalName = client.LegalName ?? client.Name;
 
-        var placeOfSupply = !string.IsNullOrWhiteSpace(req.PlaceOfSupply) ? req.PlaceOfSupply.Trim() : $"{recipientStateCode}-{recipientState}";
-        var isInterState = GstInvoiceEngine.IsInterState(supplierStateCode, recipientStateCode);
+        var placeOfSupply = !string.IsNullOrWhiteSpace(req.PlaceOfSupply) ? req.PlaceOfSupply.Trim()
+            : recipientStateCode.Length > 0 ? $"{recipientStateCode}-{recipientState}" : "";
+        var isInterState = IsInterState(supplier.StateCode, recipientStateCode);
         var isReverseCharge = req.IsReverseCharge ?? false;
 
         var invoice = new Invoice
@@ -193,14 +189,14 @@ public class BillingService(IAppDbContext db, ITenantContext tenant)
             Notes = req.Notes?.Trim(),
             Terms = req.Terms?.Trim(),
             CreatedBy = currentUserId,
-            SupplierName = supplierName,
-            SupplierAddress = "Chartered Accountants Bhavan, MG Road, Ernakulam, Kerala - 682016",
-            SupplierGstin = supplierGstin,
-            SupplierState = supplierState,
-            SupplierStateCode = supplierStateCode,
+            SupplierName = supplier.Name,
+            SupplierAddress = supplier.Address,
+            SupplierGstin = supplier.Gstin,
+            SupplierState = StateName(supplier.StateCode),
+            SupplierStateCode = supplier.StateCode,
             RecipientLegalName = recipientLegalName,
             RecipientTradeName = client.Name,
-            RecipientAddress = "Client Registered Office Address",
+            RecipientAddress = req.RecipientAddress?.Trim() ?? "",
             RecipientGstin = recipientGstin,
             RecipientState = recipientState,
             RecipientStateCode = recipientStateCode,
@@ -210,64 +206,7 @@ public class BillingService(IAppDbContext db, ITenantContext tenant)
             IsInterState = isInterState
         };
 
-        decimal subtotal = 0;
-        decimal cgstTotal = 0;
-        decimal sgstTotal = 0;
-        decimal igstTotal = 0;
-
-        foreach (var itemInput in allItems)
-        {
-            if (string.IsNullOrWhiteSpace(itemInput.Description))
-                throw new RequestValidationException("Description", "Item description is required.");
-
-            var qty = Math.Max(0.01m, itemInput.Quantity);
-            var rate = Math.Max(0, itemInput.UnitPrice);
-            var gst = Math.Max(0, itemInput.GstRate ?? 18.00m);
-            var unit = !string.IsNullOrWhiteSpace(itemInput.Unit) ? itemInput.Unit.Trim().ToUpperInvariant() : "NOS";
-
-            var lineAmount = Math.Round(qty * rate, 2);
-            var (cgstRate, cgstAmt, sgstRate, sgstAmt, igstRate, igstAmt) =
-                GstInvoiceEngine.CalculateItemTax(lineAmount, gst, isInterState);
-
-            var lineTax = cgstAmt + sgstAmt + igstAmt;
-            var lineTotal = lineAmount + lineTax;
-
-            subtotal += lineAmount;
-            cgstTotal += cgstAmt;
-            sgstTotal += sgstAmt;
-            igstTotal += igstAmt;
-
-            var item = new InvoiceItem
-            {
-                FirmId = tenant.FirmId,
-                InvoiceId = invoice.Id,
-                Description = itemInput.Description.Trim(),
-                SacCode = itemInput.SacCode?.Trim() ?? GstInvoiceEngine.DefaultSacFinancialAudit,
-                Unit = unit,
-                Quantity = qty,
-                UnitPrice = rate,
-                GstRate = gst,
-                CgstRate = cgstRate,
-                CgstAmount = cgstAmt,
-                SgstRate = sgstRate,
-                SgstAmount = sgstAmt,
-                IgstRate = igstRate,
-                IgstAmount = igstAmt,
-                Amount = lineAmount,
-                TaxAmount = lineTax,
-                TotalAmount = lineTotal,
-                TimeEntryId = itemInput.TimeEntryId
-            };
-
-            invoice.Items.Add(item);
-        }
-
-        invoice.Subtotal = subtotal;
-        invoice.CgstAmount = cgstTotal;
-        invoice.SgstAmount = sgstTotal;
-        invoice.IgstAmount = igstTotal;
-        invoice.TaxAmount = cgstTotal + sgstTotal + igstTotal;
-        invoice.TotalAmount = subtotal + invoice.TaxAmount;
+        SetItems(invoice, allItems);
         invoice.PaidAmount = 0;
 
         db.Invoices.Add(invoice);
@@ -321,45 +260,25 @@ public class BillingService(IAppDbContext db, ITenantContext tenant)
         invoice.Terms = req.Terms?.Trim();
         invoice.UpdatedBy = currentUserId;
 
+        // the firm's details may have been entered since the draft was made; they decide CGST + SGST or IGST
+        var supplier = await LoadSupplierAsync(invoice.SupplierGstin, ct);
+        invoice.SupplierName = supplier.Name;
+        invoice.SupplierAddress = supplier.Address;
+        invoice.SupplierGstin = supplier.Gstin;
+        invoice.SupplierStateCode = supplier.StateCode;
+        invoice.SupplierState = StateName(supplier.StateCode);
+        if (string.IsNullOrEmpty(invoice.RecipientStateCode) && supplier.StateCode.Length > 0)
+        {
+            invoice.RecipientStateCode = invoice.PlaceOfSupplyStateCode = supplier.StateCode;
+            invoice.RecipientState = StateName(supplier.StateCode);
+            if (string.IsNullOrEmpty(invoice.PlaceOfSupply)) invoice.PlaceOfSupply = $"{supplier.StateCode}-{invoice.RecipientState}";
+        }
+        invoice.IsInterState = IsInterState(supplier.StateCode, invoice.RecipientStateCode);
+
         // Replace line items
         db.InvoiceItems.RemoveRange(invoice.Items);
         invoice.Items.Clear();
-
-        decimal subtotal = 0;
-        decimal taxAmount = 0;
-
-        foreach (var itemInput in req.Items)
-        {
-            var qty = Math.Max(0.01m, itemInput.Quantity);
-            var rate = Math.Max(0, itemInput.UnitPrice);
-            var gst = Math.Max(0, itemInput.GstRate ?? 18.00m);
-
-            var lineAmount = Math.Round(qty * rate, 2);
-            var lineTax = Math.Round(lineAmount * gst / 100m, 2);
-            var lineTotal = lineAmount + lineTax;
-
-            subtotal += lineAmount;
-            taxAmount += lineTax;
-
-            invoice.Items.Add(new InvoiceItem
-            {
-                FirmId = tenant.FirmId,
-                InvoiceId = invoice.Id,
-                Description = itemInput.Description.Trim(),
-                SacCode = itemInput.SacCode?.Trim() ?? "9982",
-                Quantity = qty,
-                UnitPrice = rate,
-                GstRate = gst,
-                Amount = lineAmount,
-                TaxAmount = lineTax,
-                TotalAmount = lineTotal,
-                TimeEntryId = itemInput.TimeEntryId
-            });
-        }
-
-        invoice.Subtotal = subtotal;
-        invoice.TaxAmount = taxAmount;
-        invoice.TotalAmount = subtotal + taxAmount;
+        SetItems(invoice, req.Items);
 
         await db.SaveChangesAsync(ct);
         return await GetInvoiceByIdAsync(invoice.Id, ct);
@@ -510,7 +429,76 @@ public class BillingService(IAppDbContext db, ITenantContext tenant)
             ?? throw new BusinessRuleException("Invoice not found.", 404);
 
         var firm = await db.Firms.AsNoTracking().FirstOrDefaultAsync(x => x.Id == tenant.FirmId, ct);
-        return GstInvoiceEngine.GenerateRule46TaxInvoiceHtml(invoice, firm, invoice.Client);
+        return GstInvoiceEngine.GenerateRule46TaxInvoiceHtml(invoice, firm, invoice.Client,
+            await settings.GetAsync(Keys.BankDetails, ct: ct), await settings.GetAsync(Keys.UpiId, ct: ct));
+    }
+
+    private sealed record Supplier(string Name, string Address, string Gstin, string StateCode);
+
+    /// <summary>The firm as it is printed on its invoices. Anything not entered in Settings stays blank.</summary>
+    private async Task<Supplier> LoadSupplierAsync(string? gstin, CancellationToken ct)
+    {
+        var firm = await db.Firms.FirstOrDefaultAsync(x => x.Id == tenant.FirmId, ct);
+        if (string.IsNullOrWhiteSpace(gstin)) gstin = await settings.GetAsync(Keys.SupplierGstin, ct: ct);
+        if (string.IsNullOrWhiteSpace(gstin)) gstin = firm?.TaxIds.GetValueOrDefault("GSTIN");
+        gstin = (gstin ?? "").Trim().ToUpperInvariant();
+        return new Supplier(
+            firm?.LegalName ?? firm?.Name ?? "",
+            await settings.GetAsync(Keys.SupplierAddress, ct: ct),
+            gstin,
+            GstInvoiceEngine.ExtractStateCode(gstin, ""));
+    }
+
+    private static string StateName(string stateCode) => stateCode.Length > 0 ? GstInvoiceEngine.GetStateName(stateCode) : "";
+
+    /// <summary>Without the firm's GSTIN its state is not known; the invoice is a proforma, shown as intra-state.</summary>
+    private static bool IsInterState(string supplierStateCode, string recipientStateCode) =>
+        supplierStateCode.Length > 0 && GstInvoiceEngine.IsInterState(supplierStateCode, recipientStateCode);
+
+    /// <summary>Adds the lines with CGST + SGST or IGST worked out, and sets the invoice totals.</summary>
+    private void SetItems(Invoice invoice, IEnumerable<InvoiceItemInput> inputs)
+    {
+        invoice.Subtotal = invoice.CgstAmount = invoice.SgstAmount = invoice.IgstAmount = 0;
+        foreach (var input in inputs)
+        {
+            if (string.IsNullOrWhiteSpace(input.Description))
+                throw new RequestValidationException("Description", "Item description is required.");
+
+            var qty = Math.Max(0.01m, input.Quantity);
+            var rate = Math.Max(0, input.UnitPrice);
+            var gst = Math.Max(0, input.GstRate ?? 18.00m);
+            var amount = Math.Round(qty * rate, 2);
+            var tax = GstInvoiceEngine.CalculateItemTax(amount, gst, invoice.IsInterState);
+            var lineTax = tax.CgstAmount + tax.SgstAmount + tax.IgstAmount;
+
+            invoice.Subtotal += amount;
+            invoice.CgstAmount += tax.CgstAmount;
+            invoice.SgstAmount += tax.SgstAmount;
+            invoice.IgstAmount += tax.IgstAmount;
+            invoice.Items.Add(new InvoiceItem
+            {
+                FirmId = tenant.FirmId,
+                InvoiceId = invoice.Id,
+                Description = input.Description.Trim(),
+                SacCode = input.SacCode?.Trim() ?? GstInvoiceEngine.DefaultSacFinancialAudit,
+                Unit = !string.IsNullOrWhiteSpace(input.Unit) ? input.Unit.Trim().ToUpperInvariant() : "NOS",
+                Quantity = qty,
+                UnitPrice = rate,
+                GstRate = gst,
+                CgstRate = tax.CgstRate,
+                CgstAmount = tax.CgstAmount,
+                SgstRate = tax.SgstRate,
+                SgstAmount = tax.SgstAmount,
+                IgstRate = tax.IgstRate,
+                IgstAmount = tax.IgstAmount,
+                Amount = amount,
+                TaxAmount = lineTax,
+                TotalAmount = amount + lineTax,
+                TimeEntryId = input.TimeEntryId
+            });
+        }
+        invoice.TaxAmount = invoice.CgstAmount + invoice.SgstAmount + invoice.IgstAmount;
+        invoice.TotalAmount = invoice.Subtotal + invoice.TaxAmount;
     }
 
     public async Task<InvoiceDto> SendInvoiceEmailAsync(Guid id, CancellationToken ct = default)

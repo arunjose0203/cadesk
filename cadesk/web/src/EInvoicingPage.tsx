@@ -371,10 +371,10 @@ export const EInvoicingPage: React.FC<EInvoicingPageProps> = ({ can }) => {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
         <div>
           <h1 style={{ margin: 0, fontSize: '26px', fontWeight: 700, color: 'var(--accent)' }}>
-            Automated E-Invoicing & E-Way Bill Desk
+            E-Invoice JSON Prep &amp; E-Way Bill Estimator
           </h1>
           <p style={{ margin: '4px 0 0 0', color: 'var(--text-secondary)', fontSize: '14px' }}>
-            Direct IRP integration, 64-character SHA-256 IRN generation, signed QR codes & Rule 138(10) E-Way Bill validity engine.
+            Offline GST e-Invoice payload preparation, SHA-256 preview reference &amp; Rule 138(10) E-Way Bill validity calculator. Does not submit directly to NIC / IRP without a GSP integration.
           </p>
         </div>
 

@@ -1,0 +1,51 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+import { addClient, openDesk, signUpFirm } from './helpers'
+
+/* Sprint 80.5: WCAG 2.1 A/AA checks on the screens every user passes through, in both themes. Automated checks
+   find missing names, labels and contrast; they don't replace a pass with a keyboard and a screen reader. */
+
+async function expectAccessible(page: Page, screen: string) {
+  // finish fades first: axe would measure the contrast of half-transparent text
+  await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => undefined))))
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+  const found = violations.map(v => `${v.id} (${v.impact}): ${v.nodes.map(n => `${n.target.join(' ')} ${n.any[0]?.message ?? ''}`).join('\n    ')}`)
+  expect(found, `${screen}\n${found.join('\n')}`).toEqual([])
+}
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test.describe(`${colorScheme} theme`, () => {
+    test.use({ colorScheme })
+
+    test('sign-in', async ({ page }) => {
+      await page.goto('/')
+      await page.getByRole('button', { name: /sign in/i }).first().click()
+      await expect(page.locator('input[type="password"]').first()).toBeVisible()
+      await expectAccessible(page, 'Sign in')
+    })
+
+    test('Today, Clients and GST returns', async ({ page }) => {
+      const firm = await signUpFirm(page)
+      await addClient(page.request, firm, 'Kochi Spices Exports Pvt Ltd')
+      for (const desk of ['today', 'clients', 'gstr1-export']) {
+        await openDesk(page, desk)
+        await page.waitForLoadState('networkidle')
+        await expectAccessible(page, desk)
+      }
+    })
+  })
+}
+
+test('sign-in works with the keyboard alone', async ({ page }) => {
+  const firm = await signUpFirm(page)
+  await page.context().clearCookies()
+  await page.goto('/')
+  await page.getByRole('button', { name: /sign in/i }).first().press('Enter')
+  await page.locator('input[type="email"]').first().focus()
+  await page.keyboard.type(firm.email)
+  await page.keyboard.press('Tab')
+  await expect(page.locator('input[type="password"]').first()).toBeFocused()
+  await page.keyboard.type('Correct-Horse-42!')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.sidebar-footer')).toBeVisible()
+})

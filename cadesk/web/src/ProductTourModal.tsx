@@ -23,7 +23,7 @@ export function ProductTourModal({ isOpen, onClose, onStartTrial }: ProductTourM
     {
       title: 'Moat 1: Universal Trial Balance Importer',
       tag: '60-SECOND INGESTION',
-      description: 'Ingest financial data directly from Tally Prime (XML/CSV), Busy, SAP, or copy-paste Excel sheets. Our fuzzy AI automatically maps accounts to Schedule III Division I/II, Form 3CD, and CARO 2020.',
+      description: 'Ingest financial data directly from Tally Prime (XML/CSV), Busy, SAP, or copy-paste Excel sheets. Fuzzy header rules automatically map accounts to Schedule III Division I/II, Form 3CD, and CARO 2020.',
       visual: (
         <div style={{ background: '#0f172a', padding: '16px', borderRadius: '6px', color: '#f8fafc', fontSize: '12px', fontFamily: 'monospace' }}>
           <div style={{ color: '#38bdf8', marginBottom: '8px' }}>// Detected: Tally Prime Manufacturing Trial Balance (₹46.5 Cr)</div>

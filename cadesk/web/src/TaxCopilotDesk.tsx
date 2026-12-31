@@ -396,14 +396,14 @@ export function TaxCopilotDesk({ can, initialNoticeId, onOpenNoticeLedger }: Tax
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-3">
-              <span className="text-2xl">🤖</span>
-              <h2 className="text-2xl font-bold tracking-tight">CA Copilot: Notice Defense &amp; Statutory Citation Engine</h2>
+              <span className="text-2xl">📑</span>
+              <h2 className="text-2xl font-bold tracking-tight">Notice Parser &amp; Precedent Templates</h2>
               <span className="bg-indigo-500/30 text-indigo-200 border border-indigo-400/30 text-xs px-2.5 py-0.5 rounded-full font-semibold uppercase tracking-wider">
-                Income Tax &bull; GST &bull; Faceless
+                Rule-Based &bull; Offline Corpus
               </span>
             </div>
             <p className="text-indigo-200 text-sm mt-1">
-              AI-assisted notice text/OCR categorization, 60+ landmark Supreme Court &amp; High Court precedents, and 1-click statutory legal reply drafter.
+              Extracts sections, DIN and dates from pasted notice text using built-in regex rules, paired with 60+ curated SC/HC precedents and printable defense templates (no image OCR or external LLM calls).
             </p>
           </div>
           {onOpenNoticeLedger && (
@@ -426,7 +426,7 @@ export function TaxCopilotDesk({ can, initialNoticeId, onOpenNoticeLedger }: Tax
                 : 'border-transparent text-indigo-300 hover:text-white'
             }`}
           >
-            ⚡ Notice Ingestion &amp; OCR Scanner
+            ⚡ Paste &amp; Parse Notice Text
           </button>
           <button
             onClick={() => setActiveTab('precedents')}
@@ -446,7 +446,7 @@ export function TaxCopilotDesk({ can, initialNoticeId, onOpenNoticeLedger }: Tax
                 : 'border-transparent text-indigo-300 hover:text-white'
             }`}
           >
-            📝 1-Click Legal Reply Studio {activeDraft ? `(${activeDraft.draftNumber})` : ''}
+            📝 Defense Reply Template Studio {activeDraft ? `(${activeDraft.draftNumber})` : ''}
           </button>
         </div>
       </div>

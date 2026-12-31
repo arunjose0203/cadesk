@@ -141,7 +141,7 @@ export function LandingPage({ onStartTrial, onSignIn, onOpenTour, onOpenTestDriv
               ),
               title: '1. Universal Trial Balance Importer',
               subtitle: '60-Second Ingestion Hub',
-              desc: 'Intelligently ingest data from Tally Prime (XML/CSV), Busy, SAP, or raw Excel clipboard paste. Fuzzy AI auto-maps Chart of Accounts to Schedule III, Form 3CD, and CARO 2020.',
+              desc: 'Ingest trial balances from Tally Prime (XML/CSV), Busy, SAP, or Excel clipboard paste. Fuzzy header rules automatically map Chart of Accounts ledgers to Schedule III, Form 3CD, and CARO 2020.',
               points: ['Fuzzy column heuristics', 'Auto Schedule III tagging', 'Cascading 6-desk sync']
             },
             {

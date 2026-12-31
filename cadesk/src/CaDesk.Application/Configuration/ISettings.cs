@@ -60,6 +60,10 @@ public static class Keys
     public static readonly ConfigKey<string> InvoiceNumberFormat = new("billing.invoice_number_format");
     public static readonly ConfigKey<int> PaymentTermsDays = new("billing.payment_terms_days");
     public static readonly ConfigKey<decimal> FeeTaxRate = new("billing.fee_tax_rate");
+    public static readonly ConfigKey<string> SupplierGstin = new("billing.supplier_gstin");
+    public static readonly ConfigKey<string> SupplierAddress = new("billing.supplier_address");
+    public static readonly ConfigKey<string> BankDetails = new("billing.bank_details");
+    public static readonly ConfigKey<string> UpiId = new("billing.upi_id");
 
     public static readonly ConfigKey<int> SessionTimeoutMinutes = new("security.session_timeout_min");
     public static readonly ConfigKey<int> PasswordMinLength = new("security.password_min_length");

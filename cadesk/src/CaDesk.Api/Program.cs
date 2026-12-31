@@ -62,16 +62,12 @@ if (!string.IsNullOrWhiteSpace(config["Sentry:Dsn"]))
     builder.WebHost.UseSentry(o => SentryConfig.Configure(o, config, builder.Environment));
 }
 
-// ---- structured logging: JSON formatting in Production / Container environments
-if (builder.Environment.IsProduction() || config.GetValue<string>("Logging:Console:FormatterName") == "json")
+// ---- structured logging: JSON with personal data masked (77.4), everywhere except development and tests
+if (!isDevOrTest || config.GetValue<string>("Logging:Console:FormatterName") == "json")
 {
     builder.Logging.ClearProviders();
-    builder.Logging.AddJsonConsole(options =>
-    {
-        options.IncludeScopes = true;
-        options.TimestampFormat = "yyyy-MM-ddTHH:mm:ss.fffZ ";
-        options.JsonWriterOptions = new System.Text.Json.JsonWriterOptions { Indented = false };
-    });
+    builder.Logging.AddConsoleFormatter<ScrubbedJsonConsoleFormatter, Microsoft.Extensions.Logging.Console.ConsoleFormatterOptions>();
+    builder.Logging.AddConsole(options => options.FormatterName = ScrubbedJsonConsoleFormatter.FormatterName);
 }
 
 // ---- database + tenancy

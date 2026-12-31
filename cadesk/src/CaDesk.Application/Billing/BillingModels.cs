@@ -70,7 +70,8 @@ public record CreateInvoiceRequest(
     string? PlaceOfSupply = null,
     bool? IsReverseCharge = null,
     bool? IncludeUnbilledExpenses = null,
-    List<Guid>? ExpenseIds = null
+    List<Guid>? ExpenseIds = null,
+    string? RecipientAddress = null
 );
 
 public record UpdateInvoiceRequest(

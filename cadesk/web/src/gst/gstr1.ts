@@ -403,7 +403,7 @@ export type Gstr1Input = {
   aatoAbove5Cr: boolean
 }
 
-export type SectionKey = 'b2b' | 'b2cl' | 'b2cs' | 'cdnr' | 'cdnur' | 'exp' | 'nil' | 'b2ba' | 'b2cla' | 'cdnra' | 'expa' | 'hsn_b2b' | 'hsn_b2c'
+export type SectionKey = 'b2b' | 'b2cl' | 'b2cs' | 'cdnr' | 'cdnur' | 'exp' | 'nil' | 'b2ba' | 'b2cla' | 'cdnra' | 'cdnura' | 'expa' | 'hsn_b2b' | 'hsn_b2c'
 export type SectionTotal = { key: SectionKey; label: string; table: string; documents: number; taxable: number; igst: number; cgst: number; sgst: number; cess: number }
 
 export const SECTION_LABELS: Record<SectionKey, { label: string; table: string }> = {
@@ -417,6 +417,7 @@ export const SECTION_LABELS: Record<SectionKey, { label: string; table: string }
   b2ba: { label: 'Amended B2B invoices', table: '9A' },
   b2cla: { label: 'Amended B2C large invoices', table: '9A' },
   cdnra: { label: 'Amended notes (registered)', table: '9C' },
+  cdnura: { label: 'Amended notes (unregistered)', table: '9C' },
   expa: { label: 'Amended exports', table: '9A' },
   hsn_b2b: { label: 'HSN summary, B2B', table: '12' },
   hsn_b2c: { label: 'HSN summary, B2C', table: '12' },
@@ -658,6 +659,7 @@ export function buildGstr1(input: Gstr1Input): Gstr1Result {
   const b2ba = new Map<string, Record<string, unknown>[]>()
   const b2cla = new Map<string, Record<string, unknown>[]>()
   const cdnra = new Map<string, Record<string, unknown>[]>()
+  const cdnura: Record<string, unknown>[] = []
   const expa = new Map<string, Record<string, unknown>[]>()
   const nil = new Map<string, { expt_amt: number; nil_amt: number; ngsup_amt: number }>()
   const hsn = { b2b: new Map<string, Record<string, number | string>>(), b2c: new Map<string, Record<string, number | string>>() }
@@ -674,6 +676,9 @@ export function buildGstr1(input: Gstr1Input): Gstr1Result {
     const other = d.lines.filter(l => l.category !== 'TAXABLE')
     const registered = d.gstin !== '' && !d.exportType
     const inter = d.interState
+    // Notes to unregistered customers go to CDNUR when they relate to an export or a B2C large invoice.
+    const noteOnB2cl = d.kind !== 'INV' && !registered && !d.exportType && inter
+      && (d.originalValue > 0 ? d.originalValue > B2CL_THRESHOLD : d.value > B2CL_THRESHOLD)
     const docAmt = zero()
     taxable.forEach(l => addTo(docAmt, l))
 
@@ -720,15 +725,19 @@ export function buildGstr1(input: Gstr1Input): Gstr1Result {
           itms: items.map((i, n) => ({ num: n + 1, itm_det: { txval: r2(i.amt.txval), rt: i.rt, iamt: r2(i.amt.iamt), csamt: r2(i.amt.csamt) } })) })
         b2cla.set(d.pos, list)
         tally('b2cla', docAmt, true)
+      } else if (d.kind !== 'INV' && (d.exportType || noteOnB2cl)) {
+        if (!d.exportType && !d.originalValue) warn('Amended note to an unregistered customer above Rs 1 lakh: reported as a note on a B2C large invoice (CDNURA). Add the Original Invoice Value to confirm.', ref)
+        cdnura.push({ ont_num: orig.oinum, ont_dt: orig.oidt, typ: d.exportType === 'WPAY' ? 'EXPWP' : d.exportType === 'WOPAY' ? 'EXPWOP' : 'B2CL',
+          ntty: d.kind === 'CRN' ? 'C' : 'D', nt_num: d.number, nt_dt: gstDate(d.date), val: r2(d.value), ...(d.exportType ? {} : { pos: d.pos }),
+          itms: items.map((i, n) => ({ num: n + 1, itm_det: { txval: r2(i.amt.txval), rt: i.rt, iamt: r2(i.amt.iamt), csamt: r2(i.amt.csamt) } })) })
+        tally('cdnura', docAmt, true, d.kind === 'CRN' ? -1 : 1)
       } else {
-        err('Amendments of B2C small supplies (B2CSA), of notes to unregistered customers (CDNURA) and of export notes need the original month and are not supported yet. Amend them on the portal.', ref)
+        // B2CSA replaces the whole month's total for a state and rate, which one document cannot give.
+        err('This is a B2C small supply. Its amendment (B2CSA) replaces the original month\'s total for the state and rate, so it cannot be worked out from one document. Amend it on the portal.', ref)
       }
       warn('Amendments are not added to the HSN summary (Table 12) or documents issued (Table 13). Adjust Table 12 for any change in value.', ref)
     } else if (taxable.length) {
       const items = itemsByRate(taxable)
-      // Notes to unregistered customers go to CDNUR when they relate to an export or a B2C large invoice.
-      const noteOnB2cl = d.kind !== 'INV' && !registered && !d.exportType && inter
-        && (d.originalValue > 0 ? d.originalValue > B2CL_THRESHOLD : d.value > B2CL_THRESHOLD)
       if (d.exportType && d.kind !== 'INV') {
         cdnur.push({ typ: d.exportType === 'WPAY' ? 'EXPWP' : 'EXPWOP', ntty: d.kind === 'CRN' ? 'C' : 'D', nt_num: d.number, nt_dt: gstDate(d.date), val: r2(d.value),
           itms: items.map((i, n) => ({ num: n + 1, itm_det: { txval: r2(i.amt.txval), rt: i.rt, iamt: r2(i.amt.iamt), csamt: r2(i.amt.csamt) } })) })
@@ -833,6 +842,7 @@ export function buildGstr1(input: Gstr1Input): Gstr1Result {
   if (b2ba.size) json.b2ba = [...b2ba.entries()].map(([ctin, inv]) => ({ ctin, inv }))
   if (b2cla.size) json.b2cla = [...b2cla.entries()].map(([pos, inv]) => ({ pos, inv }))
   if (cdnra.size) json.cdnra = [...cdnra.entries()].map(([ctin, nt]) => ({ ctin, nt }))
+  if (cdnura.length) json.cdnura = cdnura
   if (expa.size) json.expa = [...expa.entries()].map(([exp_typ, inv]) => ({ exp_typ, inv }))
   // SCHEMA: Table 13 key names.
   if (documentsIssued.length) {
@@ -863,7 +873,7 @@ export function buildGstr1(input: Gstr1Input): Gstr1Result {
     for (const h of m.values()) tally(key, { txval: h.txval as number, iamt: h.iamt as number, camt: h.camt as number, samt: h.samt as number, csamt: h.csamt as number }, false)
   }
 
-  const order: SectionKey[] = ['b2b', 'b2cl', 'b2cs', 'cdnr', 'cdnur', 'exp', 'nil', 'b2ba', 'b2cla', 'cdnra', 'expa', 'hsn_b2b', 'hsn_b2c']
+  const order: SectionKey[] = ['b2b', 'b2cl', 'b2cs', 'cdnr', 'cdnur', 'exp', 'nil', 'b2ba', 'b2cla', 'cdnra', 'cdnura', 'expa', 'hsn_b2b', 'hsn_b2c']
   const sections = order.filter(k => totals.has(k)).map(k => {
     const t = totals.get(k)!
     return { ...t, taxable: r2(t.taxable), igst: r2(t.igst), cgst: r2(t.cgst), sgst: r2(t.sgst), cess: r2(t.cess) }

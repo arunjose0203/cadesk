@@ -11,6 +11,7 @@ import {
 import { readXlsxRows } from './gst/xlsx'
 import type { Frequency } from './gst/gstr3b'
 import { download, errorText, fyOfPeriod, saveGeneratedDocument } from './gst/vault'
+import { SchemaNotice } from './shell/SchemaNotice'
 import Gstr3bPanel from './Gstr3bPanel'
 
 const inr = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -256,6 +257,9 @@ export default function Gstr1ExportPage() {
             </div>
           </div>
           {save.message && <p className={`small ${save.ok ? 'muted' : 'notice'}`}>{save.message}</p>}
+          <div style={{ marginBottom: 12 }}>
+            <SchemaNotice schemaKey="GSTR-1" targetPeriod={fyOfPeriod(period)} />
+          </div>
 
           {result && result.sections.length > 0 && (
             <table>
@@ -327,6 +331,9 @@ export default function Gstr1ExportPage() {
             </div>
           </div>
           {save.message && <p className={`small ${save.ok ? 'muted' : 'notice'}`}>{save.message}</p>}
+          <div style={{ marginBottom: 12 }}>
+            <SchemaNotice schemaKey="GSTR-9" targetPeriod={fy} />
+          </div>
 
           {annual && (
             <div className="row" style={{ gap: 24, marginTop: 8, alignItems: 'flex-start', flexWrap: 'wrap' }}>

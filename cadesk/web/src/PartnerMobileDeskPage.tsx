@@ -947,20 +947,20 @@ export default function PartnerMobileDeskPage({ isFeatureEnabled }: { isFeatureE
                   borderLeft: '4px solid var(--accent)'
                 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontWeight: 600 }}>Connected Banking &amp; Payouts</span>
+                    <span style={{ fontWeight: 600 }}>Payout &amp; Challan Staging</span>
                     <span style={{
-                      backgroundColor: '#0284c7',
+                      backgroundColor: '#d97706',
                       color: '#ffffff',
                       padding: '2px 8px',
                       borderRadius: '9999px',
                       fontSize: '0.75rem',
                       fontWeight: 700
                     }}>
-                      Live API
+                      Staging
                     </span>
                   </div>
                   <p style={{ color: 'var(--muted)', fontSize: '0.8rem', margin: '0.5rem 0 0.75rem' }}>
-                    Maker-checker vendor disbursements, live ICICI/HDFC feeds &amp; 1-click tax challans.
+                    Maker-checker vendor payout review &amp; ITNS 280/281/PMT-06 challan staging.
                   </p>
                   <a
                     href="/?page=banking"

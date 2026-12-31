@@ -163,21 +163,21 @@ public static class GstInvoiceEngine
         return string.Join(" ", parts);
     }
 
-    public static string GenerateRule46TaxInvoiceHtml(Invoice invoice, Firm? firm, Client? client)
+    public static string GenerateRule46TaxInvoiceHtml(
+        Invoice invoice, Firm? firm, Client? client, string? bankDetails = null, string? upiId = null)
     {
-        var supplierName = !string.IsNullOrEmpty(invoice.SupplierName) ? invoice.SupplierName : (firm?.LegalName ?? firm?.Name ?? "Chartered Accountants Firm");
-        var supplierAddress = !string.IsNullOrEmpty(invoice.SupplierAddress) ? invoice.SupplierAddress : "Chartered Accountants Bhavan, MG Road, Ernakulam, Kerala - 682016";
-        var supplierGstin = !string.IsNullOrEmpty(invoice.SupplierGstin) ? invoice.SupplierGstin : (firm?.TaxIds.GetValueOrDefault("GSTIN") ?? "32AAACB1234F1Z5");
-        var supplierState = !string.IsNullOrEmpty(invoice.SupplierState) ? invoice.SupplierState : "Kerala";
-        var supplierStateCode = !string.IsNullOrEmpty(invoice.SupplierStateCode) ? invoice.SupplierStateCode : "32";
+        // Only what the firm entered is printed: a made-up GSTIN, address or bank account must never reach a client.
+        static string First(params string?[] values) => values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v)) ?? "";
+        static string Line(string label, string value) => value.Length == 0 ? "" : $"<div><strong>{label}:</strong> {Html.E(value)}</div>";
+        static string State(string? name, string? code) => string.IsNullOrWhiteSpace(code) ? "" : $"{name} ({code})";
 
-        var recipientName = !string.IsNullOrEmpty(invoice.RecipientLegalName) ? invoice.RecipientLegalName : (client?.LegalName ?? client?.Name ?? "Client Entity");
-        var recipientAddress = !string.IsNullOrEmpty(invoice.RecipientAddress) ? invoice.RecipientAddress : "Client Registered Office Address";
-        var recipientGstin = !string.IsNullOrEmpty(invoice.RecipientGstin) ? invoice.RecipientGstin : (client?.TaxIds.GetValueOrDefault("GSTIN") ?? "URP (Unregistered Person)");
-        var recipientState = !string.IsNullOrEmpty(invoice.RecipientState) ? invoice.RecipientState : "Kerala";
-        var recipientStateCode = !string.IsNullOrEmpty(invoice.RecipientStateCode) ? invoice.RecipientStateCode : "32";
-
-        var placeOfSupply = !string.IsNullOrEmpty(invoice.PlaceOfSupply) ? invoice.PlaceOfSupply : $"{recipientStateCode}-{recipientState}";
+        var supplierName = First(invoice.SupplierName, firm?.LegalName, firm?.Name);
+        var supplierGstin = invoice.SupplierGstin ?? "";
+        var isTaxInvoice = supplierGstin.Length > 0; // s.31 / Rule 46: only a registered supplier can issue one
+        var recipientName = First(invoice.RecipientLegalName, client?.LegalName, client?.Name);
+        var recipientGstin = First(invoice.RecipientGstin, client?.TaxIds.GetValueOrDefault("GSTIN"), "URP (Unregistered Person)");
+        var placeOfSupply = First(invoice.PlaceOfSupply, "Not set");
+        var payment = $"{Line("Bank account", bankDetails ?? "")}{Line("UPI ID", upiId ?? "")}";
         var reverseCharge = invoice.IsReverseCharge ? "YES" : "NO";
         var isInterState = invoice.IsInterState;
 
@@ -222,7 +222,7 @@ public static class GstInvoiceEngine
 <html>
 <head>
 <meta charset='utf-8'/>
-<title>TAX INVOICE - {Html.E(invoice.InvoiceNumber)}</title>
+<title>{(isTaxInvoice ? "TAX INVOICE" : "PROFORMA INVOICE")} - {Html.E(invoice.InvoiceNumber)}</title>
 <style>
   body {{ font-family: 'Segoe UI', Arial, sans-serif; margin: 30px; color: #1e293b; line-height: 1.4; font-size: 13px; }}
   .invoice-box {{ max-width: 900px; margin: auto; border: 2px solid #1e3a8a; padding: 25px; border-radius: 8px; background: #fff; }}
@@ -241,16 +241,17 @@ public static class GstInvoiceEngine
 </head>
 <body>
 <div class='invoice-box'>
-  <div class='title-badge'>TAX INVOICE</div>
-  <div class='sub-badge'>[Issued under Section 31 of the Central Goods and Services Tax Act, 2017 &amp; Rule 46 of CGST Rules, 2017]</div>
-  <div class='sub-badge' style='margin-bottom: 15px; font-weight: bold; color: #047857;'>ORIGINAL FOR RECIPIENT</div>
+  <div class='title-badge'>{(isTaxInvoice ? "TAX INVOICE" : "PROFORMA INVOICE")}</div>
+  {(isTaxInvoice ? @"<div class='sub-badge'>[Issued under Section 31 of the Central Goods and Services Tax Act, 2017 &amp; Rule 46 of CGST Rules, 2017]</div>
+  <div class='sub-badge' style='margin-bottom: 15px; font-weight: bold; color: #047857;'>ORIGINAL FOR RECIPIENT</div>"
+    : "<div class='sub-badge' style='margin-bottom: 15px;'>This is not a tax invoice: the supplier's GSTIN is not given.</div>")}
 
   <div class='header'>
     <div>
       <h2 style='margin: 0; color: #1e3a8a; font-size: 18px;'>{Html.E(supplierName)}</h2>
-      <div style='font-size: 12px; color: #475569; margin-top: 4px;'>{Html.E(supplierAddress)}</div>
-      <div style='margin-top: 6px;'><strong>GSTIN:</strong> <code>{Html.E(supplierGstin)}</code></div>
-      <div><strong>State / Code:</strong> {Html.E(supplierState)} ({Html.E(supplierStateCode)})</div>
+      <div style='font-size: 12px; color: #475569; margin-top: 4px;'>{Html.E(invoice.SupplierAddress)}</div>
+      {Line("GSTIN", supplierGstin)}
+      {Line("State / Code", State(invoice.SupplierState, invoice.SupplierStateCode))}
     </div>
     <div style='text-align: right;'>
       <div style='font-size: 16px; font-weight: 800; color: #1e3a8a;'>Invoice No: {Html.E(invoice.InvoiceNumber)}</div>
@@ -264,9 +265,9 @@ public static class GstInvoiceEngine
     <div class='section-card'>
       <div class='card-title'>Details of Recipient / Billed To</div>
       <div style='font-weight: bold; font-size: 14px;'>{Html.E(recipientName)}</div>
-      <div style='color: #475569; margin-top: 3px;'>{Html.E(recipientAddress)}</div>
+      <div style='color: #475569; margin-top: 3px;'>{Html.E(invoice.RecipientAddress)}</div>
       <div style='margin-top: 6px;'><strong>GSTIN / UIN:</strong> <code>{Html.E(recipientGstin)}</code></div>
-      <div><strong>State / Code:</strong> {Html.E(recipientState)} ({Html.E(recipientStateCode)})</div>
+      {Line("State / Code", State(invoice.RecipientState, invoice.RecipientStateCode))}
     </div>
     <div class='section-card'>
       <div class='card-title'>Place of Supply &amp; Statutory Particulars</div>
@@ -303,12 +304,7 @@ public static class GstInvoiceEngine
         <strong>Amount Chargeable in Words:</strong><br/>
         <span style='font-weight: bold; color: #1e3a8a;'>{Html.E(amountInWords)}</span>
       </div>
-      <div style='margin-top: 15px; font-size: 12px;'>
-        <strong>Bank &amp; Payment Details:</strong><br/>
-        Bank Name: State Bank of India | Current A/c No: 41238910293<br/>
-        IFSC Code: SBIN0001234 | Branch: Ernakulam Commercial Branch<br/>
-        UPI VPA: <code>cadesk.firm@sbi</code>
-      </div>
+      {(payment.Length > 0 ? $"<div style='margin-top: 15px; font-size: 12px;'><strong>Bank &amp; Payment Details</strong>{payment}</div>" : "")}
     </div>
     <div>
       <table style='margin: 0; font-size: 12px;'>

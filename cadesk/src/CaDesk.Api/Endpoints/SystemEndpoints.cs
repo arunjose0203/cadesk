@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text;
 using CaDesk.Api.Observability;
+using CaDesk.Application.Compliance;
 using CaDesk.Application.Documents;
 using CaDesk.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Http;
@@ -193,6 +194,20 @@ public static class SystemEndpoints
 
         app.MapGet("/health/ready", readinessHandler).AllowAnonymous();
         app.MapGet("/api/health/ready", readinessHandler).AllowAnonymous();
+
+        // 5. Built-in statutory schema versions & annual refresh schedule (Sprint 79.5)
+        app.MapGet("/api/system/schemas", (string? period, TimeProvider clock) =>
+        {
+            var now = clock.GetUtcNow().UtcDateTime;
+            var (fy, ay) = StatutorySchemaRegistry.CurrentIndianPeriods(now);
+            return Results.Ok(new
+            {
+                generatedAtUtc = now,
+                currentFy = fy,
+                currentAy = ay,
+                schemas = StatutorySchemaRegistry.GetCatalog(now, period)
+            });
+        }).AllowAnonymous();
 
         return app;
     }
