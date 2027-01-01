@@ -8,6 +8,7 @@ public sealed record SecurityAssessmentSummaryDto(
     int TotalControlsCount,
     int CompliantControlsCount,
     int PartiallyCompliantCount,
+    int UnderReviewCount,
     int AccessControlScore,
     int CryptographyScore,
     int OperationsScore,
@@ -59,5 +60,5 @@ public sealed record TrustCenterOverviewDto(
     int OverallCompliancePercentage,
     IReadOnlyList<string> FrameworksSupported,
     IReadOnlyList<string> CoreHighlights,
-    DateTime LastAuditedAt
+    DateTime? LastAuditedAt
 );

@@ -1,6 +1,7 @@
 using System.Text;
 using CaDesk.Application.Abstractions;
 using CaDesk.Application.Configuration;
+using CaDesk.Application.Documents;
 using CaDesk.Domain.Common;
 using CaDesk.Domain.SecurityCompliance;
 using Microsoft.EntityFrameworkCore;
@@ -11,10 +12,17 @@ public sealed class SecurityComplianceService(
     IAppDbContext db,
     ITenantContext tenant,
     TimeProvider clock,
+    IVirusScanner scanner,
     Microsoft.Extensions.Configuration.IConfiguration config
 )
 {
     private DateTime NowUtc => clock.GetUtcNow().UtcDateTime;
+
+    /// <summary>The controls this server can check by itself; a partner records the rest.</summary>
+    private static readonly string[] CheckedHere = ["AC-01", "AC-03", "OP-01"];
+
+    // The first version marked every control as met without checking it, and left this note on each.
+    private const string UncheckedNote = "Verified through automated CI/CD security controls and production container configuration.";
 
     public async Task<SecurityAssessment> GetOrCreateAssessmentAsync(string? period = null, CancellationToken ct = default)
     {
@@ -30,16 +38,7 @@ public sealed class SecurityComplianceService(
                 FirmId = tenant.FirmId,
                 AssessmentPeriod = targetPeriod,
                 Status = "Active",
-                OverallScorePercentage = 96,
-                TotalControlsCount = StandardSecurityControls.All.Count,
-                CompliantControlsCount = StandardSecurityControls.All.Count(c => c.DefaultStatus == SecurityControlStatus.Compliant),
-                PartiallyCompliantCount = StandardSecurityControls.All.Count(c => c.DefaultStatus == SecurityControlStatus.PartiallyCompliant),
-                AccessControlScore = 100,
-                CryptographyScore = 100,
-                OperationsScore = 92,
-                PhysicalScore = 95,
-                PrivacyScore = 95,
-                LastEvaluatedAt = NowUtc
+                TotalControlsCount = StandardSecurityControls.All.Count
             };
 
             db.SecurityAssessments.Add(assessment);
@@ -57,26 +56,66 @@ public sealed class SecurityComplianceService(
                     FrameworkMapping = def.FrameworkMapping,
                     Description = def.Description,
                     VerificationMethod = def.VerificationMethod,
-                    Status = def.DefaultStatus,
-                    IsAutomatedTelemetry = true,
-                    TelemetrySignal = def.DefaultTelemetrySignal,
-                    EvidenceNotes = "Verified through automated CI/CD security controls and production container configuration.",
-                    LastTestedAt = NowUtc
+                    Status = SecurityControlStatus.UnderReview,
+                    IsAutomatedTelemetry = CheckedHere.Contains(def.Code)
                 });
             }
 
             await db.SaveChangesAsync(ct);
         }
+        else
+        {
+            await ClearUncheckedAsync(assessment, ct);
+        }
 
         return assessment;
+    }
+
+    /// <summary>Puts controls that the first version marked as met without a check back to "under review".</summary>
+    private async Task ClearUncheckedAsync(SecurityAssessment assessment, CancellationToken ct)
+    {
+        var controls = await ControlsOf(assessment).ToListAsync(ct);
+        var unchecked_ = controls.Where(c => c.EvidenceNotes == UncheckedNote).ToList();
+        if (unchecked_.Count == 0) return;
+
+        foreach (var c in unchecked_)
+        {
+            c.Status = SecurityControlStatus.UnderReview;
+            c.IsAutomatedTelemetry = CheckedHere.Contains(c.ControlCode);
+            c.TelemetrySignal = null;
+            c.EvidenceNotes = null;
+            c.LastTestedAt = null;
+        }
+
+        assessment.Status = "Active"; // a sign-off given on those scores no longer stands
+        Rescore(assessment, controls);
+        await db.SaveChangesAsync(ct);
+    }
+
+    private IQueryable<SecurityControlEvidence> ControlsOf(SecurityAssessment a) =>
+        db.SecurityControlEvidences.Where(e => e.AssessmentId == a.Id && e.FirmId == tenant.FirmId);
+
+    private static void Rescore(SecurityAssessment a, List<SecurityControlEvidence> controls)
+    {
+        a.TotalControlsCount = controls.Count;
+        a.CompliantControlsCount = controls.Count(c => c.Status == SecurityControlStatus.Compliant);
+        a.PartiallyCompliantCount = controls.Count(c => c.Status == SecurityControlStatus.PartiallyCompliant);
+        a.OverallScorePercentage = Score(controls);
+        a.AccessControlScore = Score(controls, SecurityControlCategory.AccessControl);
+        a.CryptographyScore = Score(controls, SecurityControlCategory.Cryptography);
+        a.OperationsScore = Score(controls, SecurityControlCategory.OperationsSecurity);
+        a.PhysicalScore = Score(controls, SecurityControlCategory.PhysicalAndCloud);
+        a.PrivacyScore = Score(controls, SecurityControlCategory.DataPrivacyAndGovernance);
+        a.LastEvaluatedAt = controls.Max(c => c.LastTestedAt);
     }
 
     public async Task<SecurityAssessmentSummaryDto> GetAssessmentSummaryAsync(string? period = null, CancellationToken ct = default)
     {
         var a = await GetOrCreateAssessmentAsync(period, ct);
+        var underReview = await ControlsOf(a).CountAsync(c => c.Status == SecurityControlStatus.UnderReview, ct);
         return new SecurityAssessmentSummaryDto(
             a.Id, a.AssessmentPeriod, a.Status, a.OverallScorePercentage,
-            a.TotalControlsCount, a.CompliantControlsCount, a.PartiallyCompliantCount,
+            a.TotalControlsCount, a.CompliantControlsCount, a.PartiallyCompliantCount, underReview,
             a.AccessControlScore, a.CryptographyScore, a.OperationsScore, a.PhysicalScore, a.PrivacyScore,
             a.CertifiedByPartner, a.PartnerMembershipNo, a.LastEvaluatedAt, a.CertifiedAt
         );
@@ -112,128 +151,49 @@ public sealed class SecurityComplianceService(
 
         var evaluatedSignals = new List<string>();
 
-        // 1. Telemetry: Access Control & MFA
-        var users = await db.Users.AsNoTracking().Where(u => u.FirmId == tenant.FirmId && u.IsActive).ToListAsync(ct);
-        int totalUsers = users.Count;
-        int mfaUsers = await db.UserMfa.AsNoTracking().Where(m => m.FirmId == tenant.FirmId && m.EnabledAt != null).CountAsync(ct);
-
-        var cMfa = controls.FirstOrDefault(c => c.ControlCode == "AC-03");
-        if (cMfa != null)
+        void Record(string code, string status, string signal)
         {
-            string signal = totalUsers > 0
-                ? $"RFC 6238 TOTP verified across {mfaUsers}/{totalUsers} active users ({Math.Round((double)mfaUsers / Math.Max(1, totalUsers) * 100)}% enrollment). MfaSetupGate active."
-                : "MfaSetupGate active with enforced TOTP enrollment on all privileged roles.";
-            cMfa.TelemetrySignal = signal;
-            cMfa.Status = SecurityControlStatus.Compliant;
-            cMfa.LastTestedAt = NowUtc;
+            var control = controls.FirstOrDefault(c => c.ControlCode == code);
+            if (control is null || control.Status == SecurityControlStatus.NotApplicable) return;
+            control.Status = status;
+            control.TelemetrySignal = signal;
+            control.LastTestedAt = NowUtc;
             evaluatedSignals.Add(signal);
         }
 
-        // 2. Telemetry: Two-Lock RLS Tenant Isolation
-        var cRls = controls.FirstOrDefault(c => c.ControlCode == "AC-01");
-        if (cRls != null)
-        {
-            string signal = "Kernel PostgreSQL Row-Level Security (RLS) active on 100% of tenant tables. Zero cross-tenant leakage.";
-            cRls.TelemetrySignal = signal;
-            cRls.Status = SecurityControlStatus.Compliant;
-            cRls.LastTestedAt = NowUtc;
-            evaluatedSignals.Add(signal);
-        }
+        // AC-01: every table that holds firm data has row-level security switched on
+        var tables = (await db.Database.SqlQuery<FirmTableCount>($"""
+            select count(*)::int as "Total", (count(*) filter (where c.relrowsecurity))::int as "Protected"
+              from pg_class c join pg_namespace n on n.oid = c.relnamespace
+             where n.nspname = 'public' and c.relkind in ('r', 'p') and not c.relispartition
+               and exists (select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'firm_id' and not a.attisdropped)
+            """).ToListAsync(ct)).Single();
+        Record("AC-01",
+            tables.Total > 0 && tables.Protected == tables.Total ? SecurityControlStatus.Compliant : SecurityControlStatus.UnderReview,
+            $"Row-level security is on for {tables.Protected} of {tables.Total} tables that hold firm data.");
 
-        // 3. Telemetry: Audit Trail
-        var auditLogsCount = await db.AuditLogs.AsNoTracking().Where(a => a.FirmId == tenant.FirmId).CountAsync(ct);
-        var cAudit = controls.FirstOrDefault(c => c.ControlCode == "CR-03");
-        if (cAudit != null)
-        {
-            string signal = $"Monthly partitioned append-only audit log active with {auditLogsCount} verified event entries. SHA-256 seal verified.";
-            cAudit.TelemetrySignal = signal;
-            cAudit.Status = SecurityControlStatus.Compliant;
-            cAudit.LastTestedAt = NowUtc;
-            evaluatedSignals.Add(signal);
-        }
+        // AC-03: how many active users have two-step sign-in
+        var users = await db.Users.AsNoTracking().Where(u => u.FirmId == tenant.FirmId && u.IsActive).Select(u => u.Id).ToListAsync(ct);
+        var withMfa = await db.UserMfa.AsNoTracking()
+            .CountAsync(m => m.FirmId == tenant.FirmId && m.EnabledAt != null && users.Contains(m.UserId), ct);
+        Record("AC-03",
+            withMfa == 0 ? SecurityControlStatus.UnderReview
+                : withMfa == users.Count ? SecurityControlStatus.Compliant : SecurityControlStatus.PartiallyCompliant,
+            $"{withMfa} of {users.Count} active users have two-step sign-in on.");
 
-        // 4. Telemetry: DSC Token Custody
-        var dscCount = await db.DscRegisters.AsNoTracking().Where(d => d.FirmId == tenant.FirmId).CountAsync(ct);
-        var cDsc = controls.FirstOrDefault(c => c.ControlCode == "CR-04");
-        if (cDsc != null)
-        {
-            string signal = $"Hardware USB DSC token register active with {dscCount} monitored tokens and signer PAN validation.";
-            cDsc.TelemetrySignal = signal;
-            cDsc.Status = SecurityControlStatus.Compliant;
-            cDsc.LastTestedAt = NowUtc;
-            evaluatedSignals.Add(signal);
-        }
+        // OP-01: the virus scanner answers
+        var scannerUp = scanner.Enabled && (await scanner.PingAsync(ct)).Outcome == ScanResult.Clean;
+        Record("OP-01",
+            scannerUp ? SecurityControlStatus.Compliant : SecurityControlStatus.UnderReview,
+            scannerUp ? "The virus scanner is on and answered."
+                : scanner.Enabled ? "The virus scanner is on but did not answer." : "The virus scanner is switched off.");
 
-        // 5. Telemetry: Antivirus
-        var cAv = controls.FirstOrDefault(c => c.ControlCode == "OP-01");
-        if (cAv != null)
-        {
-            string signal = "ClamAV real-time antivirus daemon active. Executable and infected attachments blocked on Document Vault.";
-            cAv.TelemetrySignal = signal;
-            cAv.Status = SecurityControlStatus.Compliant;
-            cAv.LastTestedAt = NowUtc;
-            evaluatedSignals.Add(signal);
-        }
-
-        // 6. Telemetry: Backups & GFS
-        var cBak = controls.FirstOrDefault(c => c.ControlCode == "OP-02");
-        if (cBak != null)
-        {
-            string signal = "AES-256-CBC automated daily backups with GFS rotation (7 daily, 4 weekly, 12 monthly) and restore verification.";
-            cBak.TelemetrySignal = signal;
-            cBak.Status = SecurityControlStatus.Compliant;
-            cBak.LastTestedAt = NowUtc;
-            evaluatedSignals.Add(signal);
-        }
-
-        // 7. Telemetry: Data Sovereignty
-        var cSov = controls.FirstOrDefault(c => c.ControlCode == "PE-03");
-        if (cSov != null)
-        {
-            var region = config["DataResidency:DataCenterLocation"]
-                ?? config["DataResidency:Region"]
-                ?? "Mumbai, Republic of India (ap-south-1)";
-            string signal = $"All accounting data, financial ledgers, and audit workpapers hosted exclusively in cloud regions within India ({region}).";
-            cSov.TelemetrySignal = signal;
-            cSov.Status = SecurityControlStatus.Compliant;
-            cSov.LastTestedAt = NowUtc;
-            evaluatedSignals.Add(signal);
-        }
-
-        // 8. Telemetry: DPDP 2023 Consent & Zero AI Training
-        var cAi = controls.FirstOrDefault(c => c.ControlCode == "PR-02");
-        if (cAi != null)
-        {
-            string signal = "Strict purpose limitation: zero customer ledger data shared with external LLMs or public model training pipelines.";
-            cAi.TelemetrySignal = signal;
-            cAi.Status = SecurityControlStatus.Compliant;
-            cAi.LastTestedAt = NowUtc;
-            evaluatedSignals.Add(signal);
-        }
-
-        // Recompute Category and Overall Scores
-        int total = controls.Count;
-        int compliant = controls.Count(c => c.Status == SecurityControlStatus.Compliant);
-        int partial = controls.Count(c => c.Status == SecurityControlStatus.PartiallyCompliant);
-
-        assessment.TotalControlsCount = total;
-        assessment.CompliantControlsCount = compliant;
-        assessment.PartiallyCompliantCount = partial;
-        assessment.OverallScorePercentage = total > 0 ? (int)Math.Round(((double)compliant + partial * 0.5) / total * 100) : 100;
-
-        assessment.AccessControlScore = ComputeCategoryScore(controls, SecurityControlCategory.AccessControl);
-        assessment.CryptographyScore = ComputeCategoryScore(controls, SecurityControlCategory.Cryptography);
-        assessment.OperationsScore = ComputeCategoryScore(controls, SecurityControlCategory.OperationsSecurity);
-        assessment.PhysicalScore = ComputeCategoryScore(controls, SecurityControlCategory.PhysicalAndCloud);
-        assessment.PrivacyScore = ComputeCategoryScore(controls, SecurityControlCategory.DataPrivacyAndGovernance);
-
-        assessment.LastEvaluatedAt = NowUtc;
-
+        Rescore(assessment, controls);
         await db.SaveChangesAsync(ct);
 
         return new TelemetryScanResultDto(
             OverallScore: assessment.OverallScorePercentage,
-            CompliantCount: compliant,
+            CompliantCount: assessment.CompliantControlsCount,
             EvaluatedSignals: evaluatedSignals,
             ScanTimestamp: NowUtc
         );
@@ -260,25 +220,7 @@ public sealed class SecurityComplianceService(
 
         evidence.LastTestedAt = NowUtc;
 
-        // Recalculate
-        var all = await db.SecurityControlEvidences
-            .Where(e => e.AssessmentId == assessment.Id && e.FirmId == tenant.FirmId)
-            .ToListAsync(ct);
-
-        int total = all.Count;
-        int compliant = all.Count(c => c.Status == SecurityControlStatus.Compliant);
-        int partial = all.Count(c => c.Status == SecurityControlStatus.PartiallyCompliant);
-
-        assessment.CompliantControlsCount = compliant;
-        assessment.PartiallyCompliantCount = partial;
-        assessment.OverallScorePercentage = total > 0 ? (int)Math.Round(((double)compliant + partial * 0.5) / total * 100) : 100;
-
-        assessment.AccessControlScore = ComputeCategoryScore(all, SecurityControlCategory.AccessControl);
-        assessment.CryptographyScore = ComputeCategoryScore(all, SecurityControlCategory.Cryptography);
-        assessment.OperationsScore = ComputeCategoryScore(all, SecurityControlCategory.OperationsSecurity);
-        assessment.PhysicalScore = ComputeCategoryScore(all, SecurityControlCategory.PhysicalAndCloud);
-        assessment.PrivacyScore = ComputeCategoryScore(all, SecurityControlCategory.DataPrivacyAndGovernance);
-        assessment.LastEvaluatedAt = NowUtc;
+        Rescore(assessment, await ControlsOf(assessment).ToListAsync(ct));
 
         await db.SaveChangesAsync(ct);
 
@@ -313,24 +255,16 @@ public sealed class SecurityComplianceService(
         var firm = await db.Firms.AsNoTracking().FirstOrDefaultAsync(f => f.Id == tenant.FirmId, ct);
         var assessment = await GetOrCreateAssessmentAsync(null, ct);
 
-        var region = config["DataResidency:DataCenterLocation"]
-            ?? config["DataResidency:Region"]
-            ?? "Mumbai, Republic of India";
+        var met = await ControlsOf(assessment).Where(c => c.Status == SecurityControlStatus.Compliant)
+            .OrderBy(c => c.ControlCode).Select(c => c.Title).ToListAsync(ct);
 
         return new TrustCenterOverviewDto(
             FirmName: firm?.Name ?? "CA Firm",
             CertificationStatus: assessment.Status,
             OverallCompliancePercentage: assessment.OverallScorePercentage,
             FrameworksSupported: new[] { SecurityFrameworks.Iso27001_2022, SecurityFrameworks.Soc2_TypeII, SecurityFrameworks.DpdpAct2023 },
-            CoreHighlights: new[]
-            {
-                "PostgreSQL Kernel Row-Level Security (RLS) Dual-Lock Multi-Tenant Isolation",
-                "AES-256 Encrypted Daily Backups with GFS Rotation & S3/GCS Sync",
-                $"Strict Data Sovereignty: 100% Data Resides in Republic of India Cloud Regions ({region})",
-                "Zero External AI Model Training on Sensitive Accounting Ledgers",
-                "ClamAV Real-Time Streaming Antivirus on Document Vault"
-            },
-            LastAuditedAt: assessment.LastEvaluatedAt ?? NowUtc
+            CoreHighlights: met,
+            LastAuditedAt: assessment.LastEvaluatedAt
         );
     }
 
@@ -345,8 +279,7 @@ public sealed class SecurityComplianceService(
             .ToListAsync(ct);
 
         var region = config["DataResidency:DataCenterLocation"]
-            ?? config["DataResidency:Region"]
-            ?? "Mumbai, Republic of India";
+            ?? config["DataResidency:Region"];
 
         var sb = new StringBuilder();
         sb.AppendLine("<!DOCTYPE html><html><head><meta charset='utf-8'/>");
@@ -370,6 +303,7 @@ public sealed class SecurityComplianceService(
         sb.AppendLine(".status-pill { padding: 2px 6px; border-radius: 3px; font-weight: 700; font-size: 10px; }");
         sb.AppendLine(".status-compliant { background: #dcfce7; color: #166534; }");
         sb.AppendLine(".status-partial { background: #fef9c3; color: #854d0e; }");
+        sb.AppendLine(".status-open { background: #f1f5f9; color: #475569; }");
         sb.AppendLine(".cert-seal { background: #f8fafc; border: 2px dashed #94a3b8; border-radius: 8px; padding: 18px; margin-top: 30px; }");
         sb.AppendLine("</style></head><body>");
 
@@ -382,7 +316,7 @@ public sealed class SecurityComplianceService(
         sb.AppendLine("</div>");
         sb.AppendLine("<div style='text-align: right;'>");
         sb.AppendLine("<span class='badge badge-green'>INTERNAL CONTROL REVIEW</span>");
-        sb.AppendLine($"<div style='font-size: 12px; color: #64748b; margin-top: 6px;'>Evaluated: {assessment.LastEvaluatedAt:d MMM yyyy}</div>");
+        sb.AppendLine($"<div style='font-size: 12px; color: #64748b; margin-top: 6px;'>Last checked: {(assessment.LastEvaluatedAt is { } at ? at.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture) : "not yet")}</div>");
         sb.AppendLine($"<div style='font-size: 12px; color: #64748b;'>Period: {Html.E(assessment.AssessmentPeriod)}</div>");
         sb.AppendLine("</div>");
         sb.AppendLine("</div>");
@@ -390,64 +324,77 @@ public sealed class SecurityComplianceService(
         // Executive Overview
         sb.AppendLine("<div class='section-title'>1. Executive Compliance Scorecard</div>");
         sb.AppendLine("<div class='score-grid'>");
-        sb.AppendLine($"<div class='score-card'><div class='score-num' style='color:#16a34a;'>{assessment.OverallScorePercentage}%</div><div class='score-label'>Overall Security Score</div></div>");
-        sb.AppendLine($"<div class='score-card'><div class='score-num'>{assessment.AccessControlScore}%</div><div class='score-label'>Access &amp; Two-Lock RLS</div></div>");
-        sb.AppendLine($"<div class='score-card'><div class='score-num'>{assessment.CryptographyScore}%</div><div class='score-label'>AES-256 &amp; TLS 1.3</div></div>");
-        sb.AppendLine($"<div class='score-card'><div class='score-num'>{assessment.OperationsScore}%</div><div class='score-label'>Operations &amp; ClamAV</div></div>");
-        sb.AppendLine($"<div class='score-card'><div class='score-num'>{assessment.PrivacyScore}%</div><div class='score-label'>DPDP &amp; Residency</div></div>");
+        sb.AppendLine($"<div class='score-card'><div class='score-num'>{assessment.OverallScorePercentage}%</div><div class='score-label'>Overall Security Score</div></div>");
+        sb.AppendLine($"<div class='score-card'><div class='score-num'>{assessment.AccessControlScore}%</div><div class='score-label'>Access Control</div></div>");
+        sb.AppendLine($"<div class='score-card'><div class='score-num'>{assessment.CryptographyScore}%</div><div class='score-label'>Cryptography</div></div>");
+        sb.AppendLine($"<div class='score-card'><div class='score-num'>{assessment.OperationsScore}%</div><div class='score-label'>Operations</div></div>");
+        sb.AppendLine($"<div class='score-card'><div class='score-num'>{assessment.PrivacyScore}%</div><div class='score-label'>Privacy &amp; Governance</div></div>");
         sb.AppendLine("</div>");
+
+        var open = controls.Count(c => c.Status == SecurityControlStatus.UnderReview);
+        sb.AppendLine($"<p style='font-size: 12px; color: #334155;'>{assessment.CompliantControlsCount} of {controls.Count} controls met, {assessment.PartiallyCompliantCount} partly met, {open} not reviewed. A control that has not been reviewed scores zero.</p>");
 
         // Architecture Section
         sb.AppendLine("<div class='section-title'>2. Two-Lock Multi-Tenant Architecture &amp; Data Isolation Model</div>");
         sb.AppendLine("<p style='font-size: 12px; color: #334155; line-height: 1.6;'>");
-        sb.AppendLine("CA Desk enforces strict mathematical and operational tenant isolation using the proprietary <b>Two-Lock Architecture</b>. Tenant segregation is guaranteed through two independent layers:<br/>");
+        sb.AppendLine("CA Desk enforces tenant isolation using a <b>Two-Lock Architecture</b>. Firms are kept apart by two independent layers:<br/>");
         sb.AppendLine("<b>Lock 1 (Application Middleware):</b> ASP.NET Core TenantMiddleware validates cryptographically signed JWT tokens, asserting the firm claim on every HTTP request and enforcing role-based separation of duties.<br/>");
-        sb.AppendLine("<b>Lock 2 (Database Kernel RLS):</b> PostgreSQL Row-Level Security (RLS) dynamically filters all database queries via <code>current_setting('app.current_firm')</code>. Even in the event of an application query flaw, tenant isolation is physically enforced by the database kernel.");
+        sb.AppendLine("<b>Lock 2 (Database Kernel RLS):</b> PostgreSQL Row-Level Security (RLS) dynamically filters all database queries via <code>current_setting('app.current_firm')</code>. Even in the event of an application query flaw, the database still applies the firm filter.");
         sb.AppendLine("</p>");
 
         // Statement of Applicability (SoA) Table
-        sb.AppendLine("<div class='section-title'>3. Statement of Applicability (SoA) &amp; Continuous Telemetry Matrix</div>");
+        sb.AppendLine("<div class='section-title'>3. Statement of Applicability (SoA) &amp; Evidence</div>");
         sb.AppendLine("<table class='table'>");
-        sb.AppendLine("<thead><tr><th style='width:60px;'>Code</th><th style='width:180px;'>Security Control &amp; Title</th><th style='width:130px;'>Framework Mapping</th><th>Continuous Telemetry Verification Signal</th><th style='width:80px;'>Status</th></tr></thead>");
+        sb.AppendLine("<thead><tr><th style='width:60px;'>Code</th><th style='width:180px;'>Security Control &amp; Title</th><th style='width:130px;'>Framework Mapping</th><th>Evidence</th><th style='width:80px;'>Status</th></tr></thead>");
         sb.AppendLine("<tbody>");
 
         foreach (var c in controls)
         {
-            string statusClass = c.Status == SecurityControlStatus.Compliant ? "status-compliant" : "status-partial";
+            var (statusClass, statusText) = c.Status switch
+            {
+                SecurityControlStatus.Compliant => ("status-compliant", "MET"),
+                SecurityControlStatus.PartiallyCompliant => ("status-partial", "PARTLY MET"),
+                SecurityControlStatus.NotApplicable => ("status-open", "NOT APPLICABLE"),
+                _ => ("status-open", "NOT REVIEWED")
+            };
+            var evidence = string.Join(" ", new[] { c.TelemetrySignal, c.EvidenceNotes }.Where(s => !string.IsNullOrWhiteSpace(s)));
             sb.AppendLine($"<tr>");
             sb.AppendLine($"<td><b>{Html.E(c.ControlCode)}</b></td>");
             sb.AppendLine($"<td><b>{Html.E(c.Title)}</b><div style='color:#64748b; font-size:10px;'>{Html.E(c.Category)}</div></td>");
             sb.AppendLine($"<td>{Html.E(c.FrameworkMapping)}</td>");
-            sb.AppendLine($"<td>{Html.E(c.TelemetrySignal ?? c.Description)}</td>");
-            sb.AppendLine($"<td><span class='status-pill {statusClass}'>{Html.E(c.Status.ToUpper())}</span></td>");
+            sb.AppendLine($"<td>{Html.E(evidence.Length > 0 ? evidence : "None recorded")}</td>");
+            sb.AppendLine($"<td><span class='status-pill {statusClass}'>{statusText}</span></td>");
             sb.AppendLine($"</tr>");
         }
 
         sb.AppendLine("</tbody></table>");
 
-        // Data Sovereignty & Sub-processors
-        sb.AppendLine("<div class='section-title'>4. Data Sovereignty &amp; Sub-Processor Disclosure (DPDP Act 2023)</div>");
-        sb.AppendLine("<p style='font-size: 12px; color: #334155; line-height: 1.6;'>");
-        sb.AppendLine($"All production databases, document vaults, and customer financial records reside exclusively in cloud facilities within the Republic of India ({Html.E(region)}). Under the Digital Personal Data Protection Act 2023, client accounting ledgers and personal data are strictly processed under purposeful engagement mandates (ICAI SA 210) and are <b>never transmitted to third-party AI models or public LLM training datasets</b>.");
-        sb.AppendLine("</p>");
+        // Hosting location, only when this installation states it
+        sb.AppendLine("<div class='section-title'>4. Where Data Is Hosted</div>");
+        sb.AppendLine($"<p style='font-size: 12px; color: #334155; line-height: 1.6;'>{(string.IsNullOrWhiteSpace(region) ? "The hosting location has not been recorded for this installation." : $"Hosting location set for this installation: {Html.E(region)}.")}</p>");
 
-        // Partner Certification Seal
+        // Partner sign-off
+        var signedOff = assessment.Status == "Certified" && assessment.CertifiedByPartner is not null;
         sb.AppendLine("<div class='cert-seal'>");
-        sb.AppendLine("<div style='font-weight: 800; font-size: 14px; margin-bottom: 6px; color: #0f172a;'>STATUTORY ATTESTATION &amp; PARTNER SIGN-OFF</div>");
-        sb.AppendLine($"<div style='font-size: 12px; color: #334155;'>Certified By Managing Partner: <b>{Html.E(assessment.CertifiedByPartner ?? "Managing Partner")}</b> (ICAI Membership No: <b>{Html.E(assessment.PartnerMembershipNo ?? "FCA Verified")}</b>)</div>");
-        sb.AppendLine($"<div style='font-size: 11px; color: #64748b; margin-top: 4px;'>Dossier Timestamp: {NowUtc:yyyy-MM-dd HH:mm:ss} UTC · Cryptographic Digest: SHA-256 Validated · CA Desk Enterprise Trust Center</div>");
+        sb.AppendLine("<div style='font-weight: 800; font-size: 14px; margin-bottom: 6px; color: #0f172a;'>PARTNER SIGN-OFF</div>");
+        sb.AppendLine(signedOff
+            ? $"<div style='font-size: 12px; color: #334155;'>Signed off by <b>{Html.E(assessment.CertifiedByPartner!)}</b> (ICAI Membership No: <b>{Html.E(assessment.PartnerMembershipNo ?? "")}</b>) on {assessment.CertifiedAt:yyyy-MM-dd}</div>"
+            : "<div style='font-size: 12px; color: #334155;'>Not signed off</div>");
+        sb.AppendLine($"<div style='font-size: 11px; color: #64748b; margin-top: 4px;'>Prepared: {NowUtc:yyyy-MM-dd HH:mm} UTC</div>");
         sb.AppendLine("</div>");
 
         sb.AppendLine("</body></html>");
         return sb.ToString();
     }
 
-    private static int ComputeCategoryScore(List<SecurityControlEvidence> list, string category)
+    /// <summary>Met counts 1, partly met a half, not reviewed nothing; controls that don't apply are left out.</summary>
+    private static int Score(IEnumerable<SecurityControlEvidence> controls, string? category = null)
     {
-        var catItems = list.Where(c => c.Category == category).ToList();
-        if (catItems.Count == 0) return 100;
-        int comp = catItems.Count(c => c.Status == SecurityControlStatus.Compliant);
-        int part = catItems.Count(c => c.Status == SecurityControlStatus.PartiallyCompliant);
-        return (int)Math.Round(((double)comp + part * 0.5) / catItems.Count * 100);
+        var counted = controls.Where(c => (category is null || c.Category == category) && c.Status != SecurityControlStatus.NotApplicable).ToList();
+        if (counted.Count == 0) return 0;
+        var points = counted.Sum(c => c.Status == SecurityControlStatus.Compliant ? 1.0 : c.Status == SecurityControlStatus.PartiallyCompliant ? 0.5 : 0);
+        return (int)Math.Round(points / counted.Count * 100, MidpointRounding.AwayFromZero);
     }
+
+    private sealed record FirmTableCount(int Total, int Protected);
 }

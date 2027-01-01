@@ -6,6 +6,13 @@ import {
   type SecurityControlEvidenceDto
 } from './api'
 
+const STATUS_LABELS: Record<string, string> = {
+  Compliant: 'MET',
+  PartiallyCompliant: 'PARTLY MET',
+  UnderReview: 'NOT REVIEWED',
+  NotApplicable: 'NOT APPLICABLE'
+}
+
 export default function SecurityComplianceVaultPage() {
   const [summary, setSummary] = useState<SecurityAssessmentSummaryDto | null>(null)
   const [controls, setControls] = useState<SecurityControlEvidenceDto[]>([])
@@ -35,6 +42,7 @@ export default function SecurityComplianceVaultPage() {
       setControls(list)
       setError(null)
     } catch (err: unknown) {
+      setSummary(null)
       setError(err instanceof Error ? err.message : 'Failed to load security compliance vault data.')
     } finally {
       setLoading(false)
@@ -50,10 +58,10 @@ export default function SecurityComplianceVaultPage() {
       setBusy(true)
       setActionMessage(null)
       const res = await securityComplianceApi.runTelemetryAudit('2024-25')
-      setActionMessage(`Continuous telemetry scan completed! Verified ${res.compliantCount} controls. Overall compliance score: ${res.overallScore}%.`)
+      setActionMessage(`Checked ${res.evaluatedSignals.length} controls automatically. Overall score: ${res.overallScore}%.`)
       await loadData()
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Telemetry scan failed.')
+      setError(err instanceof Error ? err.message : 'The automatic checks failed.')
     } finally {
       setBusy(false)
     }
@@ -88,7 +96,7 @@ export default function SecurityComplianceVaultPage() {
         assessmentPeriod: '2024-25'
       })
       setShowCertifyModal(false)
-      setActionMessage(`Successfully attested by Managing Partner ${partnerName} (ICAI #${membershipNo}). Status: CERTIFIED.`)
+      setActionMessage(`Signed off by ${partnerName} (ICAI #${membershipNo}).`)
       await loadData()
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Certification failed.')
@@ -130,7 +138,7 @@ export default function SecurityComplianceVaultPage() {
             </span>
           </div>
           <p style={{ margin: 0, color: 'var(--muted)', fontSize: '14px' }}>
-            Continuous security telemetry verification, Statement of Applicability (SoA), and 1-click Security Controls Whitepaper generator for enterprise client vendor assessments and NFRA/ICAI peer reviews. Controls designed in alignment with ISO/IEC 27001 and SOC 2.
+            Record how each security control is met, check what can be checked automatically, and export the result for client vendor assessments and peer review.
           </p>
         </div>
 
@@ -140,7 +148,7 @@ export default function SecurityComplianceVaultPage() {
             disabled={loading || busy}
             style={{ padding: '9px 16px', background: '#0284c7', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '13px', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
           >
-            <span>⚡ Run Telemetry Audit</span>
+            <span>⚡ Run Automatic Checks</span>
           </button>
 
           <button
@@ -191,27 +199,29 @@ export default function SecurityComplianceVaultPage() {
                 background: summary?.status === 'Certified' ? 'var(--success-bg)' : 'var(--accent-subtle)',
                 color: summary?.status === 'Certified' ? 'var(--success)' : 'var(--accent)'
               }}>
-                {summary?.status === 'Certified' ? 'CERTIFIED ENTERPRISE READY' : 'ACTIVE AUDIT READY'}
+                {summary?.status === 'Certified' ? 'PARTNER SIGNED OFF' : 'NOT SIGNED OFF'}
               </span>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', marginBottom: '6px' }}>
-              <span style={{ fontSize: '48px', fontWeight: 900, color: '#16a34a', letterSpacing: '-1px' }}>
-                {summary?.overallScorePercentage ?? 96}%
+              <span style={{ fontSize: '48px', fontWeight: 900, color: 'var(--text)', letterSpacing: '-1px' }}>
+                {summary ? `${summary.overallScorePercentage}%` : '–'}
               </span>
               <span style={{ fontSize: '14px', color: 'var(--muted)', fontWeight: 600 }}>Compliance Rating</span>
             </div>
 
             <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '16px' }}>
-              {summary?.compliantControlsCount ?? 17} of {summary?.totalControlsCount ?? 18} Controls Fully Compliant · {summary?.partiallyCompliantCount ?? 1} Partial
+              {summary
+                ? `${summary.compliantControlsCount} of ${summary.totalControlsCount} controls met · ${summary.partiallyCompliantCount} partly met · ${summary.underReviewCount} not reviewed`
+                : loading ? 'Loading scores…' : 'Scores could not be loaded'}
             </div>
           </div>
 
           <div style={{ borderTop: '1px solid var(--border)', paddingTop: '14px', fontSize: '12px', color: 'var(--muted)' }}>
-            <div>Last Telemetry Audit: <b>{summary?.lastEvaluatedAt ? new Date(summary.lastEvaluatedAt).toLocaleString() : 'Just now'}</b></div>
-            {summary?.certifiedByPartner && (
+            <div>Last checked: <b>{summary?.lastEvaluatedAt ? new Date(summary.lastEvaluatedAt).toLocaleString() : summary ? 'not yet' : '–'}</b></div>
+            {summary?.status === 'Certified' && summary.certifiedByPartner && (
               <div style={{ marginTop: '4px' }}>
-                Attested By: <b>{summary.certifiedByPartner}</b> (ICAI #{summary.partnerMembershipNo})
+                Signed off by: <b>{summary.certifiedByPartner}</b> (ICAI #{summary.partnerMembershipNo})
               </div>
             )}
           </div>
@@ -220,24 +230,24 @@ export default function SecurityComplianceVaultPage() {
         {/* 5 Pillar Meters */}
         <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: '8px', padding: '24px' }}>
           <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text)', marginBottom: '16px' }}>
-            5 Continuous Security &amp; Compliance Pillars
+            Scores by area (a control that has not been reviewed scores zero)
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
             {[
-              { label: 'Access Control & Two-Lock RLS (ISO A.5/A.9, SOC 2 CC6.1)', score: summary?.accessControlScore ?? 100, color: '#16a34a' },
-              { label: 'Cryptography & AES-256 GFS Backups (ISO A.8.24, SOC 2 CC6.6)', score: summary?.cryptographyScore ?? 100, color: '#16a34a' },
-              { label: 'Operations Security & ClamAV Antivirus (ISO A.8.7, SOC 2 CC7.1)', score: summary?.operationsScore ?? 92, color: 'var(--accent)' },
-              { label: 'Physical & Tier-IV Cloud Infrastructure (ISO A.7, SOC 2 CC6.4)', score: summary?.physicalScore ?? 95, color: 'var(--accent)' },
-              { label: 'Privacy, DPDP 2023 & Zero AI Training (SOC 2 Privacy P1)', score: summary?.privacyScore ?? 95, color: 'var(--accent)' }
+              { label: 'Access Control (ISO A.5/A.9, SOC 2 CC6.1)', score: summary?.accessControlScore },
+              { label: 'Cryptography (ISO A.8.24, SOC 2 CC6.6)', score: summary?.cryptographyScore },
+              { label: 'Operations Security (ISO A.8.7, SOC 2 CC7.1)', score: summary?.operationsScore },
+              { label: 'Physical & Cloud Infrastructure (ISO A.7, SOC 2 CC6.4)', score: summary?.physicalScore },
+              { label: 'Privacy & DPDP 2023 (SOC 2 Privacy P1)', score: summary?.privacyScore }
             ].map((p, idx) => (
               <div key={idx}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>
                   <span style={{ color: 'var(--text-secondary)' }}>{p.label}</span>
-                  <span style={{ color: p.color }}>{p.score}%</span>
+                  <span style={{ color: 'var(--accent)' }}>{p.score === undefined ? '–' : `${p.score}%`}</span>
                 </div>
                 <div style={{ height: '7px', background: 'var(--card-subtle)', borderRadius: '4px', overflow: 'hidden' }}>
-                  <div style={{ width: `${p.score}%`, height: '100%', background: p.color, borderRadius: '4px' }}></div>
+                  <div style={{ width: `${p.score ?? 0}%`, height: '100%', background: 'var(--accent)', borderRadius: '4px' }}></div>
                 </div>
               </div>
             ))}
@@ -253,7 +263,7 @@ export default function SecurityComplianceVaultPage() {
               Statement of Applicability (SoA) &amp; Controls Matrix
             </h3>
             <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: 'var(--muted)' }}>
-              Real-time telemetry signals verified directly against the production runtime, database kernel, and backup engine.
+              Three controls are checked automatically: data isolation, two-step sign-in and virus scanning. Record the rest with Edit.
             </p>
           </div>
 
@@ -294,7 +304,7 @@ export default function SecurityComplianceVaultPage() {
                 <th style={{ padding: '10px 12px', color: 'var(--text-secondary)', width: '90px' }}>Code</th>
                 <th style={{ padding: '10px 12px', color: 'var(--text-secondary)', width: '220px' }}>Control Title</th>
                 <th style={{ padding: '10px 12px', color: 'var(--text-secondary)', width: '160px' }}>Standards Mapping</th>
-                <th style={{ padding: '10px 12px', color: 'var(--text-secondary)' }}>Continuous Telemetry Signal</th>
+                <th style={{ padding: '10px 12px', color: 'var(--text-secondary)' }}>Evidence</th>
                 <th style={{ padding: '10px 12px', color: 'var(--text-secondary)', width: '100px' }}>Status</th>
                 <th style={{ padding: '10px 12px', color: 'var(--text-secondary)', width: '70px', textAlign: 'center' }}>Action</th>
               </tr>
@@ -313,9 +323,12 @@ export default function SecurityComplianceVaultPage() {
                     {c.frameworkMapping}
                   </td>
                   <td style={{ padding: '12px' }}>
-                    <div style={{ fontSize: '12px', color: 'var(--success-text)', background: 'var(--success-bg)', border: '1px solid var(--success-border)', padding: '6px 10px', borderRadius: '4px', fontWeight: 500 }}>
-                      ⚡ {c.telemetrySignal || c.description}
-                    </div>
+                    <div style={{ fontSize: '11px', color: 'var(--muted)' }}>{c.description}</div>
+                    {c.telemetrySignal && (
+                      <div style={{ fontSize: '12px', color: 'var(--text)', background: 'var(--card-subtle)', border: '1px solid var(--border)', padding: '6px 10px', borderRadius: '4px', marginTop: '6px' }}>
+                        Checked automatically: {c.telemetrySignal}
+                      </div>
+                    )}
                     {c.evidenceNotes && (
                       <div style={{ fontSize: '11px', color: 'var(--muted)', marginTop: '4px', fontStyle: 'italic' }}>
                         Notes: {c.evidenceNotes}
@@ -331,7 +344,7 @@ export default function SecurityComplianceVaultPage() {
                       background: c.status === 'Compliant' ? 'var(--success-bg)' : 'var(--warning-bg)',
                       color: c.status === 'Compliant' ? 'var(--success)' : '#854d0e'
                     }}>
-                      {c.status.toUpperCase()}
+                      {STATUS_LABELS[c.status] ?? c.status}
                     </span>
                   </td>
                   <td style={{ padding: '12px', textAlign: 'center' }}>
@@ -376,7 +389,7 @@ export default function SecurityComplianceVaultPage() {
                 >
                   <option value="Compliant">Compliant (Fully Met)</option>
                   <option value="PartiallyCompliant">Partially Compliant (Under Implementation)</option>
-                  <option value="UnderReview">Under Review</option>
+                  <option value="UnderReview">Not Reviewed</option>
                   <option value="NotApplicable">Not Applicable</option>
                 </select>
               </div>
@@ -423,7 +436,7 @@ export default function SecurityComplianceVaultPage() {
               Managing Partner Security Attestation
             </h3>
             <p style={{ margin: '0 0 16px 0', fontSize: '12px', color: 'var(--muted)' }}>
-              Affirm that all continuous telemetry signals, Two-Lock isolation policies, and encryption controls have been verified for corporate client assurance.
+              Confirm that you have reviewed the controls and the evidence recorded for each. Controls marked Not Reviewed are shown that way in the export.
             </p>
 
             <form onSubmit={handleCertify}>

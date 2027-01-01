@@ -432,6 +432,7 @@ export type SecurityAssessmentSummaryDto = {
   totalControlsCount: number
   compliantControlsCount: number
   partiallyCompliantCount: number
+  underReviewCount: number
   accessControlScore: number
   cryptographyScore: number
   operationsScore: number

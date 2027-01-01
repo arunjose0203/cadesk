@@ -31,17 +31,17 @@ public class SecurityAssessment : TenantEntity
     public string AssessmentPeriod { get; set; } = "2024-25";
     public string Status { get; set; } = "Active"; // Active, Certified, Published
 
-    public int OverallScorePercentage { get; set; } = 96;
-    public int TotalControlsCount { get; set; } = 18;
-    public int CompliantControlsCount { get; set; } = 17;
-    public int PartiallyCompliantCount { get; set; } = 1;
+    public int OverallScorePercentage { get; set; }
+    public int TotalControlsCount { get; set; }
+    public int CompliantControlsCount { get; set; }
+    public int PartiallyCompliantCount { get; set; }
 
     // Pillar Scores (Percentage 0-100)
-    public int AccessControlScore { get; set; } = 100;
-    public int CryptographyScore { get; set; } = 100;
-    public int OperationsScore { get; set; } = 92;
-    public int PhysicalScore { get; set; } = 95;
-    public int PrivacyScore { get; set; } = 95;
+    public int AccessControlScore { get; set; }
+    public int CryptographyScore { get; set; }
+    public int OperationsScore { get; set; }
+    public int PhysicalScore { get; set; }
+    public int PrivacyScore { get; set; }
 
     public string? CertifiedByPartner { get; set; }
     public string? PartnerMembershipNo { get; set; }
@@ -59,8 +59,8 @@ public class SecurityControlEvidence : TenantEntity
     public string Description { get; set; } = string.Empty;
     public string VerificationMethod { get; set; } = string.Empty;
 
-    public string Status { get; set; } = SecurityControlStatus.Compliant;
-    public bool IsAutomatedTelemetry { get; set; } = true;
+    public string Status { get; set; } = SecurityControlStatus.UnderReview;
+    public bool IsAutomatedTelemetry { get; set; }
     public string? TelemetrySignal { get; set; }
     public string? EvidenceNotes { get; set; }
     public DateTime? LastTestedAt { get; set; }
@@ -72,9 +72,7 @@ public sealed record SecurityControlDef(
     string Category,
     string FrameworkMapping,
     string Description,
-    string VerificationMethod,
-    string DefaultTelemetrySignal,
-    string DefaultStatus = SecurityControlStatus.Compliant
+    string VerificationMethod
 );
 
 public static class StandardSecurityControls
@@ -88,8 +86,7 @@ public static class StandardSecurityControls
             SecurityControlCategory.AccessControl,
             "ISO 27001 A.5.15 / SOC 2 CC6.1, CC6.3",
             "Mandatory dual-layer isolation: ASP.NET Core middleware validates tenant token claims and PostgreSQL Row-Level Security (RLS) dynamically filters queries using current_setting('app.current_firm'). Cross-firm leakage is physically barred at the database engine level.",
-            "Automated SQL RLS policy verification & cross-tenant query unit test suite.",
-            "Kernel RLS active on 100% of tenant tables. Zero cross-tenant data leaks."
+            "Automated SQL RLS policy verification & cross-tenant query unit test suite."
         ),
         new(
             "AC-02",
@@ -97,8 +94,7 @@ public static class StandardSecurityControls
             SecurityControlCategory.AccessControl,
             "ISO 27001 A.5.18 / SOC 2 CC6.2, CC6.3",
             "Granular permission matrix with strict separation of duties: Staff preparers cannot approve their own working papers; manager review required before partner sign-off; billing permissions isolated.",
-            "Automated role permission mapping & maker-checker workflow gates.",
-            "Separation of duties active. Preparer cannot approve own tasks."
+            "Automated role permission mapping & maker-checker workflow gates."
         ),
         new(
             "AC-03",
@@ -106,8 +102,7 @@ public static class StandardSecurityControls
             SecurityControlCategory.AccessControl,
             "ISO 27001 A.8.5 / SOC 2 CC6.1",
             "Time-based one-time passwords (TOTP) compliant with RFC 6238. MfaSetupGate blocks unverified sessions from accessing tenant workspace until authenticated.",
-            "Telemetry scan of user mfa_enabled status across firm roles.",
-            "MFA active for all Managing Partners and Audit Leads."
+            "Telemetry scan of user mfa_enabled status across firm roles."
         ),
         new(
             "AC-04",
@@ -115,8 +110,7 @@ public static class StandardSecurityControls
             SecurityControlCategory.AccessControl,
             "ISO 27001 A.5.17, A.8.1 / SOC 2 CC6.1",
             "Client and server-side inactivity timeout (configurable 15 minutes). Browser event listeners clear active access tokens and force refresh re-authentication.",
-            "Client event tracking & token expiration inspection.",
-            "15-minute inactivity timeout enforced on SPA and API token refresh."
+            "Client event tracking & token expiration inspection."
         ),
 
         // Pillar 2: Cryptography & Key Management
@@ -126,8 +120,7 @@ public static class StandardSecurityControls
             SecurityControlCategory.Cryptography,
             "ISO 27001 A.8.24 / SOC 2 CC6.6, CC6.7",
             "Database storage, settings secrets (ISecretStore), and daily automated PostgreSQL pg_dump archives are encrypted with AES-256-CBC with HMAC integrity validation.",
-            "Backup script inspection and AES-256 key store verification.",
-            "AES-256-CBC active on automated daily backup engine & secret vault."
+            "Backup script inspection and AES-256 key store verification."
         ),
         new(
             "CR-02",
@@ -135,8 +128,7 @@ public static class StandardSecurityControls
             SecurityControlCategory.Cryptography,
             "ISO 27001 A.8.20 / SOC 2 CC6.6",
             "All network traffic is encrypted with TLS 1.3 via Caddy reverse proxy with automated Let's Encrypt certificates. HTTP Strict Transport Security (HSTS) with max-age=31536000 and preload.",
-            "Caddy reverse proxy SSL configuration check & TLS cipher evaluation.",
-            "A+ SSL Labs rating configuration. TLS 1.3 and HSTS enforced."
+            "Caddy reverse proxy SSL configuration check & TLS cipher evaluation."
         ),
         new(
             "CR-03",
@@ -144,8 +136,7 @@ public static class StandardSecurityControls
             SecurityControlCategory.Cryptography,
             "ISO 27001 A.8.15 / SOC 2 CC7.2, PI1.1",
             "Every create, update, and delete operation is appended to an immutable, monthly-partitioned audit table. Completed SA 230 audit workpapers receive a cryptographic SHA-256 seal.",
-            "AuditLog table partition check and SHA-256 hash validator.",
-            "Monthly append-only audit partitions active. SHA-256 seal verified."
+            "AuditLog table partition check and SHA-256 hash validator."
         ),
         new(
             "CR-04",
@@ -153,8 +144,7 @@ public static class StandardSecurityControls
             SecurityControlCategory.Cryptography,
             "ISO 27001 A.8.24 / SOC 2 CC6.1",
             "Class 3 Digital Signature Certificate tracking with signer PAN cross-validation, expiry countdowns, and complete custody movement audit trails (Vault, Staff, Client, Transit).",
-            "DSC token master status inspection and custody log check.",
-            "Hardware token custody audit trail active with signer PAN verification."
+            "DSC token master status inspection and custody log check."
         ),
 
         // Pillar 3: Operations & Vulnerability Defense
@@ -164,8 +154,7 @@ public static class StandardSecurityControls
             SecurityControlCategory.OperationsSecurity,
             "ISO 27001 A.8.7 / SOC 2 CC7.1",
             "All client and staff file uploads to the Document Vault undergo real-time ClamAV antivirus stream scanning. Infected files are blocked and quarantined immediately.",
-            "DocumentService ClamAV daemon connectivity & scan status check.",
-            "Antivirus stream scan enabled. Executable and infected files rejected."
+            "DocumentService ClamAV daemon connectivity & scan status check."
         ),
         new(
             "OP-02",
@@ -173,8 +162,7 @@ public static class StandardSecurityControls
             SecurityControlCategory.OperationsSecurity,
             "ISO 27001 A.8.13 / SOC 2 A1.2, A1.3",
             "Automated backup engine maintains 7 daily, 4 weekly, and 12 monthly snapshots. Automated restore scripts verify point-in-time recovery without production downtime.",
-            "Backup log rotation evaluation & restore script dry run.",
-            "GFS retention verified: 7 daily, 4 weekly, 12 monthly encrypted snapshots."
+            "Backup log rotation evaluation & restore script dry run."
         ),
         new(
             "OP-03",
@@ -182,8 +170,7 @@ public static class StandardSecurityControls
             SecurityControlCategory.OperationsSecurity,
             "ISO 27001 A.8.16 / SOC 2 CC7.2, CC7.3",
             "Telemetry middleware logs structured JSON entries with request latency, firm ID, and HTTP status codes. Metrics exported via /metrics for continuous monitoring.",
-            "Prometheus endpoint inspection and Serilog JSON stream check.",
-            "Metrics exporter active at /metrics. Kubernetes health probes live."
+            "Prometheus endpoint inspection and Serilog JSON stream check."
         ),
         new(
             "OP-04",
@@ -191,8 +178,7 @@ public static class StandardSecurityControls
             SecurityControlCategory.OperationsSecurity,
             "ISO 27001 A.8.5, A.8.20 / SOC 2 CC6.1",
             "ASP.NET Core RateLimiter middleware enforces sliding-window quotas on login, public external confirmation links, and client portal endpoints to mitigate credential stuffing.",
-            "Rate limiter policy inspection.",
-            "Sliding window rate limit active on authentication and public portals."
+            "Rate limiter policy inspection."
         ),
 
         // Pillar 4: Physical & Cloud Infrastructure
@@ -202,8 +188,7 @@ public static class StandardSecurityControls
             SecurityControlCategory.PhysicalAndCloud,
             "ISO 27001 A.8.8 / SOC 2 CC6.4",
             "Container images built using multi-stage Dockerfiles. Web API and SPA execute under unprivileged user 'appuser' (UID 10001) with read-only root system protections.",
-            "Dockerfile security audit and container user inspection.",
-            "Non-root unprivileged container execution (UID 10001) verified."
+            "Dockerfile security audit and container user inspection."
         ),
         new(
             "PE-02",
@@ -211,8 +196,7 @@ public static class StandardSecurityControls
             SecurityControlCategory.PhysicalAndCloud,
             "ISO 27001 A.7.1-A.7.4 / SOC 2 CC6.4, CC6.5",
             "Infrastructure hosted in Tier-IV hyperscale cloud facilities certified under ISO 27001, SOC 1/2/3, with biometric access, 24/7 CCTV, and N+2 redundant power.",
-            "Cloud provider SOC 2 Type II audit report attestation review.",
-            "Tier-IV datacenter active with multi-zone power and hardware redundancy."
+            "Cloud provider SOC 2 Type II audit report attestation review."
         ),
         new(
             "PE-03",
@@ -220,8 +204,7 @@ public static class StandardSecurityControls
             SecurityControlCategory.PhysicalAndCloud,
             "ISO 27001 A.5.31 / SOC 2 Privacy P1.1",
             "All firm financial records, tax returns, and client workpapers are stored exclusively in cloud regions within the Republic of India (Mumbai / Pune) compliant with RBI & DPDP Act.",
-            "Cloud region configuration audit.",
-            "Data residency locked to India cloud regions. Cross-border transfers restricted."
+            "Cloud region configuration audit."
         ),
 
         // Pillar 5: Privacy, DPDP & Data Governance
@@ -231,8 +214,7 @@ public static class StandardSecurityControls
             SecurityControlCategory.DataPrivacyAndGovernance,
             "ISO 27001 A.5.34 / SOC 2 Privacy P3.1, P4.1",
             "Digital Engagement letters (SA 210) capture statutory audit mandate and client data consent. Tenant-level cascading purge enables instant zeroization upon contract termination.",
-            "Engagement letter consent registry & tenant purge verification.",
-            "DPDP 2023 consent tracking active. Zero-trace tenant purge available."
+            "Engagement letter consent registry & tenant purge verification."
         ),
         new(
             "PR-02",
@@ -240,8 +222,7 @@ public static class StandardSecurityControls
             SecurityControlCategory.DataPrivacyAndGovernance,
             "ISO 27001 A.5.19-A.5.23 / SOC 2 CC9.2",
             "Documented sub-processor list. Client accounting books, financial ledgers, and PAN/GSTIN records are never fed to external LLMs or public model training queues.",
-            "Sub-processor data flow audit and vendor risk assessment checklist.",
-            "Sub-processors strictly governed. Zero data shared for AI model training."
+            "Sub-processor data flow audit and vendor risk assessment checklist."
         ),
         new(
             "PR-03",
@@ -249,8 +230,7 @@ public static class StandardSecurityControls
             SecurityControlCategory.DataPrivacyAndGovernance,
             "ISO 27001 A.5.24 / ICAI Code of Ethics / DPDP Sec 8",
             "Firm partners and staff execute mandatory annual Non-Disclosure Agreements (NDAs) and independence declarations. ICAI Code of Ethics Clause 1 confidentiality enforced across all audit and tax documentation.",
-            "Annual staff independence affirmation registry & NDA tracker.",
-            "Annual NDAs and independence declarations signed by 100% of audit and tax personnel."
+            "Annual staff independence affirmation registry & NDA tracker."
         )
     ];
 }
