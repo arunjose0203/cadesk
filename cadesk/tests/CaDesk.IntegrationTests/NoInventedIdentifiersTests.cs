@@ -2,9 +2,15 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using CaDesk.Application.AntiProfiteering;
+using CaDesk.Application.Aqmm;
 using CaDesk.Application.Audit;
 using CaDesk.Application.Clients;
+using CaDesk.Application.PracticeHealth;
+using CaDesk.Application.TaxNotices;
 using CaDesk.Domain.Audit;
+using CaDesk.Domain.Features;
+using CaDesk.Domain.PracticeHealth;
+using CaDesk.Domain.TaxNotices;
 using CaDesk.Infrastructure.Configuration;
 using Xunit;
 
@@ -79,5 +85,122 @@ public class NoInventedIdentifiersTests(ApiFactory api) : IClassFixture<ApiFacto
         Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
         var after = (await http.GetFromJsonAsync<AntiProfiteeringAssessmentDto>($"/api/anti-profiteering/assessments/{assessment.Id}"))!;
         Assert.True(string.IsNullOrEmpty(after.Udin));
+    }
+
+    [Fact]
+    public async Task PracticeHealth_telemetry_is_real_and_valuation_records_actual_user_name()
+    {
+        var http = await FirmAsync("Real Practice Health Co");
+        (await http.PostAsJsonAsync($"/api/features/{FeatureKeys.PracticeHealth}", new { enabled = true })).EnsureSuccessStatusCode();
+
+        var telemetry = await http.GetFromJsonAsync<FirmTelemetryDto>("/api/practice-health/telemetry");
+        Assert.NotNull(telemetry);
+        Assert.Equal(0m, telemetry.AnnualGrossBillings);
+        Assert.Equal(0m, telemetry.AnnualCollections);
+        Assert.Equal(0, telemetry.ActiveClientsCount);
+        Assert.Equal(0m, telemetry.TotalOutstandingReceivables);
+        Assert.Equal(0m, telemetry.EstimatedDsoDays);
+        Assert.Equal(0m, telemetry.EstimatedRealizationRate);
+
+        var savedRes = await http.PostAsJsonAsync("/api/practice-health/valuation", new SaveValuationRequest(
+            ValuationName: "FY Partner Valuation",
+            ValuationDate: new DateOnly(2026, 3, 31),
+            Method: ValuationMethod.BlendedWeight,
+            AnnualGrossRevenue: 10_000_000m,
+            RecurringComplianceRevenue: 7_000_000m,
+            AdvisoryAndOneOffRevenue: 3_000_000m,
+            Ebitda: 3_000_000m,
+            PartnerNormalizedCompensation: 1_500_000m,
+            NetWorkingCapital: 1_000_000m,
+            NetTangibleAssets: 1_000_000m,
+            ProjectedRevenueGrowthRate: 0.12m,
+            DiscountRateWacc: 0.14m,
+            TerminalGrowthRate: 0.05m,
+            ForecastYears: 5,
+            RevenueMultipleBase: 1.35m,
+            EbitdaMultipleBase: 5.5m,
+            AuditFranchiseStickinessPremiumPct: 0.10m,
+            PartnerConcentrationDiscountPct: 0.10m,
+            RecurringRevenuePremiumPct: 0.15m,
+            Notes: null));
+        savedRes.EnsureSuccessStatusCode();
+        var saved = (await savedRes.Content.ReadFromJsonAsync<PracticeValuationDto>())!;
+        Assert.Equal("Test Partner", saved.PreparedByName);
+        Assert.DoesNotContain(saved.Id.ToString(), saved.PreparedByName ?? "");
+
+        var approvedRes = await http.PostAsync($"/api/practice-health/valuation/{saved.Id}/approve", null);
+        approvedRes.EnsureSuccessStatusCode();
+        var approved = (await approvedRes.Content.ReadFromJsonAsync<PracticeValuationDto>())!;
+        Assert.Equal("Test Partner", approved.ApprovedByName);
+        Assert.NotEqual("Managing Partner", approved.ApprovedByName);
+    }
+
+    [Fact]
+    public async Task Aqmm_defaults_to_current_fy_and_avoids_placeholder_signer_names()
+    {
+        var http = await FirmAsync("Real Aqmm Co");
+        var expectedFy = NumberFormat.FinancialYear(DateOnly.FromDateTime(DateTime.UtcNow.AddHours(5.5)), 4);
+
+        var summary = await http.GetFromJsonAsync<AqmmAssessmentSummaryDto>("/api/aqmm/current");
+        Assert.NotNull(summary);
+        Assert.Equal(expectedFy, summary.FinancialYear);
+
+        var dossierHtml = await http.GetStringAsync("/api/aqmm/dossier");
+        Assert.Contains($"FY {expectedFy}", dossierHtml);
+        Assert.DoesNotContain("Managing Partner", dossierHtml);
+        Assert.DoesNotContain("Registered with ICAI", dossierHtml);
+        Assert.DoesNotContain("FCA / ACA", dossierHtml);
+    }
+
+    [Fact]
+    public async Task TaxCopilot_defense_draft_records_actual_user_names()
+    {
+        var http = await FirmAsync("Real Copilot Co");
+        (await http.PostAsJsonAsync($"/api/features/{FeatureKeys.TaxCopilot}", new { enabled = true })).EnsureSuccessStatusCode();
+        var client = await ClientAsync(http, "Kochi Textiles");
+
+        var noticeRes = await http.PostAsJsonAsync("/api/tax-notices", new CreateTaxNoticeRequest(
+            ClientId: client.Id,
+            Authority: TaxAuthority.IncomeTax,
+            Category: NoticeCategory.Reassessment148_148A,
+            Section: "Section 148A(b)",
+            NoticeNumber: "ITBA/AST/F/148A/2026-27/1001",
+            Din: "ITBA/COM/F/17/2026-27/1001001001(1)",
+            AssessmentYear: "2025-26",
+            FinancialYear: "2024-25",
+            IssueDate: new DateOnly(2026, 4, 15),
+            DueDate: new DateOnly(2026, 5, 1),
+            DemandAmount: 500_000m,
+            RefundDisallowed: 0m,
+            Subject: "Notice reply test",
+            Description: "Notice reply test",
+            AssignedToUserId: null,
+            OfficerName: "NFAC",
+            OfficerJurisdiction: "Delhi"));
+        noticeRes.EnsureSuccessStatusCode();
+        var notice = (await noticeRes.Content.ReadFromJsonAsync<TaxNoticeDto>())!;
+
+        var draftRes = await http.PostAsJsonAsync("/api/tax-copilot/drafts", new CreateDefenseDraftRequest(
+            NoticeId: notice.Id,
+            Title: "Written Submission u/s 148A(b)",
+            Subject: null,
+            AddressedTo: null,
+            PreliminaryObjections: null,
+            FactualMatrix: null,
+            MeritGrounds: null,
+            CitedPrecedents: null,
+            PrayerForRelief: null,
+            AnnexureIndex: null));
+        draftRes.EnsureSuccessStatusCode();
+        var draft = (await draftRes.Content.ReadFromJsonAsync<TaxDefenseDraftDto>())!;
+        Assert.Equal("Test Partner", draft.PreparedByName);
+        Assert.NotEqual("CA Staff", draft.PreparedByName);
+
+        var approvedRes = await http.PostAsJsonAsync($"/api/tax-copilot/drafts/{draft.Id}/approve",
+            new ApproveDefenseDraftRequest("26123456ABCD123456", "Verified"));
+        approvedRes.EnsureSuccessStatusCode();
+        var approved = (await approvedRes.Content.ReadFromJsonAsync<TaxDefenseDraftDto>())!;
+        Assert.Equal("Test Partner", approved.ApprovedByName);
+        Assert.NotEqual("Managing Partner", approved.ApprovedByName);
     }
 }

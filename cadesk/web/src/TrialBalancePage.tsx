@@ -1215,7 +1215,7 @@ export function TrialBalancePage({ can }: { can?: (p: string) => boolean }) {
               <button
                 type="button"
                 onClick={() => setShowUploadModal(false)}
-                style={{ padding: '8px 16px', borderRadius: '6px', border: '1px solid var(--border-subtle)', background: 'var(--card)', cursor: 'pointer', fontSize: '13px' }}
+                style={{ padding: '8px 16px', borderRadius: '6px', border: '1px solid var(--border-subtle)', background: 'var(--card)', color: 'var(--text)', cursor: 'pointer', fontSize: '13px' }}
               >
                 Cancel
               </button>
@@ -1365,7 +1365,7 @@ export function TrialBalancePage({ can }: { can?: (p: string) => boolean }) {
                   Rules mapped once for this client are remembered forever across all financial years.
                 </span>
               </div>
-              <button onClick={() => setShowRulesModal(false)} style={{ background: 'transparent', border: 'none', fontSize: '18px', cursor: 'pointer' }}>✕</button>
+              <button onClick={() => setShowRulesModal(false)} style={{ background: 'transparent', border: 'none', color: 'var(--muted)', fontSize: '18px', cursor: 'pointer' }}>✕</button>
             </div>
 
             {clientRules.length === 0 ? (
@@ -1398,7 +1398,7 @@ export function TrialBalancePage({ can }: { can?: (p: string) => boolean }) {
             <div style={{ marginTop: '20px', display: 'flex', justifyContent: 'flex-end' }}>
               <button
                 onClick={() => setShowRulesModal(false)}
-                style={{ padding: '8px 16px', borderRadius: '6px', border: '1px solid var(--border-subtle)', background: 'var(--card)', cursor: 'pointer' }}
+                style={{ padding: '8px 16px', borderRadius: '6px', border: '1px solid var(--border-subtle)', background: 'var(--card)', color: 'var(--text)', cursor: 'pointer' }}
               >
                 Done
               </button>

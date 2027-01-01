@@ -66,7 +66,7 @@ export function PracticeHealthDeskPage() {
   })
   const [liveValuationResult, setLiveValuationResult] = useState<PracticeValuationResultDto | null>(null)
   const [valNotes, setValNotes] = useState('')
-  const [valScenarioName, setValScenarioName] = useState('FY 2024-25 Strategic Valuation')
+  const [valScenarioName, setValScenarioName] = useState('')
 
   // Partner Equity State
   const [equities, setEquities] = useState<PartnerEquityDto[]>([])
@@ -1556,7 +1556,7 @@ export function PracticeHealthDeskPage() {
                 <button
                   type="button"
                   onClick={() => setShowEquityModal(false)}
-                  style={{ padding: '8px 14px', border: '1px solid var(--border-subtle)', borderRadius: '4px', background: 'var(--card)', cursor: 'pointer' }}
+                  style={{ padding: '8px 14px', border: '1px solid var(--border-subtle)', borderRadius: '4px', background: 'var(--card)', color: 'var(--text)', cursor: 'pointer' }}
                 >
                   Cancel
                 </button>
@@ -1700,7 +1700,7 @@ export function PracticeHealthDeskPage() {
                 <button
                   type="button"
                   onClick={() => setShowRetirementModal(false)}
-                  style={{ padding: '8px 14px', border: '1px solid var(--border-subtle)', borderRadius: '4px', background: 'var(--card)', cursor: 'pointer' }}
+                  style={{ padding: '8px 14px', border: '1px solid var(--border-subtle)', borderRadius: '4px', background: 'var(--card)', color: 'var(--text)', cursor: 'pointer' }}
                 >
                   Cancel
                 </button>
@@ -1860,7 +1860,7 @@ export function PracticeHealthDeskPage() {
                 <button
                   type="button"
                   onClick={() => setShowTransitionModal(false)}
-                  style={{ padding: '8px 14px', border: '1px solid var(--border-subtle)', borderRadius: '4px', background: 'var(--card)', cursor: 'pointer' }}
+                  style={{ padding: '8px 14px', border: '1px solid var(--border-subtle)', borderRadius: '4px', background: 'var(--card)', color: 'var(--text)', cursor: 'pointer' }}
                 >
                   Cancel
                 </button>

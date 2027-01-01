@@ -716,6 +716,7 @@ export function Schedule3DeskPage({ can }: { can: (p: string) => boolean }) {
                                   padding: '4px 10px',
                                   backgroundColor: 'var(--card-subtle)',
                                   border: '1px solid var(--border-subtle)',
+                                  color: 'var(--text)',
                                   borderRadius: '4px',
                                   cursor: 'pointer',
                                   fontSize: '12px',
@@ -823,6 +824,7 @@ export function Schedule3DeskPage({ can }: { can: (p: string) => boolean }) {
                                   padding: '4px 10px',
                                   backgroundColor: 'var(--card-subtle)',
                                   border: '1px solid var(--border-subtle)',
+                                  color: 'var(--text)',
                                   borderRadius: '4px',
                                   cursor: 'pointer',
                                   fontSize: '12px',
@@ -1202,7 +1204,7 @@ export function Schedule3DeskPage({ can }: { can: (p: string) => boolean }) {
                 <button
                   type="button"
                   onClick={() => setShowNewModal(false)}
-                  style={{ padding: '8px 16px', borderRadius: '4px', border: '1px solid var(--border-subtle)', backgroundColor: 'var(--card)', cursor: 'pointer' }}
+                  style={{ padding: '8px 16px', borderRadius: '4px', border: '1px solid var(--border-subtle)', backgroundColor: 'var(--card)', color: 'var(--text)', cursor: 'pointer' }}
                 >
                   Cancel
                 </button>
@@ -1249,7 +1251,7 @@ export function Schedule3DeskPage({ can }: { can: (p: string) => boolean }) {
                 <button
                   type="button"
                   onClick={() => setEditingRatio(null)}
-                  style={{ padding: '8px 16px', borderRadius: '4px', border: '1px solid var(--border-subtle)', backgroundColor: 'var(--card)', cursor: 'pointer' }}
+                  style={{ padding: '8px 16px', borderRadius: '4px', border: '1px solid var(--border-subtle)', backgroundColor: 'var(--card)', color: 'var(--text)', cursor: 'pointer' }}
                 >
                   Cancel
                 </button>
@@ -1334,7 +1336,7 @@ export function Schedule3DeskPage({ can }: { can: (p: string) => boolean }) {
                 <button
                   type="button"
                   onClick={() => setEditingAgeing(null)}
-                  style={{ padding: '8px 16px', borderRadius: '4px', border: '1px solid var(--border-subtle)', backgroundColor: 'var(--card)', cursor: 'pointer' }}
+                  style={{ padding: '8px 16px', borderRadius: '4px', border: '1px solid var(--border-subtle)', backgroundColor: 'var(--card)', color: 'var(--text)', cursor: 'pointer' }}
                 >
                   Cancel
                 </button>
@@ -1374,7 +1376,7 @@ export function Schedule3DeskPage({ can }: { can: (p: string) => boolean }) {
               <button
                 type="button"
                 onClick={() => setShowRoundingGuide(false)}
-                style={{ padding: '6px 14px', borderRadius: '4px', border: '1px solid var(--border-subtle)', backgroundColor: 'var(--card)', cursor: 'pointer' }}
+                style={{ padding: '6px 14px', borderRadius: '4px', border: '1px solid var(--border-subtle)', backgroundColor: 'var(--card)', color: 'var(--text)', cursor: 'pointer' }}
               >
                 Close
               </button>
@@ -1411,7 +1413,7 @@ export function Schedule3DeskPage({ can }: { can: (p: string) => boolean }) {
               <button
                 type="button"
                 onClick={() => setShowFinalizeModal(false)}
-                style={{ padding: '8px 16px', borderRadius: '4px', border: '1px solid var(--border-subtle)', backgroundColor: 'var(--card)', cursor: 'pointer' }}
+                style={{ padding: '8px 16px', borderRadius: '4px', border: '1px solid var(--border-subtle)', backgroundColor: 'var(--card)', color: 'var(--text)', cursor: 'pointer' }}
               >
                 Cancel
               </button>

@@ -874,6 +874,7 @@ export function AuditCommitteeDeskPage({ can }: { can: (p: string) => boolean })
                                   style={{
                                     background: 'var(--card-subtle)',
                                     border: '1px solid var(--border-subtle)',
+                                    color: 'var(--text)',
                                     borderRadius: '4px',
                                     padding: '4px 8px',
                                     fontSize: '0.72rem',
@@ -1002,7 +1003,7 @@ export function AuditCommitteeDeskPage({ can }: { can: (p: string) => boolean })
                           <div style={{ display: 'flex', gap: '6px' }}>
                             <button
                               onClick={() => openEditMatterModal(m)}
-                              style={{ background: 'var(--card-subtle)', border: '1px solid var(--border-subtle)', borderRadius: '4px', padding: '3px 8px', fontSize: '0.72rem', cursor: 'pointer' }}
+                              style={{ background: 'var(--card-subtle)', border: '1px solid var(--border-subtle)', color: 'var(--text)', borderRadius: '4px', padding: '3px 8px', fontSize: '0.72rem', cursor: 'pointer' }}
                             >
                               ✏️ Edit
                             </button>
@@ -1119,7 +1120,7 @@ export function AuditCommitteeDeskPage({ can }: { can: (p: string) => boolean })
                               {can('auditcommittee.manage') && selectedEngagement.status !== 'SignedOff' && (
                                 <button
                                   onClick={() => openEditMisModal(m)}
-                                  style={{ background: 'var(--card-subtle)', border: '1px solid var(--border-subtle)', borderRadius: '4px', padding: '4px 8px', fontSize: '0.72rem', cursor: 'pointer' }}
+                                  style={{ background: 'var(--card-subtle)', border: '1px solid var(--border-subtle)', color: 'var(--text)', borderRadius: '4px', padding: '4px 8px', fontSize: '0.72rem', cursor: 'pointer' }}
                                 >
                                   ✏️ Edit
                                 </button>
@@ -1189,6 +1190,7 @@ export function AuditCommitteeDeskPage({ can }: { can: (p: string) => boolean })
                     style={{
                       background: 'var(--card-subtle)',
                       border: '1px solid var(--border-subtle)',
+                      color: 'var(--text)',
                       borderRadius: '6px',
                       padding: '7px 14px',
                       fontSize: '0.82rem',
@@ -1433,7 +1435,7 @@ export function AuditCommitteeDeskPage({ can }: { can: (p: string) => boolean })
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
               <button
                 onClick={() => setShowNewEngModal(false)}
-                style={{ padding: '8px 16px', background: 'var(--card-subtle)', border: 'none', borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}
+                style={{ padding: '8px 16px', background: 'var(--card-subtle)', color: 'var(--text)', border: 'none', borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}
               >
                 Cancel
               </button>
@@ -1633,7 +1635,7 @@ export function AuditCommitteeDeskPage({ can }: { can: (p: string) => boolean })
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
               <button
                 onClick={() => { setShowAddDefModal(false); setEditingDef(null); }}
-                style={{ padding: '8px 16px', background: 'var(--card-subtle)', border: 'none', borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}
+                style={{ padding: '8px 16px', background: 'var(--card-subtle)', color: 'var(--text)', border: 'none', borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}
               >
                 Cancel
               </button>
@@ -1758,7 +1760,7 @@ export function AuditCommitteeDeskPage({ can }: { can: (p: string) => boolean })
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
               <button
                 onClick={() => { setShowAddMatterModal(false); setEditingMatter(null); }}
-                style={{ padding: '8px 16px', background: 'var(--card-subtle)', border: 'none', borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}
+                style={{ padding: '8px 16px', background: 'var(--card-subtle)', color: 'var(--text)', border: 'none', borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}
               >
                 Cancel
               </button>
@@ -1868,7 +1870,7 @@ export function AuditCommitteeDeskPage({ can }: { can: (p: string) => boolean })
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
               <button
                 onClick={() => { setShowAddMisModal(false); setEditingMis(null); }}
-                style={{ padding: '8px 16px', background: 'var(--card-subtle)', border: 'none', borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}
+                style={{ padding: '8px 16px', background: 'var(--card-subtle)', color: 'var(--text)', border: 'none', borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}
               >
                 Cancel
               </button>
@@ -1926,7 +1928,7 @@ export function AuditCommitteeDeskPage({ can }: { can: (p: string) => boolean })
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
               <button
                 onClick={() => setShowSignOffModal(false)}
-                style={{ padding: '8px 16px', background: 'var(--card-subtle)', border: 'none', borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}
+                style={{ padding: '8px 16px', background: 'var(--card-subtle)', color: 'var(--text)', border: 'none', borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}
               >
                 Cancel
               </button>

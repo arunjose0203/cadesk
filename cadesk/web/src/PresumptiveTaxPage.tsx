@@ -890,7 +890,7 @@ export function PresumptiveTaxPage({ can }: { can: (p: string) => boolean }) {
                     </div>
                     <button
                       onClick={() => window.print()}
-                      style={{ padding: '6px 14px', background: 'var(--card-subtle)', border: '1px solid var(--border-subtle)', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}
+                      style={{ padding: '6px 14px', background: 'var(--card-subtle)', border: '1px solid var(--border-subtle)', color: 'var(--text)', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}
                     >
                       🖨️ Print Statement
                     </button>
@@ -1130,7 +1130,7 @@ export function PresumptiveTaxPage({ can }: { can: (p: string) => boolean }) {
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-                <button type="button" onClick={() => setShowNewModal(false)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', border: '1px solid var(--border-subtle)', borderRadius: '6px', cursor: 'pointer' }}>Cancel</button>
+                <button type="button" onClick={() => setShowNewModal(false)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', border: '1px solid var(--border-subtle)', color: 'var(--text)', borderRadius: '6px', cursor: 'pointer' }}>Cancel</button>
                 <button type="submit" style={{ padding: '8px 18px', background: '#0284c7', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}>Create Computation</button>
               </div>
             </form>
@@ -1201,7 +1201,7 @@ export function PresumptiveTaxPage({ can }: { can: (p: string) => boolean }) {
               )}
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-                <button type="button" onClick={() => setShowAddVehicleModal(false)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', border: '1px solid var(--border-subtle)', borderRadius: '6px', cursor: 'pointer' }}>Cancel</button>
+                <button type="button" onClick={() => setShowAddVehicleModal(false)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', border: '1px solid var(--border-subtle)', color: 'var(--text)', borderRadius: '6px', cursor: 'pointer' }}>Cancel</button>
                 <button type="submit" style={{ padding: '8px 18px', background: '#0284c7', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}>Add Vehicle</button>
               </div>
             </form>

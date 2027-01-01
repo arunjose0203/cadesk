@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using CaDesk.Application.Abstractions;
+using CaDesk.Application.Clients;
 using CaDesk.Application.Compliance;
 using CaDesk.Application.Configuration;
 using CaDesk.Application.Features;
@@ -702,7 +703,8 @@ public sealed class CommunicationGatewayService(
                     $"url_button:portal/invoices/{inv.Id}"
                 };
 
-                string waBody = $"Tax Invoice Alert from {firmName}:\n\nHello {clientName}, Invoice #{inv.InvoiceNumber} for {amountStr} (inclusive of 18% GST) has been generated for FY 2024-25 services.\n\nView and download invoice:\n{paymentUrl}\n\nDue Date: {inv.DueDate:d MMM yyyy}.";
+                var waFy = NumberFormat.FinancialYear(inv.IssueDate, 4);
+                string waBody = $"Tax Invoice Alert from {firmName}:\n\nHello {clientName}, Invoice #{inv.InvoiceNumber} for {amountStr} (inclusive of 18% GST) has been generated for FY {waFy} services.\n\nView and download invoice:\n{paymentUrl}\n\nDue Date: {inv.DueDate:d MMM yyyy}.";
 
                 db.Notifications.Add(new Notification
                 {

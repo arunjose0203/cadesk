@@ -1014,7 +1014,7 @@ export const McaCompliancePage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowCompanyModal(false)}
-                  style={{ padding: '8px 16px', borderRadius: '6px', border: '1px solid var(--border-subtle)', background: 'var(--card)', cursor: 'pointer' }}
+                  style={{ padding: '8px 16px', borderRadius: '6px', border: '1px solid var(--border-subtle)', background: 'var(--card)', color: 'var(--text)', cursor: 'pointer' }}
                 >
                   Cancel
                 </button>
@@ -1140,7 +1140,7 @@ export const McaCompliancePage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowDirectorModal(false)}
-                  style={{ padding: '8px 16px', borderRadius: '6px', border: '1px solid var(--border-subtle)', background: 'var(--card)', cursor: 'pointer' }}
+                  style={{ padding: '8px 16px', borderRadius: '6px', border: '1px solid var(--border-subtle)', background: 'var(--card)', color: 'var(--text)', cursor: 'pointer' }}
                 >
                   Cancel
                 </button>
@@ -1260,7 +1260,7 @@ export const McaCompliancePage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowFilingModal(false)}
-                  style={{ padding: '8px 16px', borderRadius: '6px', border: '1px solid var(--border-subtle)', background: 'var(--card)', cursor: 'pointer' }}
+                  style={{ padding: '8px 16px', borderRadius: '6px', border: '1px solid var(--border-subtle)', background: 'var(--card)', color: 'var(--text)', cursor: 'pointer' }}
                 >
                   Cancel
                 </button>
@@ -1393,7 +1393,7 @@ export const McaCompliancePage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowResolutionModal(false)}
-                  style={{ padding: '8px 16px', borderRadius: '6px', border: '1px solid var(--border-subtle)', background: 'var(--card)', cursor: 'pointer' }}
+                  style={{ padding: '8px 16px', borderRadius: '6px', border: '1px solid var(--border-subtle)', background: 'var(--card)', color: 'var(--text)', cursor: 'pointer' }}
                 >
                   Cancel
                 </button>

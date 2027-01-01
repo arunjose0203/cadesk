@@ -69,7 +69,7 @@ public record PresumptiveTaxComputationDto(
 public class SavePresumptiveComputationRequest
 {
     public Guid ClientId { get; set; }
-    public string FinancialYear { get; set; } = "2024-25";
+    public string FinancialYear { get; set; } = CaDesk.Application.Clients.NumberFormat.FinancialYear(DateOnly.FromDateTime(DateTime.UtcNow.AddHours(5.5)), 4);
     public string Section { get; set; } = "44AD";
     public string? EntityType { get; set; }
     public string? BusinessNatureCode { get; set; }

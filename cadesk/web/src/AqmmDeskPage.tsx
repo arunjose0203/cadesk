@@ -10,8 +10,19 @@ import {
   type CertifyAqmmAssessmentRequest
 } from './api'
 
+function currentIndianFyStart(): number {
+  const now = new Date()
+  return now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1
+}
+
+function formatFy(start: number): string {
+  return `${start}-${String((start + 1) % 100).padStart(2, '0')}`
+}
+
 export function AqmmDeskPage() {
-  const [financialYear, setFinancialYear] = useState<string>('2024-25')
+  const currentFyStart = currentIndianFyStart()
+  const fyOptions = [0, 1, 2, 3].map(offset => formatFy(currentFyStart - offset))
+  const [financialYear, setFinancialYear] = useState<string>(fyOptions[0])
   const [summary, setSummary] = useState<AqmmAssessmentSummaryDto | null>(null)
   const [questions, setQuestions] = useState<AqmmQuestionResponseDto[]>([])
   const [gapAnalysis, setGapAnalysis] = useState<AqmmGapAnalysisDto | null>(null)
@@ -184,10 +195,11 @@ export function AqmmDeskPage() {
           <select
             value={financialYear}
             onChange={e => setFinancialYear(e.target.value)}
-            style={{ padding: '8px 12px', borderRadius: '6px', border: '1px solid var(--border-subtle)', fontSize: '13px', fontWeight: 600, background: 'var(--card)' }}
+            style={{ padding: '8px 12px', borderRadius: '6px', border: '1px solid var(--border-subtle)', fontSize: '13px', fontWeight: 600, background: 'var(--card)', color: 'var(--text)' }}
           >
-            <option value="2024-25">FY 2024-25 (Current)</option>
-            <option value="2023-24">FY 2023-24</option>
+            {fyOptions.map((fy, i) => (
+              <option key={fy} value={fy}>FY {fy}{i === 0 ? ' (Current)' : ''}</option>
+            ))}
           </select>
 
           <button

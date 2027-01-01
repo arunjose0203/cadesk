@@ -1,5 +1,6 @@
 using System.Text.Json;
 using CaDesk.Application.Abstractions;
+using CaDesk.Application.Clients;
 using CaDesk.Application.Configuration;
 using CaDesk.Application.Features;
 using CaDesk.Domain.Audit;
@@ -2204,7 +2205,7 @@ public class AuditService(IAppDbContext db, ITenantContext tenant, ISettings set
 
         var clientName = report.AuditEngagement?.Client?.Name ?? "Client Company Limited";
         var clientCin = await CinAsync(report.AuditEngagement?.Client, ct);
-        var fy = report.AuditEngagement?.FinancialYear ?? "2024-25";
+        var fy = report.AuditEngagement?.FinancialYear ?? NumberFormat.FinancialYear(DateOnly.FromDateTime(DateTime.UtcNow.AddHours(5.5)), 4);
 
         var html = AuditorReportEngine.GenerateFullAuditorReportHtml(report, clientName, clientCin, fy);
 

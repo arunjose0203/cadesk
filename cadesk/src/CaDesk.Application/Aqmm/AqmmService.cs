@@ -1,5 +1,6 @@
 using System.Text;
 using CaDesk.Application.Abstractions;
+using CaDesk.Application.Clients;
 using CaDesk.Domain.Aqmm;
 using CaDesk.Domain.Audit;
 using CaDesk.Domain.Common;
@@ -9,16 +10,22 @@ namespace CaDesk.Application.Aqmm;
 
 public class AqmmService(IAppDbContext db, ITenantContext tenant)
 {
-    public async Task<AqmmAssessmentSummaryDto> GetOrCreateAssessmentAsync(string financialYear = "2024-25", CancellationToken ct = default)
+    private static string ResolveFinancialYear(string? financialYear) =>
+        string.IsNullOrWhiteSpace(financialYear)
+            ? NumberFormat.FinancialYear(DateOnly.FromDateTime(DateTime.UtcNow.AddHours(5.5)), 4)
+            : financialYear.Trim();
+
+    public async Task<AqmmAssessmentSummaryDto> GetOrCreateAssessmentAsync(string? financialYear = null, CancellationToken ct = default)
     {
+        var resolvedFy = ResolveFinancialYear(financialYear);
         var assessment = await db.AqmmAssessments
-            .FirstOrDefaultAsync(a => a.FinancialYear == financialYear, ct);
+            .FirstOrDefaultAsync(a => a.FinancialYear == resolvedFy, ct);
 
         if (assessment == null)
         {
             assessment = new AqmmAssessment
             {
-                FinancialYear = financialYear,
+                FinancialYear = resolvedFy,
                 Status = AqmmAssessmentStatus.Draft,
                 MaxPossibleScore = AqmmEngine.MaxTotal,
                 TotalScore = 0,
@@ -53,9 +60,10 @@ public class AqmmService(IAppDbContext db, ITenantContext tenant)
         return await BuildSummaryDtoAsync(assessment, ct);
     }
 
-    public async Task<IReadOnlyList<AqmmQuestionResponseDto>> GetQuestionsAsync(string financialYear = "2024-25", CancellationToken ct = default)
+    public async Task<IReadOnlyList<AqmmQuestionResponseDto>> GetQuestionsAsync(string? financialYear = null, CancellationToken ct = default)
     {
-        var assessment = await GetOrCreateAssessmentEntityAsync(financialYear, ct);
+        var resolvedFy = ResolveFinancialYear(financialYear);
+        var assessment = await GetOrCreateAssessmentEntityAsync(resolvedFy, ct);
         var responses = await db.AqmmResponses
             .Where(r => r.AssessmentId == assessment.Id)
             .ToDictionaryAsync(r => r.QuestionCode, ct);
@@ -83,9 +91,10 @@ public class AqmmService(IAppDbContext db, ITenantContext tenant)
         return list;
     }
 
-    public async Task<AqmmAssessmentSummaryDto> UpdateResponseAsync(string financialYear, UpdateAqmmResponseRequest req, CancellationToken ct = default)
+    public async Task<AqmmAssessmentSummaryDto> UpdateResponseAsync(string? financialYear, UpdateAqmmResponseRequest req, CancellationToken ct = default)
     {
-        var assessment = await GetOrCreateAssessmentEntityAsync(financialYear, ct);
+        var resolvedFy = ResolveFinancialYear(financialYear);
+        var assessment = await GetOrCreateAssessmentEntityAsync(resolvedFy, ct);
         var qDef = AqmmEngine.StandardQuestions.FirstOrDefault(q => q.Code == req.QuestionCode)
             ?? throw new ArgumentException($"Unknown AQMM question code '{req.QuestionCode}'");
 
@@ -117,9 +126,10 @@ public class AqmmService(IAppDbContext db, ITenantContext tenant)
         return await BuildSummaryDtoAsync(assessment, ct);
     }
 
-    public async Task<AutoScoreResultDto> AutoScoreFromSystemDataAsync(string financialYear = "2024-25", CancellationToken ct = default)
+    public async Task<AutoScoreResultDto> AutoScoreFromSystemDataAsync(string? financialYear = null, CancellationToken ct = default)
     {
-        var assessment = await GetOrCreateAssessmentEntityAsync(financialYear, ct);
+        var resolvedFy = ResolveFinancialYear(financialYear);
+        var assessment = await GetOrCreateAssessmentEntityAsync(resolvedFy, ct);
         var responses = await db.AqmmResponses
             .Where(r => r.AssessmentId == assessment.Id)
             .ToDictionaryAsync(r => r.QuestionCode, ct);
@@ -165,9 +175,10 @@ public class AqmmService(IAppDbContext db, ITenantContext tenant)
         );
     }
 
-    public async Task<AqmmGapAnalysisDto> GetGapAnalysisAsync(string financialYear = "2024-25", CancellationToken ct = default)
+    public async Task<AqmmGapAnalysisDto> GetGapAnalysisAsync(string? financialYear = null, CancellationToken ct = default)
     {
-        var assessment = await GetOrCreateAssessmentEntityAsync(financialYear, ct);
+        var resolvedFy = ResolveFinancialYear(financialYear);
+        var assessment = await GetOrCreateAssessmentEntityAsync(resolvedFy, ct);
         var responses = await db.AqmmResponses
             .Where(r => r.AssessmentId == assessment.Id)
             .ToDictionaryAsync(r => r.QuestionCode, ct);
@@ -211,7 +222,7 @@ public class AqmmService(IAppDbContext db, ITenantContext tenant)
         );
     }
 
-    public async Task<AqmmAssessmentSummaryDto> CertifyAssessmentAsync(string financialYear, CertifyAqmmAssessmentRequest req, CancellationToken ct = default)
+    public async Task<AqmmAssessmentSummaryDto> CertifyAssessmentAsync(string? financialYear, CertifyAqmmAssessmentRequest req, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(req.LeadPartnerName))
             throw new ArgumentException("Lead Partner Name is required for certification.");
@@ -222,7 +233,8 @@ public class AqmmService(IAppDbContext db, ITenantContext tenant)
         if (!AuditorReportEngine.IsValidUdin(req.Udin))
             throw new ArgumentException($"UDIN '{req.Udin}' is invalid. ICAI UDIN must be exactly 18 alphanumeric characters.");
 
-        var assessment = await GetOrCreateAssessmentEntityAsync(financialYear, ct);
+        var resolvedFy = ResolveFinancialYear(financialYear);
+        var assessment = await GetOrCreateAssessmentEntityAsync(resolvedFy, ct);
         assessment.LeadPartnerName = req.LeadPartnerName.Trim();
         assessment.PartnerMembershipNo = req.PartnerMembershipNo.Trim();
         assessment.FirmRegistrationNo = req.FirmRegistrationNo.Trim();
@@ -234,11 +246,12 @@ public class AqmmService(IAppDbContext db, ITenantContext tenant)
         return await BuildSummaryDtoAsync(assessment, ct);
     }
 
-    public async Task<string> GenerateDossierHtmlAsync(string financialYear = "2024-25", CancellationToken ct = default)
+    public async Task<string> GenerateDossierHtmlAsync(string? financialYear = null, CancellationToken ct = default)
     {
-        var assessment = await GetOrCreateAssessmentEntityAsync(financialYear, ct);
-        var questions = await GetQuestionsAsync(financialYear, ct);
-        var gap = await GetGapAnalysisAsync(financialYear, ct);
+        var resolvedFy = ResolveFinancialYear(financialYear);
+        var assessment = await GetOrCreateAssessmentEntityAsync(resolvedFy, ct);
+        var questions = await GetQuestionsAsync(resolvedFy, ct);
+        var gap = await GetGapAnalysisAsync(resolvedFy, ct);
         var firm = await db.Firms.FirstOrDefaultAsync(f => f.Id == tenant.FirmId, ct);
         var firmName = firm?.Name ?? "Chartered Accountants";
 
@@ -247,7 +260,7 @@ public class AqmmService(IAppDbContext db, ITenantContext tenant)
         sb.AppendLine("<html lang=\"en\">");
         sb.AppendLine("<head>");
         sb.AppendLine("<meta charset=\"utf-8\">");
-        sb.AppendLine($"<title>ICAI AQMM v1.0 Evaluation Dossier - {Html.E(firmName)} (FY {Html.E(financialYear)})</title>");
+        sb.AppendLine($"<title>ICAI AQMM v1.0 Evaluation Dossier - {Html.E(firmName)} (FY {Html.E(resolvedFy)})</title>");
         sb.AppendLine("<style>");
         sb.AppendLine("body { font-family: 'Segoe UI', Arial, sans-serif; margin: 40px; color: #1e293b; background: #fff; line-height: 1.5; }");
         sb.AppendLine(".header-box { border: 2px solid #0f172a; padding: 24px; border-radius: 8px; margin-bottom: 28px; background: #f8fafc; }");
@@ -343,9 +356,9 @@ public class AqmmService(IAppDbContext db, ITenantContext tenant)
         // Partner Certification & UDIN Seal
         sb.AppendLine("<div class=\"sign-box\">");
         sb.AppendLine("<div>");
-        sb.AppendLine($"<p><strong>Firm Registration No (FRN):</strong> {Html.E(assessment.FirmRegistrationNo ?? "Registered with ICAI")}</p>");
-        sb.AppendLine($"<p><strong>Lead Partner:</strong> {Html.E(assessment.LeadPartnerName ?? "Managing Partner")}</p>");
-        sb.AppendLine($"<p><strong>ICAI Membership No:</strong> {Html.E(assessment.PartnerMembershipNo ?? "FCA / ACA")}</p>");
+        sb.AppendLine($"<p><strong>Firm Registration No (FRN):</strong> {Html.E(assessment.FirmRegistrationNo ?? "[FRN not entered]")}</p>");
+        sb.AppendLine($"<p><strong>Lead Partner:</strong> {Html.E(assessment.LeadPartnerName ?? "[Not certified]")}</p>");
+        sb.AppendLine($"<p><strong>ICAI Membership No:</strong> {Html.E(assessment.PartnerMembershipNo ?? "[Membership No. not entered]")}</p>");
         sb.AppendLine("</div>");
         sb.AppendLine("<div style=\"text-align: right;\">");
         sb.AppendLine($"<p><strong>UDIN:</strong> <span style=\"font-family: monospace; font-weight:700; font-size:14px; background:#f1f5f9; padding:4px 8px; border:1px solid #cbd5e1;\">{Html.E(assessment.Udin ?? "PENDING CERTIFICATION")}</span></p>");

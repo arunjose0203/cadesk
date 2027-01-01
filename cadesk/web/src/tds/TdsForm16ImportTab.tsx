@@ -87,7 +87,7 @@ export const TdsForm16ImportTab: React.FC<Props> = ({
           <button
             type="button"
             onClick={() => download('cadesk-form16a-template.csv', form16TemplateCsv(), 'text/csv')}
-            style={{ padding: '7px 14px', borderRadius: '6px', border: '1px solid var(--border-subtle)', background: 'var(--card-subtle)', fontWeight: 600, fontSize: '12px', cursor: 'pointer' }}
+            style={{ padding: '7px 14px', borderRadius: '6px', border: '1px solid var(--border-subtle)', background: 'var(--card-subtle)', color: 'var(--text)', fontWeight: 600, fontSize: '12px', cursor: 'pointer' }}
           >
             Download CSV Template
           </button>

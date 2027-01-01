@@ -641,7 +641,7 @@ export function SubscriptionsPage({ onDemoSeeded, onPlanChanged }: { onDemoSeede
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-              <button onClick={() => setSelectedPlanForUpgrade(null)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', border: '1px solid var(--border-subtle)', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
+              <button onClick={() => setSelectedPlanForUpgrade(null)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', border: '1px solid var(--border-subtle)', color: 'var(--text)', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
               <button
                 onClick={handleUpgrade}
                 disabled={upgrading}

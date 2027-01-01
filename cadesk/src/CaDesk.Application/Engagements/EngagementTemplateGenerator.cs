@@ -1,3 +1,4 @@
+using CaDesk.Application.Clients;
 using CaDesk.Domain.Engagements;
 
 namespace CaDesk.Application.Engagements;
@@ -18,7 +19,9 @@ public static class EngagementTemplateGenerator
     {
         var type = req.EngagementType ?? EngagementType.StatutoryAudit;
         var clientName = string.IsNullOrWhiteSpace(req.ClientName) ? "The Client" : req.ClientName.Trim();
-        var fy = string.IsNullOrWhiteSpace(req.FinancialYear) ? "2024-25" : req.FinancialYear.Trim();
+        var fy = string.IsNullOrWhiteSpace(req.FinancialYear)
+            ? NumberFormat.FinancialYear(DateOnly.FromDateTime(DateTime.UtcNow.AddHours(5.5)), 4)
+            : req.FinancialYear.Trim();
         var fee = req.AgreedFeeAmount.ToString("N2", System.Globalization.CultureInfo.InvariantCulture);
         var feeStructure = req.FeeStructure ?? EngagementFeeStructure.FixedFee;
 

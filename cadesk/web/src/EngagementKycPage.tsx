@@ -430,7 +430,7 @@ export const EngagementKycPage: React.FC = () => {
                         <div style={{ display: 'flex', gap: '6px' }}>
                           <button
                             onClick={() => setSelectedLetterForView(l)}
-                            style={{ padding: '4px 8px', borderRadius: '4px', border: '1px solid var(--border-subtle)', background: 'var(--card)', fontSize: '11px', cursor: 'pointer' }}
+                            style={{ padding: '4px 8px', borderRadius: '4px', border: '1px solid var(--border-subtle)', background: 'var(--card)', color: 'var(--text)', fontSize: '11px', cursor: 'pointer' }}
                           >
                             View
                           </button>
@@ -725,7 +725,7 @@ export const EngagementKycPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowLetterModal(false)}
-                  style={{ padding: '8px 16px', borderRadius: '6px', border: '1px solid var(--border-subtle)', background: 'var(--card)', cursor: 'pointer' }}
+                  style={{ padding: '8px 16px', borderRadius: '6px', border: '1px solid var(--border-subtle)', background: 'var(--card)', color: 'var(--text)', cursor: 'pointer' }}
                 >
                   Cancel
                 </button>
@@ -779,7 +779,7 @@ export const EngagementKycPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowAcceptModal(false)}
-                  style={{ padding: '8px 16px', borderRadius: '6px', border: '1px solid var(--border-subtle)', background: 'var(--card)', cursor: 'pointer' }}
+                  style={{ padding: '8px 16px', borderRadius: '6px', border: '1px solid var(--border-subtle)', background: 'var(--card)', color: 'var(--text)', cursor: 'pointer' }}
                 >
                   Cancel
                 </button>
@@ -806,7 +806,7 @@ export const EngagementKycPage: React.FC = () => {
               </h3>
               <button
                 onClick={() => setSelectedLetterForView(null)}
-                style={{ padding: '4px 8px', border: '1px solid var(--border-subtle)', background: 'var(--card)', borderRadius: '4px', cursor: 'pointer' }}
+                style={{ padding: '4px 8px', border: '1px solid var(--border-subtle)', background: 'var(--card)', color: 'var(--text)', borderRadius: '4px', cursor: 'pointer' }}
               >
                 Close
               </button>
@@ -942,7 +942,7 @@ export const EngagementKycPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowKycModal(false)}
-                  style={{ padding: '8px 16px', borderRadius: '6px', border: '1px solid var(--border-subtle)', background: 'var(--card)', cursor: 'pointer' }}
+                  style={{ padding: '8px 16px', borderRadius: '6px', border: '1px solid var(--border-subtle)', background: 'var(--card)', color: 'var(--text)', cursor: 'pointer' }}
                 >
                   Cancel
                 </button>

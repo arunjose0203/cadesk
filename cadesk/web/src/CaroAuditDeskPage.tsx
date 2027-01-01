@@ -610,7 +610,7 @@ export function CaroAuditDeskPage({ can }: { can: (p: string) => boolean }) {
                                     <button onClick={() => setEditingClause(null)} style={{ padding: '4px 8px', background: 'var(--bg-subtle)', color: 'var(--text-secondary)', border: 'none', borderRadius: '4px', fontSize: '11px', cursor: 'pointer' }}>Cancel</button>
                                   </div>
                                 ) : (
-                                  <button onClick={() => setEditingClause(c)} style={{ padding: '4px 10px', background: 'var(--card-subtle)', border: '1px solid var(--border-subtle)', borderRadius: '4px', fontSize: '11px', cursor: 'pointer', fontWeight: 600 }}>Edit</button>
+                                  <button onClick={() => setEditingClause(c)} style={{ padding: '4px 10px', background: 'var(--card-subtle)', border: '1px solid var(--border-subtle)', color: 'var(--text)', borderRadius: '4px', fontSize: '11px', cursor: 'pointer', fontWeight: 600 }}>Edit</button>
                                 )
                               )}
                             </div>
@@ -687,7 +687,7 @@ export function CaroAuditDeskPage({ can }: { can: (p: string) => boolean }) {
                     <div style={{ display: 'flex', gap: '8px' }}>
                       <button
                         onClick={() => window.print()}
-                        style={{ padding: '6px 14px', background: 'var(--card-subtle)', border: '1px solid var(--border-subtle)', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}
+                        style={{ padding: '6px 14px', background: 'var(--card-subtle)', border: '1px solid var(--border-subtle)', color: 'var(--text)', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}
                       >
                         🖨️ Print Annexure
                       </button>
@@ -811,7 +811,7 @@ export function CaroAuditDeskPage({ can }: { can: (p: string) => boolean }) {
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-                <button type="button" onClick={() => setShowNewModal(false)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', border: '1px solid var(--border-subtle)', borderRadius: '6px', cursor: 'pointer' }}>Cancel</button>
+                <button type="button" onClick={() => setShowNewModal(false)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', border: '1px solid var(--border-subtle)', color: 'var(--text)', borderRadius: '6px', cursor: 'pointer' }}>Cancel</button>
                 <button type="submit" style={{ padding: '8px 18px', background: '#0284c7', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}>Create Assessment</button>
               </div>
             </form>

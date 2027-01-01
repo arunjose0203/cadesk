@@ -97,8 +97,8 @@ public class SaveSchedule3AssessmentRequest
 {
     public Guid ClientId { get; set; }
     public Guid? AuditEngagementId { get; set; }
-    public string FinancialYear { get; set; } = "2024-25";
-    public string PrecedingFinancialYear { get; set; } = "2023-24";
+    public string FinancialYear { get; set; } = CaDesk.Application.Clients.NumberFormat.FinancialYear(DateOnly.FromDateTime(DateTime.UtcNow.AddHours(5.5)), 4);
+    public string PrecedingFinancialYear { get; set; } = CaDesk.Application.Clients.NumberFormat.FinancialYear(DateOnly.FromDateTime(DateTime.UtcNow.AddHours(5.5)).AddYears(-1), 4);
     public string AccountingStandard { get; set; } = "Division I - AS (Non-Ind AS)";
     public string RoundingUnit { get; set; } = "Lakhs";
 

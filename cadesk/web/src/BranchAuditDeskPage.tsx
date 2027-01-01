@@ -862,6 +862,7 @@ export function BranchAuditDeskPage({ can }: { can: (p: string) => boolean }) {
                                   style={{
                                     background: 'var(--card-subtle)',
                                     border: '1px solid var(--border-subtle)',
+                                    color: 'var(--text)',
                                     borderRadius: '4px',
                                     padding: '4px 8px',
                                     fontSize: '0.72rem',
@@ -919,6 +920,7 @@ export function BranchAuditDeskPage({ can }: { can: (p: string) => boolean }) {
                                   style={{
                                     background: 'var(--card-subtle)',
                                     border: '1px solid var(--border-subtle)',
+                                    color: 'var(--text)',
                                     borderRadius: '4px',
                                     padding: '4px 8px',
                                     fontSize: '0.72rem',
@@ -1336,7 +1338,7 @@ export function BranchAuditDeskPage({ can }: { can: (p: string) => boolean }) {
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
               <button
                 onClick={() => setShowNewEngModal(false)}
-                style={{ padding: '8px 16px', background: 'var(--card-subtle)', border: 'none', borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}
+                style={{ padding: '8px 16px', background: 'var(--card-subtle)', color: 'var(--text)', border: 'none', borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}
               >
                 Cancel
               </button>
@@ -1584,7 +1586,7 @@ export function BranchAuditDeskPage({ can }: { can: (p: string) => boolean }) {
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
               <button
                 onClick={() => { setShowAddBranchModal(false); setEditingBranch(null); }}
-                style={{ padding: '8px 16px', background: 'var(--card-subtle)', border: 'none', borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}
+                style={{ padding: '8px 16px', background: 'var(--card-subtle)', color: 'var(--text)', border: 'none', borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}
               >
                 Cancel
               </button>
@@ -1679,7 +1681,7 @@ export function BranchAuditDeskPage({ can }: { can: (p: string) => boolean }) {
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
               <button
                 onClick={() => setReviewingBranch(null)}
-                style={{ padding: '8px 16px', background: 'var(--card-subtle)', border: 'none', borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}
+                style={{ padding: '8px 16px', background: 'var(--card-subtle)', color: 'var(--text)', border: 'none', borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}
               >
                 Cancel
               </button>
@@ -1831,7 +1833,7 @@ export function BranchAuditDeskPage({ can }: { can: (p: string) => boolean }) {
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
               <button
                 onClick={() => setShowPortalSimModal(false)}
-                style={{ padding: '8px 16px', background: 'var(--card-subtle)', border: 'none', borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}
+                style={{ padding: '8px 16px', background: 'var(--card-subtle)', color: 'var(--text)', border: 'none', borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}
               >
                 Close
               </button>

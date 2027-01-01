@@ -255,7 +255,7 @@ public class TaxCopilotService : ITaxCopilotService
             PrayerForRelief = prayer,
             Status = DefenseDraftStatus.Draft,
             PreparedByUserId = _tenant.UserId,
-            PreparedByName = "CA Staff",
+            PreparedByName = await CurrentUserNameAsync(ct),
             CreatedAt = DateTime.UtcNow
         };
 
@@ -352,7 +352,7 @@ public class TaxCopilotService : ITaxCopilotService
 
         draft.Status = DefenseDraftStatus.PartnerApproved;
         draft.ApprovedByUserId = _tenant.UserId;
-        draft.ApprovedByName = "Managing Partner";
+        draft.ApprovedByName = await CurrentUserNameAsync(ct);
         draft.ApprovedAt = DateTimeOffset.UtcNow;
         draft.UpdatedAt = DateTime.UtcNow;
         draft.UpdatedBy = _tenant.UserId;
@@ -477,6 +477,12 @@ public class TaxCopilotService : ITaxCopilotService
         d.GeneratedHtml,
         d.CreatedAt
     );
+
+    private Task<string?> CurrentUserNameAsync(CancellationToken ct) =>
+        _db.Users.AsNoTracking()
+            .Where(u => u.Id == _tenant.UserId)
+            .Select(u => (string?)u.Name)
+            .FirstOrDefaultAsync(ct);
 
     private static string GenerateDefenseHtml(TaxDefenseDraft d)
     {
@@ -631,7 +637,8 @@ public class TaxCopilotService : ITaxCopilotService
         if (!string.IsNullOrWhiteSpace(d.PartnerUdin))
         {
             sb.AppendLine($"<div class=\"udin-badge\">ICAI UDIN: {WebUtility.HtmlEncode(d.PartnerUdin)}</div>");
-            sb.AppendLine($"<div style=\"font-size:10pt; color:#047857;\">Certified by {WebUtility.HtmlEncode(d.ApprovedByName ?? "Partner")} on {d.ApprovedAt:dd/MM/yyyy HH:mm}</div>");
+            var signer = !string.IsNullOrWhiteSpace(d.ApprovedByName) ? $"Certified by {WebUtility.HtmlEncode(d.ApprovedByName)} on" : "Certified on";
+            sb.AppendLine($"<div style=\"font-size:10pt; color:#047857;\">{signer} {d.ApprovedAt:dd/MM/yyyy HH:mm}</div>");
         }
         else if (d.Status == DefenseDraftStatus.PartnerApproved)
         {

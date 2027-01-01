@@ -1263,7 +1263,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
                                   setNoteForm({ workingPaperId: wp.id, raisedByRole: 'manager', category: 'documentation_gap', priority: 'medium', query: '' })
                                   setShowNewNoteModal(true)
                                 }}
-                                style={{ padding: '3px 8px', fontSize: '11px', background: 'var(--card-subtle)', border: '1px solid var(--border)', borderRadius: '4px', cursor: 'pointer' }}
+                                style={{ padding: '3px 8px', fontSize: '11px', background: 'var(--card-subtle)', border: '1px solid var(--border)', color: 'var(--text)', borderRadius: '4px', cursor: 'pointer' }}
                               >
                                 + Query
                               </button>
@@ -1272,7 +1272,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
                                   setReviewingWp(wp)
                                   setReviewForm({ status: wp.status, reviewNotes: wp.reviewNotes || '' })
                                 }}
-                                style={{ padding: '3px 8px', fontSize: '11px', background: 'var(--card-subtle)', border: '1px solid var(--border)', borderRadius: '4px', cursor: 'pointer' }}
+                                style={{ padding: '3px 8px', fontSize: '11px', background: 'var(--card-subtle)', border: '1px solid var(--border)', color: 'var(--text)', borderRadius: '4px', cursor: 'pointer' }}
                               >
                                 Review
                               </button>
@@ -1555,7 +1555,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
                   <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                     <button
                       onClick={() => setShowNewCampaignModal(true)}
-                      style={{ padding: '8px 14px', borderRadius: '6px', border: '1px solid var(--border)', background: 'var(--card)', cursor: 'pointer', fontWeight: 600, fontSize: '13px' }}
+                      style={{ padding: '8px 14px', borderRadius: '6px', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)', cursor: 'pointer', fontWeight: 600, fontSize: '13px' }}
                     >
                       + New Campaign
                     </button>
@@ -1810,7 +1810,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
                                       navigator.clipboard.writeText(link)
                                       alert(`Digital verification link copied to clipboard!\n\n${link}`)
                                     }}
-                                    style={{ padding: '4px 8px', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--card)', fontSize: '11px', cursor: 'pointer' }}
+                                    style={{ padding: '4px 8px', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)', fontSize: '11px', cursor: 'pointer' }}
                                     title="Copy Direct Digital Confirmation Link"
                                   >
                                     🔗 Copy Link
@@ -1818,7 +1818,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
                                 )}
                                 <button
                                   onClick={() => handleExportConfirmationLetterHtml(r.id)}
-                                  style={{ padding: '4px 8px', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--card)', fontSize: '11px', cursor: 'pointer' }}
+                                  style={{ padding: '4px 8px', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)', fontSize: '11px', cursor: 'pointer' }}
                                   title="Print Formal Confirmation Letter"
                                 >
                                   Letter
@@ -2479,7 +2479,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
                                   setRespondingNote(n)
                                   setNoteResponseText(n.response || '')
                                 }}
-                                style={{ padding: '4px 8px', fontSize: '11px', background: 'var(--card-subtle)', border: '1px solid var(--border)', borderRadius: '4px', cursor: 'pointer' }}
+                                style={{ padding: '4px 8px', fontSize: '11px', background: 'var(--card-subtle)', border: '1px solid var(--border)', color: 'var(--text)', borderRadius: '4px', cursor: 'pointer' }}
                               >
                                 {n.response ? 'Edit Response' : 'Provide Response'}
                               </button>
@@ -2604,7 +2604,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
               </label>
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-              <button onClick={() => setShowNewEngModal(false)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', border: '1px solid var(--border)', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
+              <button onClick={() => setShowNewEngModal(false)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
               <button onClick={handleCreateEngagement} style={{ padding: '8px 16px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}>Create Engagement</button>
             </div>
           </div>
@@ -2675,7 +2675,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
               </div>
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-              <button onClick={() => setShowNewWpModal(false)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', border: '1px solid var(--border)', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
+              <button onClick={() => setShowNewWpModal(false)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
               <button onClick={handleCreateWorkingPaper} style={{ padding: '8px 16px', background: 'var(--success)', color: '#fff', border: 'none', borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}>Save Workpaper</button>
             </div>
           </div>
@@ -2710,7 +2710,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
               />
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-              <button onClick={() => setReviewingWp(null)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', border: '1px solid var(--border)', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
+              <button onClick={() => setReviewingWp(null)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
               <button onClick={handleReviewWorkingPaper} style={{ padding: '8px 16px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}>Submit Review</button>
             </div>
           </div>
@@ -2765,7 +2765,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
               />
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-              <button onClick={() => setShowSignoffModal(false)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', border: '1px solid var(--border)', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
+              <button onClick={() => setShowSignoffModal(false)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
               <button
                 onClick={handleSignOffAudit}
                 disabled={!selectedEng.canSignOff}
@@ -2843,7 +2843,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
               />
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-              <button onClick={() => setShowNewNoteModal(false)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', border: '1px solid var(--border)', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
+              <button onClick={() => setShowNewNoteModal(false)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
               <button onClick={handleCreateReviewNote} style={{ padding: '8px 16px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}>Raise Query</button>
             </div>
           </div>
@@ -2869,7 +2869,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
               />
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-              <button onClick={() => setRespondingNote(null)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', border: '1px solid var(--border)', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
+              <button onClick={() => setRespondingNote(null)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
               <button onClick={handleRespondReviewNote} style={{ padding: '8px 16px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}>Submit Response</button>
             </div>
           </div>
@@ -2971,7 +2971,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-              <button onClick={() => setEditingSchedule(null)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', border: '1px solid var(--border)', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
+              <button onClick={() => setEditingSchedule(null)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
               <button onClick={handleSaveLeadSchedule} style={{ padding: '8px 16px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}>Save Adjustments</button>
             </div>
           </div>
@@ -2998,7 +2998,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-              <button onClick={() => setShowSealModal(false)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', border: '1px solid var(--border)', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
+              <button onClick={() => setShowSealModal(false)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
               <button onClick={handleSealDossier} style={{ padding: '8px 16px', background: 'var(--error)', color: '#fff', border: 'none', borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}>Confirm Seal &amp; Lock</button>
             </div>
           </div>
@@ -3052,7 +3052,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
               </div>
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-              <button onClick={() => setShowNewCampaignModal(false)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', border: '1px solid var(--border)', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
+              <button onClick={() => setShowNewCampaignModal(false)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
               <button onClick={handleCreateCampaign} style={{ padding: '8px 16px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}>Create Campaign</button>
             </div>
           </div>
@@ -3145,7 +3145,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '16px' }}>
-              <button onClick={() => setShowNewReqModal(false)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', border: '1px solid var(--border)', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
+              <button onClick={() => setShowNewReqModal(false)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
               <button onClick={handleCreateRequest} style={{ padding: '8px 16px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}>Create Request</button>
             </div>
           </div>
@@ -3240,7 +3240,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-              <button onClick={() => setEvaluatingReq(null)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', border: '1px solid var(--border)', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
+              <button onClick={() => setEvaluatingReq(null)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
               <button onClick={handleUpdateEvaluation} style={{ padding: '8px 16px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}>Save Evaluation</button>
             </div>
           </div>
@@ -3320,7 +3320,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-              <button onClick={() => setShowGenerateReportModal(false)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', border: '1px solid var(--border)', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
+              <button onClick={() => setShowGenerateReportModal(false)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
               <button onClick={handleGenerateAuditorReport} disabled={loadingReport} style={{ padding: '8px 16px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}>
                 {loadingReport ? 'Generating...' : 'Generate Report'}
               </button>
@@ -3373,7 +3373,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-              <button onClick={() => setShowUdinModal(false)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', border: '1px solid var(--border)', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
+              <button onClick={() => setShowUdinModal(false)} style={{ padding: '8px 16px', background: 'var(--card-subtle)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
               <button
                 onClick={handleIssueUdin}
                 disabled={loadingReport || udinCode.trim().length !== 18}

@@ -47,13 +47,14 @@ public class PracticeHealthService : IPracticeHealthService
         int activeClients = await _db.Clients.CountAsync(x => x.IsActive, ct);
 
         // Staff & Partners
-        var users = await _db.Users.ToListAsync(ct);
+        var users = await _db.Users.AsNoTracking().ToListAsync(ct);
         int totalStaff = users.Count;
         int partnersCount = await _db.PartnerEquities.CountAsync(x => x.IsActive, ct);
         if (partnersCount == 0)
         {
-            partnersCount = users.Count(u => u.Email.Contains("partner") || u.Name.Contains("Partner"));
-            if (partnersCount == 0) partnersCount = 2; // Baseline assumption for multi-tenant firm
+            partnersCount = users.Count(u =>
+                u.Email.Contains("partner", StringComparison.OrdinalIgnoreCase)
+                || u.Name.Contains("Partner", StringComparison.OrdinalIgnoreCase));
         }
 
         // Outstanding Receivables
@@ -62,26 +63,23 @@ public class PracticeHealthService : IPracticeHealthService
             .SumAsync(x => x.TotalAmount - x.PaidAmount, ct);
 
         // DSO Calculation
-        decimal dso = 0;
-        if (totalBillings > 0)
-        {
-            dso = Math.Round((outstandingReceivables / totalBillings) * 365m, 1);
-        }
-        if (dso <= 0 || dso > 180) dso = 55.0m; // Default realistic baseline
+        decimal dso = totalBillings > 0
+            ? Math.Round((outstandingReceivables / totalBillings) * 365m, 1)
+            : 0m;
 
-        decimal realizationRate = totalBillings > 0 && totalCollections > 0
+        decimal realizationRate = totalBillings > 0
             ? Math.Min(100m, Math.Round((totalCollections / totalBillings) * 100m, 1))
-            : 86.5m;
+            : 0m;
 
-        decimal leverage = partnersCount > 0 ? Math.Round((decimal)totalStaff / partnersCount, 1) : 4.5m;
+        decimal leverage = partnersCount > 0 ? Math.Round((decimal)totalStaff / partnersCount, 1) : 0m;
 
         return new FirmTelemetryDto(
-            AnnualGrossBillings: totalBillings > 0 ? totalBillings : 15000000m,
-            AnnualCollections: totalCollections > 0 ? totalCollections : 13200000m,
-            ActiveClientsCount: activeClients > 0 ? activeClients : 45,
+            AnnualGrossBillings: totalBillings,
+            AnnualCollections: totalCollections,
+            ActiveClientsCount: activeClients,
             ActivePartnersCount: partnersCount,
-            ActiveStaffCount: totalStaff > 0 ? totalStaff : 12,
-            TotalOutstandingReceivables: outstandingReceivables > 0 ? outstandingReceivables : 2250000m,
+            ActiveStaffCount: totalStaff,
+            TotalOutstandingReceivables: outstandingReceivables,
             EstimatedDsoDays: dso,
             EstimatedRealizationRate: realizationRate,
             StaffLeverageRatio: leverage
@@ -162,7 +160,7 @@ public class PracticeHealthService : IPracticeHealthService
             ValuePerEquityPoint = result.ValuePerEquityPoint,
             ValuationSummaryJson = JsonSerializer.Serialize(result),
             PreparedByUserId = _tenant.UserId,
-            PreparedByName = _tenant.UserId?.ToString(),
+            PreparedByName = await CurrentUserNameAsync(ct),
             Notes = req.Notes
         };
 
@@ -219,7 +217,7 @@ public class PracticeHealthService : IPracticeHealthService
 
         v.Status = ValuationStatus.ApprovedByPartners;
         v.ApprovedByUserId = _tenant.UserId;
-        v.ApprovedByName = "Managing Partner";
+        v.ApprovedByName = await CurrentUserNameAsync(ct);
         v.ApprovedAt = DateTimeOffset.UtcNow;
         v.UpdatedAt = DateTime.UtcNow;
 
@@ -557,13 +555,13 @@ public class PracticeHealthService : IPracticeHealthService
         var tele = await GetFirmTelemetryAsync(ct);
 
         decimal actualRevPerPartner = req.OverrideActualRevenuePerPartner ??
-            (tele.ActivePartnersCount > 0 ? (tele.AnnualGrossBillings / tele.ActivePartnersCount) : 7500000m);
-        decimal actualRevPerEmployee = tele.ActiveStaffCount > 0 ? (tele.AnnualGrossBillings / tele.ActiveStaffCount) : 1250000m;
+            (tele.ActivePartnersCount > 0 ? Math.Round(tele.AnnualGrossBillings / tele.ActivePartnersCount, 2) : 0m);
+        decimal actualRevPerEmployee = tele.ActiveStaffCount > 0 ? Math.Round(tele.AnnualGrossBillings / tele.ActiveStaffCount, 2) : 0m;
         decimal actualRealization = req.OverrideActualRealizationRate ?? tele.EstimatedRealizationRate;
         decimal actualDso = req.OverrideActualDsoDays ?? tele.EstimatedDsoDays;
         decimal actualLeverage = req.OverrideActualStaffLeverage ?? tele.StaffLeverageRatio;
-        decimal actualMargin = req.OverrideActualEbitdaMargin ?? 28.5m;
-        decimal actualWipLockup = actualDso + 25m; // Debtors DSO + WIP days
+        decimal actualMargin = req.OverrideActualEbitdaMargin ?? 0m;
+        decimal actualWipLockup = actualDso > 0 ? actualDso + 25m : 0m; // Debtors DSO + WIP days
 
         // ICAI Norms by Tier
         (decimal bRevPartner, decimal bRevEmp, decimal bReal, decimal bDso, decimal bLev, decimal bLockup, decimal bMargin) = req.FirmTier switch
@@ -705,6 +703,12 @@ public class PracticeHealthService : IPracticeHealthService
             );
         }).ToList();
     }
+
+    private Task<string?> CurrentUserNameAsync(CancellationToken ct) =>
+        _db.Users.AsNoTracking()
+            .Where(u => u.Id == _tenant.UserId)
+            .Select(u => (string?)u.Name)
+            .FirstOrDefaultAsync(ct);
 
     private static PracticeValuationDto ToValuationDto(PracticeValuation v, List<PracticeValuationEngine.ProjectedCashFlowItem> cashFlows)
     {

@@ -53,6 +53,52 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(page.getByRole('heading', { name: 'Payments' })).toBeVisible()
       await expectAccessible(page, 'payments')
     })
+
+    test('AQMM, Practice Health and modal secondary buttons stay readable and honest', async ({ page }) => {
+      const firm = await signUpFirm(page)
+      const me = await api(page.request, firm, 'GET', '/api/auth/me') as { firmId: string }
+      setFirmPlanViaOps(me.firmId, 'GROWTH')
+      await api(page.request, firm, 'POST', '/api/features/practice-health', { enabled: true })
+
+      const checkReadable = async (name: string | RegExp) => {
+        const btn = page.getByRole('button', { name }).first()
+        await expect(btn).toBeVisible()
+        const { color, background } = await btn.evaluate(el => {
+          const s = getComputedStyle(el)
+          return { color: s.color, background: s.backgroundColor }
+        })
+        expect(color, `${String(name)} color must differ from background`).not.toBe(background)
+      }
+
+      const now = new Date()
+      const startYear = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1
+      const currentFy = `${startYear}-${String((startYear + 1) % 100).padStart(2, '0')}`
+      await openDesk(page, 'aqmm')
+      await expect(page.locator('select').first()).toHaveValue(currentFy)
+
+      await openDesk(page, 'practice-health')
+      await expect(page.getByText('₹0.00 Cr')).toBeVisible()
+      await expect(page.getByText('0 Days')).toBeVisible()
+      await page.getByRole('button', { name: /Succession/ }).click()
+      await page.getByRole('button', { name: /Add Partner to Deed/ }).click()
+      await checkReadable('Cancel')
+      await page.getByRole('button', { name: 'Cancel' }).click()
+
+      await openDesk(page, 'advance-tax')
+      await page.getByRole('button', { name: /New Advance Tax Plan/ }).click()
+      await checkReadable('Cancel')
+      await page.getByRole('button', { name: 'Cancel' }).click()
+
+      await openDesk(page, 'schedule3')
+      await page.getByRole('button', { name: /New Schedule III Ratios/ }).click()
+      await checkReadable('Cancel')
+      await page.getByRole('button', { name: 'Cancel' }).click()
+
+      await openDesk(page, 'trial-balance')
+      await page.getByRole('button', { name: /60-Sec Test Drive \/ Import/ }).click()
+      await checkReadable('Cancel')
+      await page.getByRole('button', { name: 'Cancel' }).click()
+    })
   })
 }
 

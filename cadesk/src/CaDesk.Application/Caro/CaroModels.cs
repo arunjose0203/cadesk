@@ -51,7 +51,7 @@ public class SaveCaroAssessmentRequest
 {
     public Guid ClientId { get; set; }
     public Guid? EngagementId { get; set; }
-    public string FinancialYear { get; set; } = "2024-25";
+    public string FinancialYear { get; set; } = CaDesk.Application.Clients.NumberFormat.FinancialYear(DateOnly.FromDateTime(DateTime.UtcNow.AddHours(5.5)), 4);
     public string CompanyType { get; set; } = "Private";
     public bool IsHoldingOrSubsidiaryOfPublic { get; set; }
     public decimal PaidUpCapitalAndReserves { get; set; }

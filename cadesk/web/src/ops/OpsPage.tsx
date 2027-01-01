@@ -464,7 +464,7 @@ export default function OpsPage() {
                           Plan: <strong>{firmDetail.summary.planCode}</strong> · Status: <strong>{firmDetail.summary.status}</strong> · Trial ends: <strong>{fmtDate(firmDetail.summary.trialEndsAt)}</strong>
                         </div>
                       </div>
-                      <button type="button" onClick={() => { setSelectedFirmId(null); setFirmDetail(null) }} style={{ border: '1px solid #cbd5e1', background: '#fff', borderRadius: 6, padding: '4px 10px', cursor: 'pointer' }}>
+                      <button type="button" onClick={() => { setSelectedFirmId(null); setFirmDetail(null) }} style={{ border: '1px solid #cbd5e1', background: '#fff', color: '#0f172a', borderRadius: 6, padding: '4px 10px', cursor: 'pointer' }}>
                         Close
                       </button>
                     </div>
