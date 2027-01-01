@@ -481,7 +481,7 @@ export const securityComplianceApi = {
     api<TelemetryScanResultDto>(`/api/security-compliance/telemetry/evaluate${period ? `?period=${encodeURIComponent(period)}` : ''}`, {
       method: 'POST'
     }),
-  updateEvidence: (controlCode: string, req: { status?: string; evidenceNotes?: string }) =>
+  updateEvidence: (controlCode: string, req: { status?: string; evidenceNotes?: string; assessmentPeriod?: string }) =>
     api<SecurityControlEvidenceDto>(`/api/security-compliance/controls/${controlCode}`, {
       method: 'POST',
       body: JSON.stringify(req)

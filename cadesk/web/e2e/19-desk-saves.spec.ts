@@ -30,6 +30,15 @@ async function save(page: Page, url: string, submit: Locator) {
   return res.json()
 }
 
+/** The label must not be the same colour as the button behind it. */
+async function expectReadable(b: Locator) {
+  const { color, background } = await b.evaluate(el => {
+    const s = getComputedStyle(el)
+    return { color: s.color, background: s.backgroundColor }
+  })
+  expect(color).not.toBe(background)
+}
+
 const button = (scope: Page | Locator, name: string | RegExp) => scope.getByRole('button', { name }).first()
 
 /** Opens a form with one button, fills it, saves it with another. */
@@ -67,6 +76,12 @@ test('fixed assets: an asset saves with its class', async ({ page }) => {
   await start(page, 'fixed-assets')
   const saved = await saveForm(page, /Register Fixed Asset/, /Register Asset/, '/api/fixed-assets')
   expect(typeof saved.assetClass).toBe('string')
+})
+
+test('fixed assets: the Cancel label can be read', async ({ page }) => {
+  await start(page, 'fixed-assets')
+  await button(page, /Register Fixed Asset/).click()
+  await expectReadable(button(page, 'Cancel'))
 })
 
 test('payroll: an employee saves with the tax regime', async ({ page }) => {
@@ -123,7 +138,21 @@ test('UAE corporate tax: a free zone branch saves, is worked out and compiled', 
   expect(saved).toMatchObject({ category: 'NonResidentPermanentEstablishment', freeZoneRegime: 'CommercialDesignatedFreeZone' })
 
   await button(page, /Corporate Tax Studio/).click()
-  await save(page, '/api/uae-tax/returns', button(page, /Compile Form CT01/))
+  const ret = await save(page, '/api/uae-tax/returns', button(page, /Compile Form CT01/))
+
+  // approval names the partner; the authority's reference is typed in after filing
+  await page.getByText(ret.returnReference, { exact: true }).first().click()
+  await button(page, /Partner Sign-Off/).click()
+  const signOff = page.locator('form').filter({ has: page.getByRole('button', { name: /Attest/ }) })
+  await expectReadable(signOff.getByRole('button', { name: 'Cancel' }))
+  await signOff.locator('textarea').fill('Checked')
+  await signOff.getByRole('button', { name: /Attest/ }).click()
+  await expect(page.getByText(/Partner Approved by Test Partner/)).toBeVisible()
+  await expect(page.getByText(/Not filed yet/)).toBeVisible()
+  await button(page, /Record Filing/).click()
+  await page.getByLabel(/EmaraTax reference/).fill('20250001')
+  await save(page, `/api/uae-tax/returns/${ret.id}/filing-reference`, button(page, /Save Reference/))
+  await expect(page.getByText(/Filed on EmaraTax.*20250001/)).toBeVisible()
 })
 
 test('foreign remittance: an RBI FIRMS filing saves', async ({ page }) => {

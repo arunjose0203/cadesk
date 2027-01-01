@@ -1699,6 +1699,11 @@ export const uaeTaxApi = {
       method: 'POST',
       body: JSON.stringify(req)
     }),
+  recordFiling: (id: string, ftaReference: string) =>
+    api<UaeCorporateTaxReturnDto>(`/api/uae-tax/returns/${id}/filing-reference`, {
+      method: 'POST',
+      body: JSON.stringify({ ftaReference })
+    }),
   exportEmaraTax: (id: string) =>
     api<EmaraTaxSubmissionExportDto>(`/api/uae-tax/returns/${id}/export-emaratax`)
 }

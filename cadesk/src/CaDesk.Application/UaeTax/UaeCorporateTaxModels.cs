@@ -163,6 +163,11 @@ public record ApproveUaeReturnRequest(
     string? PartnerNotes
 );
 
+/// <summary>The reference that the EmaraTax portal gave when the return was filed.</summary>
+public record RecordUaeFilingRequest(
+    string? FtaReference
+);
+
 public record EmaraTaxSubmissionExportDto(
     string ReturnReference,
     string CorporateTaxTrn,

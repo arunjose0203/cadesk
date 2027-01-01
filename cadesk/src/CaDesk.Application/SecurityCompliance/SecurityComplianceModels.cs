@@ -38,7 +38,8 @@ public sealed record SecurityControlEvidenceDto(
 
 public sealed record UpdateControlEvidenceRequest(
     string? Status,
-    string? EvidenceNotes
+    string? EvidenceNotes,
+    string? AssessmentPeriod = null
 );
 
 public sealed record CertifySecurityAssessmentRequest(

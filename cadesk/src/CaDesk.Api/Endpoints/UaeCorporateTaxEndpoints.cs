@@ -65,6 +65,11 @@ public static class UaeCorporateTaxEndpoints
             return Results.Ok(approved);
         }).RequirePermission(Perms.UaeCorporateTaxFile);
 
+        // The firm files on the EmaraTax portal and types in the reference it was given
+        g.MapPost("/returns/{id:guid}/filing-reference", async (Guid id, RecordUaeFilingRequest req, IUaeCorporateTaxService svc, CancellationToken ct) =>
+            Results.Ok(await svc.RecordFilingAsync(id, req, ct)))
+            .RequirePermission(Perms.UaeCorporateTaxFile);
+
         // 5. 1-Click EmaraTax XML & JSON Submission Package
         g.MapGet("/returns/{id:guid}/export-emaratax", async (Guid id, IUaeCorporateTaxService svc, CancellationToken ct) =>
         {

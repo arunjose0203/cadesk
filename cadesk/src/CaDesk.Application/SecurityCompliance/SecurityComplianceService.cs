@@ -1,5 +1,6 @@
 using System.Text;
 using CaDesk.Application.Abstractions;
+using CaDesk.Application.Clients;
 using CaDesk.Application.Configuration;
 using CaDesk.Application.Documents;
 using CaDesk.Domain.Common;
@@ -24,9 +25,22 @@ public sealed class SecurityComplianceService(
     // The first version marked every control as met without checking it, and left this note on each.
     private const string UncheckedNote = "Verified through automated CI/CD security controls and production container configuration.";
 
+    /// <summary>The financial year asked for, such as 2026-27; the current one in India when none is given.</summary>
+    private string PeriodOf(string? period)
+    {
+        if (string.IsNullOrWhiteSpace(period))
+            return NumberFormat.FinancialYear(DateOnly.FromDateTime(NowUtc.AddHours(5.5)), 4);
+
+        var p = period.Trim();
+        if (p.Length == 7 && int.TryParse(p[..4], out var start) && start is >= 2000 and < 2100
+            && p == NumberFormat.FinancialYear(new DateOnly(start, 4, 1), 4))
+            return p;
+        throw new RequestValidationException("period", "Give the financial year like 2026-27.");
+    }
+
     public async Task<SecurityAssessment> GetOrCreateAssessmentAsync(string? period = null, CancellationToken ct = default)
     {
-        var targetPeriod = string.IsNullOrWhiteSpace(period) ? "2024-25" : period.Trim();
+        var targetPeriod = PeriodOf(period);
 
         var assessment = await db.SecurityAssessments
             .FirstOrDefaultAsync(a => a.FirmId == tenant.FirmId && a.AssessmentPeriod == targetPeriod, ct);
@@ -201,7 +215,7 @@ public sealed class SecurityComplianceService(
 
     public async Task<SecurityControlEvidenceDto> UpdateControlEvidenceAsync(string controlCode, UpdateControlEvidenceRequest req, CancellationToken ct = default)
     {
-        var assessment = await GetOrCreateAssessmentAsync(null, ct);
+        var assessment = await GetOrCreateAssessmentAsync(req.AssessmentPeriod, ct);
         var evidence = await db.SecurityControlEvidences
             .FirstOrDefaultAsync(e => e.AssessmentId == assessment.Id && e.FirmId == tenant.FirmId && e.ControlCode == controlCode, ct);
 

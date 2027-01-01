@@ -118,6 +118,10 @@ export function UaeCorporateTaxDesk() {
   const [showApproveModal, setShowApproveModal] = useState(false)
   const [partnerNotes, setPartnerNotes] = useState('')
 
+  // Recording the reference that EmaraTax gave on filing
+  const [filingReturn, setFilingReturn] = useState<UaeCorporateTaxReturnDto | null>(null)
+  const [ftaReference, setFtaReference] = useState('')
+
   // EmaraTax Export Drawer / Modal State
   const [showExportModal, setShowExportModal] = useState(false)
   const [exportPackage, setExportPackage] = useState<EmaraTaxSubmissionExportDto | null>(null)
@@ -279,13 +283,28 @@ export function UaeCorporateTaxDesk() {
     setErrorMsg(null)
     try {
       const approved = await uaeTaxApi.approveReturn(selectedReturn.id, { partnerNotes })
-      setNotice(`Return ${approved.returnReference} has been formally signed off and approved by Partner!`)
+      setNotice(`Return ${approved.returnReference} has been approved. File it on EmaraTax, then record the reference you are given.`)
       setShowApproveModal(false)
       setPartnerNotes('')
       await loadProfileReturns(selectedProfileId)
       setSelectedReturn(approved)
     } catch (err: unknown) {
       setErrorMsg(errorMessage(err, 'Partner approval failed.'))
+    }
+  }
+
+  const handleRecordFiling = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!filingReturn) return
+    setErrorMsg(null)
+    try {
+      const filed = await uaeTaxApi.recordFiling(filingReturn.id, ftaReference.trim())
+      setNotice(`Filing of ${filed.returnReference} is recorded.`)
+      setFilingReturn(null)
+      await loadProfileReturns(selectedProfileId)
+      setSelectedReturn(filed)
+    } catch (err: unknown) {
+      setErrorMsg(errorMessage(err, 'The filing could not be recorded.'))
     }
   }
 
@@ -1287,6 +1306,23 @@ export function UaeCorporateTaxDesk() {
                       ✓ Partner Sign-Off
                     </button>
                   )}
+                  {(selectedReturn.status === 'PartnerApproved' || selectedReturn.status === 'SubmittedToEmaraTax') && (
+                    <button
+                      onClick={() => { setFtaReference(selectedReturn.ftaSubmissionReference ?? ''); setFilingReturn(selectedReturn) }}
+                      style={{
+                        padding: '8px 16px',
+                        backgroundColor: '#1e40af',
+                        color: '#ffffff',
+                        border: 'none',
+                        borderRadius: '6px',
+                        fontSize: '13px',
+                        fontWeight: 600,
+                        cursor: 'pointer'
+                      }}
+                    >
+                      {selectedReturn.ftaSubmissionReference ? 'Correct Reference' : 'Record Filing'}
+                    </button>
+                  )}
                   <button
                     onClick={() => handleOpenExport(selectedReturn)}
                     style={{
@@ -1327,6 +1363,11 @@ export function UaeCorporateTaxDesk() {
                       "{selectedReturn.partnerNotes}"
                     </div>
                   )}
+                  <div style={{ marginTop: '4px' }}>
+                    {selectedReturn.ftaSubmissionReference
+                      ? `Filed on EmaraTax. Reference: ${selectedReturn.ftaSubmissionReference}`
+                      : 'Not filed yet. File it on EmaraTax, then record the reference here.'}
+                  </div>
                 </div>
               )}
 
@@ -1556,7 +1597,7 @@ export function UaeCorporateTaxDesk() {
                 <button
                   type="button"
                   onClick={() => setShowProfileModal(false)}
-                  style={{ padding: '10px 16px', border: '1px solid var(--border-subtle)', borderRadius: '6px', background: 'var(--card)', cursor: 'pointer' }}
+                  style={{ padding: '10px 16px', border: '1px solid var(--border-subtle)', borderRadius: '6px', background: 'var(--card)', color: 'var(--text)', cursor: 'pointer' }}
                 >
                   Cancel
                 </button>
@@ -1628,7 +1669,7 @@ export function UaeCorporateTaxDesk() {
                 <button
                   type="button"
                   onClick={() => setShowApproveModal(false)}
-                  style={{ padding: '8px 14px', border: '1px solid var(--border-subtle)', borderRadius: '6px', background: 'var(--card)', cursor: 'pointer' }}
+                  style={{ padding: '8px 14px', border: '1px solid var(--border-subtle)', borderRadius: '6px', background: 'var(--card)', color: 'var(--text)', cursor: 'pointer' }}
                 >
                   Cancel
                 </button>
@@ -1649,6 +1690,48 @@ export function UaeCorporateTaxDesk() {
               </div>
             </form>
           </div>
+        </div>
+      )}
+
+      {/* RECORD FILING */}
+      {filingReturn && (
+        <div style={{
+          position: 'fixed',
+          inset: 0,
+          backgroundColor: 'rgba(0,0,0,0.5)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 1000
+        }}>
+          <form onSubmit={handleRecordFiling} style={{ backgroundColor: 'var(--card)', borderRadius: '12px', width: '460px', maxWidth: '95vw', padding: '24px' }}>
+            <h2 style={{ margin: '0 0 12px 0', fontSize: '18px', fontWeight: 700, color: 'var(--text)' }}>
+              Record filing of {filingReturn.returnReference}
+            </h2>
+            <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '16px' }}>
+              EmaraTax reference, as shown after you filed
+              <input
+                value={ftaReference}
+                onChange={e => setFtaReference(e.target.value)}
+                maxLength={100}
+                pattern=".*\S.*"
+                title="Enter the reference shown on EmaraTax"
+                required
+                style={{ width: '100%', padding: '10px', marginTop: '6px', borderRadius: '6px', border: '1px solid var(--border-subtle)', fontSize: '13px' }}
+              />
+            </label>
+            {errorMsg && <p role="alert" style={{ margin: '0 0 12px 0', fontSize: '13px', color: 'var(--error-text)' }}>{errorMsg}</p>}
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
+              <button
+                type="button"
+                onClick={() => setFilingReturn(null)}
+                style={{ padding: '8px 14px', border: '1px solid var(--border-subtle)', borderRadius: '6px', background: 'var(--card)', color: 'var(--text)', cursor: 'pointer' }}
+              >
+                Cancel
+              </button>
+              <button type="submit">Save Reference</button>
+            </div>
+          </form>
         </div>
       )}
 

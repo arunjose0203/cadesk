@@ -12,5 +12,6 @@ public interface IUaeCorporateTaxService
     Task<UaeCorporateTaxReturnDto?> GetReturnByIdAsync(Guid id, CancellationToken ct = default);
     Task<List<UaeCorporateTaxReturnDto>> GetReturnsForProfileAsync(Guid profileId, CancellationToken ct = default);
     Task<UaeCorporateTaxReturnDto> ApproveReturnAsync(Guid returnId, ApproveUaeReturnRequest req, CancellationToken ct = default);
+    Task<UaeCorporateTaxReturnDto> RecordFilingAsync(Guid returnId, RecordUaeFilingRequest req, CancellationToken ct = default);
     Task<EmaraTaxSubmissionExportDto> ExportEmaraTaxPackageAsync(Guid returnId, CancellationToken ct = default);
 }

@@ -27,3 +27,19 @@ test('when the scores cannot be loaded, none are shown', async ({ page }) => {
   await expect(page.getByText('Scores could not be loaded')).toBeVisible()
   await expect(page.getByText(/\d+%/)).toHaveCount(0)
 })
+
+test('the screen opens on the current year, and an earlier year keeps its own records', async ({ page }) => {
+  const firm = await signUpFirm(page, 'Sec Years')
+  await api(page.request, firm, 'POST', '/api/features/security-compliance', { enabled: true })
+  await openDesk(page, 'security-compliance')
+  const year = page.getByLabel('Assessment year')
+  const now = new Date()
+  const start = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1
+  await expect(year).toHaveValue(`${start}-${String((start + 1) % 100).padStart(2, '0')}`)
+  await page.getByRole('button', { name: /Run Automatic Checks/ }).click()
+  await expect(page.getByText('Last checked: not yet')).toHaveCount(0)
+
+  await year.selectOption('2024-25')
+  await expect(page.getByText('0 of 18 controls met · 0 partly met · 18 not reviewed')).toBeVisible()
+  await expect(page.getByText('Last checked: not yet')).toBeVisible()
+})

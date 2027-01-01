@@ -130,4 +130,23 @@ public class SecurityComplianceTests(ApiFactory api) : IClassFixture<ApiFactory>
         Assert.Equal(SecurityControlStatus.UnderReview, c["PE-02"].Status);
         Assert.Null(c["PE-02"].TelemetrySignal);
     }
+
+    [Fact]
+    public async Task The_assessment_is_for_the_current_year_and_each_year_keeps_its_own_records()
+    {
+        var (_, http) = await NewFirmAsync("Sec Years");
+        var india = DateTime.UtcNow.AddHours(5.5);
+        var start = india.Month >= 4 ? india.Year : india.Year - 1;
+        var current = $"{start}-{(start + 1) % 100:D2}";
+        Assert.Equal(current, (await SummaryAsync(http)).GetProperty("assessmentPeriod").GetString());
+
+        (await http.PostAsJsonAsync($"{Base}/controls/AC-02", new { status = "Compliant", evidenceNotes = "Last year", assessmentPeriod = "2024-25" }))
+            .EnsureSuccessStatusCode();
+        Assert.Equal(0, (await SummaryAsync(http)).GetProperty("compliantControlsCount").GetInt32());
+        var earlier = await http.GetFromJsonAsync<JsonElement>($"{Base}/assessment?period=2024-25");
+        Assert.Equal(1, earlier.GetProperty("compliantControlsCount").GetInt32());
+
+        foreach (var bad in new[] { "last-year", "2024-26" })
+            Assert.Equal(System.Net.HttpStatusCode.BadRequest, (await http.GetAsync($"{Base}/assessment?period={bad}")).StatusCode);
+    }
 }

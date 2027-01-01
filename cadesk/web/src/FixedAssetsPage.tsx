@@ -1287,7 +1287,7 @@ export const FixedAssetsPage: React.FC<FixedAssetsPageProps> = ({ can }) => {
                 <button
                   type="button"
                   onClick={() => setShowAssetModal(false)}
-                  style={{ padding: '8px 16px', borderRadius: '4px', border: '1px solid var(--border-subtle)', background: 'var(--card)', cursor: 'pointer' }}
+                  style={{ padding: '8px 16px', borderRadius: '4px', border: '1px solid var(--border-subtle)', background: 'var(--card)', color: 'var(--text)', cursor: 'pointer' }}
                 >
                   Cancel
                 </button>
@@ -1391,7 +1391,7 @@ export const FixedAssetsPage: React.FC<FixedAssetsPageProps> = ({ can }) => {
                 <button
                   type="button"
                   onClick={() => setShowDeprModal(false)}
-                  style={{ padding: '8px 16px', borderRadius: '4px', border: '1px solid var(--border-subtle)', background: 'var(--card)', cursor: 'pointer' }}
+                  style={{ padding: '8px 16px', borderRadius: '4px', border: '1px solid var(--border-subtle)', background: 'var(--card)', color: 'var(--text)', cursor: 'pointer' }}
                 >
                   Cancel
                 </button>
@@ -1503,7 +1503,7 @@ export const FixedAssetsPage: React.FC<FixedAssetsPageProps> = ({ can }) => {
                 <button
                   type="button"
                   onClick={() => setShowVerifModal(false)}
-                  style={{ padding: '8px 16px', borderRadius: '4px', border: '1px solid var(--border-subtle)', background: 'var(--card)', cursor: 'pointer' }}
+                  style={{ padding: '8px 16px', borderRadius: '4px', border: '1px solid var(--border-subtle)', background: 'var(--card)', color: 'var(--text)', cursor: 'pointer' }}
                 >
                   Cancel
                 </button>
@@ -1606,7 +1606,7 @@ export const FixedAssetsPage: React.FC<FixedAssetsPageProps> = ({ can }) => {
                 <button
                   type="button"
                   onClick={() => setShowDisposeModal(false)}
-                  style={{ padding: '8px 16px', borderRadius: '4px', border: '1px solid var(--border-subtle)', background: 'var(--card)', cursor: 'pointer' }}
+                  style={{ padding: '8px 16px', borderRadius: '4px', border: '1px solid var(--border-subtle)', background: 'var(--card)', color: 'var(--text)', cursor: 'pointer' }}
                 >
                   Cancel
                 </button>

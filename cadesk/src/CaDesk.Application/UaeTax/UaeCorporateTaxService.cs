@@ -221,7 +221,7 @@ public class UaeCorporateTaxService : IUaeCorporateTaxService
             NetTaxPayableAed = comp.NetTaxPayableAed,
 
             PreparedByUserId = _tenant.UserId,
-            PreparedByName = "CA Staff",
+            PreparedByName = await CurrentUserNameAsync(ct),
             CreatedAt = DateTime.UtcNow
         };
 
@@ -270,12 +270,14 @@ public class UaeCorporateTaxService : IUaeCorporateTaxService
         if (ret is null)
             throw new KeyNotFoundException($"UAE Corporate Tax Return {returnId} not found.");
 
+        if (ret.Status is not (ReturnFilingStatus.Draft or ReturnFilingStatus.UnderReview))
+            throw new BusinessRuleException("This return is already approved.");
+
         ret.Status = ReturnFilingStatus.PartnerApproved;
         ret.ApprovedByUserId = _tenant.UserId;
-        ret.ApprovedByName = "Managing Partner";
+        ret.ApprovedByName = await CurrentUserNameAsync(ct);
         ret.ApprovedAt = DateTimeOffset.UtcNow;
         ret.PartnerNotes = req.PartnerNotes?.Trim();
-        ret.FtaSubmissionReference = $"FTA-CT-{ret.ReturnYear}-{Guid.NewGuid().ToString()[..8].ToUpperInvariant()}";
         ret.UpdatedAt = DateTime.UtcNow;
 
         if (ret.TaxProfile is not null)
@@ -287,6 +289,35 @@ public class UaeCorporateTaxService : IUaeCorporateTaxService
 
         return MapToReturnDto(ret);
     }
+
+    /// <summary>Stores the reference that EmaraTax gave when the firm filed the return there. Nothing here makes one up.</summary>
+    public async Task<UaeCorporateTaxReturnDto> RecordFilingAsync(Guid returnId, RecordUaeFilingRequest req, CancellationToken ct = default)
+    {
+        var reference = req.FtaReference?.Trim() ?? "";
+        if (reference.Length is 0 or > 100)
+            throw new RequestValidationException(nameof(req.FtaReference), "Enter the reference shown on EmaraTax, up to 100 characters.");
+
+        var ret = await _db.UaeCorporateTaxReturns
+            .Include(r => r.Client)
+            .Include(r => r.TaxProfile)
+            .FirstOrDefaultAsync(r => r.Id == returnId && r.FirmId == _tenant.FirmId && r.DeletedAt == null, ct)
+            ?? throw new KeyNotFoundException($"UAE Corporate Tax Return {returnId} not found.");
+
+        if (ret.Status is not (ReturnFilingStatus.PartnerApproved or ReturnFilingStatus.SubmittedToEmaraTax))
+            throw new BusinessRuleException("A partner must approve the return before its filing is recorded.");
+
+        ret.FtaSubmissionReference = reference;
+        ret.Status = ReturnFilingStatus.SubmittedToEmaraTax;
+        ret.UpdatedAt = DateTime.UtcNow;
+        if (ret.TaxProfile is not null)
+            ret.SubmissionPayloadJson = GenerateEmaraTaxJson(ret, ret.TaxProfile);
+
+        await _db.SaveChangesAsync(ct);
+        return MapToReturnDto(ret);
+    }
+
+    private Task<string?> CurrentUserNameAsync(CancellationToken ct) =>
+        _db.Users.AsNoTracking().Where(u => u.Id == _tenant.UserId).Select(u => (string?)u.Name).FirstOrDefaultAsync(ct);
 
     public async Task<EmaraTaxSubmissionExportDto> ExportEmaraTaxPackageAsync(Guid returnId, CancellationToken ct = default)
     {

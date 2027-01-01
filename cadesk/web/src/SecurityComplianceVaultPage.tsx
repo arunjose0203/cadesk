@@ -1,10 +1,19 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { HtmlPreviewModal } from './components/HtmlPreview'
 import {
   securityComplianceApi,
   type SecurityAssessmentSummaryDto,
   type SecurityControlEvidenceDto
 } from './api'
+import { currentFinancialYear } from './shell/prefs'
+
+const CURRENT_YEAR = currentFinancialYear().fy
+
+/** The current year first, back to 2024-25, the first year kept here. */
+const YEARS = Array.from({ length: Math.max(1, Number(CURRENT_YEAR.slice(0, 4)) - 2023) }, (_, i) => {
+  const start = Number(CURRENT_YEAR.slice(0, 4)) - i
+  return `${start}-${String((start + 1) % 100).padStart(2, '0')}`
+})
 
 const STATUS_LABELS: Record<string, string> = {
   Compliant: 'MET',
@@ -16,6 +25,8 @@ const STATUS_LABELS: Record<string, string> = {
 export default function SecurityComplianceVaultPage() {
   const [summary, setSummary] = useState<SecurityAssessmentSummaryDto | null>(null)
   const [controls, setControls] = useState<SecurityControlEvidenceDto[]>([])
+  const [year, setYear] = useState<string>(CURRENT_YEAR)
+  const latestLoad = useRef(0)
   const [selectedCategory, setSelectedCategory] = useState<string>('All')
   const [loading, setLoading] = useState<boolean>(true)
   const [busy, setBusy] = useState<boolean>(false)
@@ -34,20 +45,23 @@ export default function SecurityComplianceVaultPage() {
   const [whitepaperHtml, setWhitepaperHtml] = useState<string | null>(null)
 
   const loadData = useCallback(async () => {
+    const load = ++latestLoad.current // a slower answer for a year left behind is dropped
     try {
       setLoading(true)
-      const sum = await securityComplianceApi.getSummary('2024-25')
+      const sum = await securityComplianceApi.getSummary(year)
+      const list = await securityComplianceApi.getControls(year, selectedCategory)
+      if (load !== latestLoad.current) return
       setSummary(sum)
-      const list = await securityComplianceApi.getControls('2024-25', selectedCategory)
       setControls(list)
       setError(null)
     } catch (err: unknown) {
+      if (load !== latestLoad.current) return
       setSummary(null)
       setError(err instanceof Error ? err.message : 'Failed to load security compliance vault data.')
     } finally {
-      setLoading(false)
+      if (load === latestLoad.current) setLoading(false)
     }
-  }, [selectedCategory])
+  }, [selectedCategory, year])
 
   useEffect(() => {
     loadData()
@@ -57,7 +71,7 @@ export default function SecurityComplianceVaultPage() {
     try {
       setBusy(true)
       setActionMessage(null)
-      const res = await securityComplianceApi.runTelemetryAudit('2024-25')
+      const res = await securityComplianceApi.runTelemetryAudit(year)
       setActionMessage(`Checked ${res.evaluatedSignals.length} controls automatically. Overall score: ${res.overallScore}%.`)
       await loadData()
     } catch (err: unknown) {
@@ -74,7 +88,8 @@ export default function SecurityComplianceVaultPage() {
       setBusy(true)
       await securityComplianceApi.updateEvidence(editingControl.controlCode, {
         status: editStatus,
-        evidenceNotes: editNotes
+        evidenceNotes: editNotes,
+        assessmentPeriod: year
       })
       setEditingControl(null)
       setActionMessage(`Updated evidence notes for control ${editingControl.controlCode}.`)
@@ -93,7 +108,7 @@ export default function SecurityComplianceVaultPage() {
       await securityComplianceApi.certify({
         partnerName: partnerName.trim(),
         membershipNumber: membershipNo.trim(),
-        assessmentPeriod: '2024-25'
+        assessmentPeriod: year
       })
       setShowCertifyModal(false)
       setActionMessage(`Signed off by ${partnerName} (ICAI #${membershipNo}).`)
@@ -108,7 +123,7 @@ export default function SecurityComplianceVaultPage() {
   async function handleExportWhitepaper() {
     try {
       setBusy(true)
-      const html = await securityComplianceApi.getWhitepaperHtml('2024-25')
+      const html = await securityComplianceApi.getWhitepaperHtml(year)
       setWhitepaperHtml(html)
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to generate security whitepaper.')
@@ -142,7 +157,16 @@ export default function SecurityComplianceVaultPage() {
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: '10px' }}>
+        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+          <select
+            aria-label="Assessment year"
+            value={year}
+            onChange={e => { setYear(e.target.value); setActionMessage(null) }}
+            disabled={busy}
+            style={{ padding: '8px 10px', background: 'var(--card)', color: 'var(--text)', border: '1px solid var(--border-subtle)', borderRadius: '6px', fontSize: '13px', fontWeight: 600, width: 'auto' }}
+          >
+            {YEARS.map(y => <option key={y} value={y}>{y}</option>)}
+          </select>
           <button
             onClick={handleRunContinuousAudit}
             disabled={loading || busy}
@@ -488,7 +512,7 @@ export default function SecurityComplianceVaultPage() {
       )}
       <HtmlPreviewModal
         isOpen={Boolean(whitepaperHtml)}
-        title={`Security Compliance Whitepaper (${summary?.assessmentPeriod || '2024-25'})`}
+        title={`Security Compliance Whitepaper (${summary?.assessmentPeriod || year})`}
         html={whitepaperHtml}
         onClose={() => setWhitepaperHtml(null)}
       />

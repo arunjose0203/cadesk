@@ -28,7 +28,7 @@ public static class SecurityControlStatus
 
 public class SecurityAssessment : TenantEntity
 {
-    public string AssessmentPeriod { get; set; } = "2024-25";
+    public string AssessmentPeriod { get; set; } = "";
     public string Status { get; set; } = "Active"; // Active, Certified, Published
 
     public int OverallScorePercentage { get; set; }
