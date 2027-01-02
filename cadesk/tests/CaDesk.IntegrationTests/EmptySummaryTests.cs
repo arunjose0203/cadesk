@@ -39,7 +39,9 @@ public class EmptySummaryTests(ApiFactory api) : IClassFixture<ApiFactory>
         var res = await http.PostAsJsonAsync("/api/cost-audit/engagements", new
         {
             clientId = client.Id, engagementReference = "CA-1", financialYear = "2025-26", periodStart = "2025-04-01T00:00:00Z",
-            periodEnd = "2026-03-31T00:00:00Z", sectorType = "Regulated", sectorCategory = "DrugsAndPharma", seedDefaultHeads = false,
+            periodEnd = "2026-03-31T00:00:00Z", sectorType = "Regulated", sectorCategory = "DrugsAndPharma",
+            costAuditorName = "R. Nair", costAuditorFirmName = "Nair and Co", costAuditorMembershipNo = "12345", costAuditorFirmRegNo = "000123",
+            seedDefaultHeads = false,
         });
         Assert.True(res.IsSuccessStatusCode, await res.Content.ReadAsStringAsync());
         Assert.Equal(JsonValueKind.Null, (await res.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("recordsComplianceScorePct").ValueKind);
