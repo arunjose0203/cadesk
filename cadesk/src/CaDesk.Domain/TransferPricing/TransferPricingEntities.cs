@@ -59,7 +59,7 @@ public class TransferPricingStudy : Entity, ITenantOwned
     public DateTime AuditPeriodEnd { get; set; }
 
     // Rule 10D Local File compliance flag
-    public bool Rule10DDocumentationMaintained { get; set; } = true;
+    public bool Rule10DDocumentationMaintained { get; set; }
     public string Rule10DDocumentationPath { get; set; } = "";
 
     // Study state & Auditor details

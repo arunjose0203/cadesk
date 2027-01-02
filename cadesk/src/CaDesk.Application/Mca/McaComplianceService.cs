@@ -110,6 +110,10 @@ public sealed class McaComplianceService(IAppDbContext db, ITenantContext tenant
         var name = (req.CompanyName ?? "").Trim();
         if (string.IsNullOrWhiteSpace(name))
             throw new ArgumentException("Company name is required.", nameof(req.CompanyName));
+        if (string.IsNullOrWhiteSpace(req.RegisteredOfficeAddress))
+            throw new ArgumentException("Registered office address is required.", nameof(req.RegisteredOfficeAddress));
+        if (string.IsNullOrWhiteSpace(req.RocJurisdiction))
+            throw new ArgumentException("RoC jurisdiction is required (e.g. RoC-Ernakulam).", nameof(req.RocJurisdiction));
 
         var entity = new CompanyMaster
         {
@@ -120,8 +124,8 @@ public sealed class McaComplianceService(IAppDbContext db, ITenantContext tenant
             CompanyClass = req.CompanyClass ?? CompanyClass.Private,
             AuthorizedCapital = req.AuthorizedCapital,
             PaidUpCapital = req.PaidUpCapital,
-            RegisteredOfficeAddress = (req.RegisteredOfficeAddress ?? "Registered Office").Trim(),
-            RocJurisdiction = (req.RocJurisdiction ?? "RoC-Mumbai").Trim(),
+            RegisteredOfficeAddress = req.RegisteredOfficeAddress.Trim(),
+            RocJurisdiction = req.RocJurisdiction.Trim(),
             IncorporationDate = req.IncorporationDate,
             CompanyStatus = req.CompanyStatus ?? CompanyStatus.Active,
             LastAgmDate = req.LastAgmDate,
@@ -212,7 +216,7 @@ public sealed class McaComplianceService(IAppDbContext db, ITenantContext tenant
             AppointmentDate = req.AppointmentDate,
             CessationDate = req.CessationDate,
             DscExpiryDate = req.DscExpiryDate,
-            Dir3KycStatus = req.Dir3KycStatus ?? Dir3KycStatus.Complied,
+            Dir3KycStatus = req.Dir3KycStatus ?? Dir3KycStatus.Pending,
             Dir3KycLastFiledDate = req.Dir3KycLastFiledDate,
             IsSignatory = req.IsSignatory ?? true
         };
@@ -401,7 +405,7 @@ public sealed class McaComplianceService(IAppDbContext db, ITenantContext tenant
             Category = req.Category ?? ResolutionCategory.Ordinary,
             Subject = subject,
             Verbiage = verbiage,
-            PassedUnanimously = req.PassedUnanimously ?? true,
+            PassedUnanimously = req.PassedUnanimously ?? false,
             SignatoryDin = req.SignatoryDin?.Trim(),
             SignatoryName = req.SignatoryName?.Trim()
         };

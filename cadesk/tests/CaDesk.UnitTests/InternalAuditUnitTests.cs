@@ -99,17 +99,17 @@ public class InternalAuditUnitTests
     }
 
     [Fact]
-    public void CalculateHealthScore_EmptyOrUntested_Returns100()
+    public void CalculateHealthScore_EmptyOrUntested_Returns0()
     {
         var emptyControls = new List<RcmControlItem>();
-        Assert.Equal(100.0m, InternalAuditEngine.CalculateHealthScore(emptyControls));
+        Assert.Equal(0m, InternalAuditEngine.CalculateHealthScore(emptyControls));
 
         var untestedControls = new List<RcmControlItem>
         {
             new() { OperatingEffectiveness = "NotTested" },
             new() { OperatingEffectiveness = "NotTested" }
         };
-        Assert.Equal(100.0m, InternalAuditEngine.CalculateHealthScore(untestedControls));
+        Assert.Equal(0m, InternalAuditEngine.CalculateHealthScore(untestedControls));
     }
 
     [Fact]

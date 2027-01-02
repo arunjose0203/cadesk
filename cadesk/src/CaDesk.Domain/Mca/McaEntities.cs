@@ -122,7 +122,7 @@ public class CompanyMaster : ITenantOwned
     public decimal AuthorizedCapital { get; set; } = 100000m;
     public decimal PaidUpCapital { get; set; } = 100000m;
     public string RegisteredOfficeAddress { get; set; } = string.Empty;
-    public string RocJurisdiction { get; set; } = "RoC-Mumbai";
+    public string RocJurisdiction { get; set; } = string.Empty;
     public DateOnly IncorporationDate { get; set; }
     public string CompanyStatus { get; set; } = Mca.CompanyStatus.Active;
     public DateOnly? LastAgmDate { get; set; }
@@ -157,7 +157,7 @@ public class DirectorDinRecord : ITenantOwned
     public DateOnly AppointmentDate { get; set; }
     public DateOnly? CessationDate { get; set; }
     public DateOnly? DscExpiryDate { get; set; }
-    public string Dir3KycStatus { get; set; } = Mca.Dir3KycStatus.Complied;
+    public string Dir3KycStatus { get; set; } = Mca.Dir3KycStatus.Pending;
     public DateOnly? Dir3KycLastFiledDate { get; set; }
     public bool IsSignatory { get; set; } = true;
 
@@ -211,7 +211,7 @@ public class BoardResolution : ITenantOwned
     public string Category { get; set; } = ResolutionCategory.Ordinary;
     public string Subject { get; set; } = string.Empty;
     public string Verbiage { get; set; } = string.Empty;
-    public bool PassedUnanimously { get; set; } = true;
+    public bool PassedUnanimously { get; set; }
 
     public string? SignatoryDin { get; set; }
     public string? SignatoryName { get; set; }

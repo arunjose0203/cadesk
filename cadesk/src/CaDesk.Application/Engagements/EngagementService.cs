@@ -335,8 +335,8 @@ public sealed class EngagementService(IAppDbContext db, ITenantContext tenant) :
                 UboName = req.UboName?.Trim(),
                 UboShareholdingPercentage = req.UboShareholdingPercentage,
                 UboPan = req.UboPan?.Trim().ToUpperInvariant(),
-                SanctionsCheckCleared = req.SanctionsCheckCleared ?? true,
-                AdverseMediaCheckCleared = req.AdverseMediaCheckCleared ?? true,
+                SanctionsCheckCleared = req.SanctionsCheckCleared ?? false,
+                AdverseMediaCheckCleared = req.AdverseMediaCheckCleared ?? false,
                 RiskRationale = req.RiskRationale?.Trim(),
                 LastReviewedDate = today,
                 NextReviewDueDate = nextDue

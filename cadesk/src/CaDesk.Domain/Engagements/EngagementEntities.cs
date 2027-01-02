@@ -121,8 +121,8 @@ public class ClientKycRecord : ITenantOwned
     public string? UboName { get; set; }
     public decimal? UboShareholdingPercentage { get; set; }
     public string? UboPan { get; set; }
-    public bool SanctionsCheckCleared { get; set; } = true;
-    public bool AdverseMediaCheckCleared { get; set; } = true;
+    public bool SanctionsCheckCleared { get; set; }
+    public bool AdverseMediaCheckCleared { get; set; }
     public string? RiskRationale { get; set; }
 
     public DateOnly LastReviewedDate { get; set; }

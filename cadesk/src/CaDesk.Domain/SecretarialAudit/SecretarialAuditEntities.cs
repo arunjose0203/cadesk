@@ -200,7 +200,7 @@ public class BoardMeetingAuditRecord : Entity, ITenantOwned
     public bool IsQuorumCompliant { get; set; } = true;
 
     public int IndependentDirectorsAttended { get; set; }
-    public bool SecretarialStandardComplied { get; set; } = true; // ICSI SS-1 / SS-2
+    public bool SecretarialStandardComplied { get; set; } // ICSI SS-1 / SS-2
     public string AuditorRemarks { get; set; } = "";
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

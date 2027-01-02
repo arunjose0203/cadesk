@@ -149,7 +149,7 @@ public class BrsrCoreReport : Entity, ITenantOwned
     public decimal TotalWaterWithdrawalKl { get; set; }          // Kilolitres
     public decimal TotalWaterConsumptionKl { get; set; }
     public decimal WaterIntensityPerCroreTurnover { get; set; }
-    public bool OperatesZeroLiquidDischarge { get; set; } = true;
+    public bool OperatesZeroLiquidDischarge { get; set; }
 
     // Pillar 3: Energy Footprint & Circularity
     public decimal TotalEnergyConsumptionGj { get; set; }        // Gigajoules

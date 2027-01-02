@@ -36,11 +36,14 @@ public static class BranchOfficeStatus
 
 public static class BranchReportType
 {
+    /// <summary>The branch auditor has not reported yet.</summary>
+    public const string Pending = "Pending";
     public const string Clean = "Clean";
     public const string Qualified = "Qualified";
     public const string Adverse = "Adverse";
     public const string Disclaimer = "Disclaimer";
 
+    /// <summary>The conclusions a branch auditor can report.</summary>
     public static readonly string[] All = [Clean, Qualified, Adverse, Disclaimer];
 }
 
@@ -126,18 +129,18 @@ public class BranchAuditOffice : ITenantOwned
     public decimal TotalRevenue { get; set; }
     public decimal TotalExpenses { get; set; }
     public decimal NetProfit { get; set; }
-    public string BranchReportType { get; set; } = BranchAuditReportType.Clean;
+    public string BranchReportType { get; set; } = CaDesk.Domain.BranchAudit.BranchReportType.Pending;
     public bool HasQualifications { get; set; }
     public string? QualificationsSummary { get; set; }
     public string? BranchAuditReportRef { get; set; }
 
     // SA 600 Questionnaire & Checklist Confirmations
-    public bool AccountingPoliciesConsistent { get; set; } = true;
-    public bool RelatedPartyTransactionsDisclosed { get; set; } = true;
+    public bool AccountingPoliciesConsistent { get; set; }
+    public bool RelatedPartyTransactionsDisclosed { get; set; }
     public bool ContingentLiabilitiesReported { get; set; }
     public bool SubsequentEventsReported { get; set; }
     public bool FraudOrIrregularitiesReported { get; set; }
-    public bool InternalControlsCommensurate { get; set; } = true;
+    public bool InternalControlsCommensurate { get; set; }
     public bool CaroApplicableToBranch { get; set; }
     public string? CaroReportSummary { get; set; }
 
@@ -151,14 +154,6 @@ public class BranchAuditOffice : ITenantOwned
 
     public BranchAuditEngagement? Engagement { get; set; }
     public User? ReviewedByUser { get; set; }
-}
-
-public static class BranchAuditReportType
-{
-    public const string Clean = "Clean";
-    public const string Qualified = "Qualified";
-    public const string Adverse = "Adverse";
-    public const string Disclaimer = "Disclaimer";
 }
 
 public static class Sa600Engine
@@ -209,7 +204,7 @@ public static class Sa600Engine
                     distinctAuditors.Add(b.AuditorFirmName.Trim());
                 }
 
-                if (b.HasQualifications || b.BranchReportType == BranchReportType.Qualified || b.BranchReportType == BranchReportType.Adverse)
+                if (b.HasQualifications || b.BranchReportType is not (BranchReportType.Clean or BranchReportType.Pending))
                 {
                     qualifications++;
                 }
@@ -304,7 +299,11 @@ public static class Sa600Engine
         var qualifiedBranches = branchList.Where(b => b.HasQualifications || b.BranchReportType != BranchReportType.Clean).ToList();
         sb.AppendLine("4. OBSERVATIONS / QUALIFICATIONS IN BRANCH AUDIT REPORTS:");
         sb.AppendLine(new string('-', 78));
-        if (qualifiedBranches.Count == 0)
+        if (branchList.Count == 0)
+        {
+            sb.AppendLine("   * No branch audit report has been received yet.");
+        }
+        else if (qualifiedBranches.Count == 0)
         {
             sb.AppendLine("   * None. The independent reports of all branch auditors were unmodified (Clean).");
         }
@@ -325,10 +324,10 @@ public static class Sa600Engine
         sb.AppendLine();
         sb.AppendLine("For and on behalf of:");
         sb.AppendLine("Chartered Accountants");
-        sb.AppendLine("ICAI Firm Registration Number: 000000N");
+        sb.AppendLine("ICAI Firm Registration Number: ________________");
         sb.AppendLine();
         sb.AppendLine("Principal Auditor / Partner");
-        sb.AppendLine("Membership Number: 000000");
+        sb.AppendLine("Membership Number: ________________");
         sb.AppendLine($"Date: {DateTime.UtcNow:dd-MM-yyyy}");
 
         return sb.ToString();

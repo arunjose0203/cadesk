@@ -380,6 +380,13 @@ public static class StatutoryAuditEndpoints
             return Results.Ok(report);
         }).RequirePermission(Perms.AuditManage);
 
+        g.MapPut("/auditor-reports/{id:guid}/statements", async (
+            Guid id, ConfirmReportStatementsRequest req, ClaimsPrincipal user, AuditService svc, CancellationToken ct) =>
+        {
+            var userId = Guid.Parse(user.FindFirstValue("sub") ?? user.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            return Results.Ok(await svc.ConfirmReportStatementsAsync(id, req, userId, ct));
+        }).RequirePermission(Perms.AuditManage);
+
         g.MapPost("/auditor-reports/{id:guid}/issue-udin", async (
             Guid id,
             IssueReportWithUdinRequest req,

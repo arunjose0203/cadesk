@@ -62,6 +62,9 @@ public class NoInventedIdentifiersTests(ApiFactory api) : IClassFixture<ApiFacto
 
         (await http.PutAsJsonAsync("/api/settings/general.firm_registration_number",
             new SaveSettingRequest(JsonSerializer.SerializeToElement("004321S"), null, null, null, "test"))).EnsureSuccessStatusCode();
+        (await http.PutAsJsonAsync($"/api/audit/auditor-reports/{report.Id}/statements", new ConfirmReportStatementsRequest(
+            "Kochi", true, true, true, true, false, true, true, null, "None.", "None.", "None due.", "None.", "No dividend.",
+            "PreservedLogsFullYear", "Edit log kept all year."))).EnsureSuccessStatusCode();
         var issued = await http.PostAsJsonAsync($"/api/audit/auditor-reports/{report.Id}/issue-udin",
             new IssueReportWithUdinRequest("26123456ABCD123456", new DateOnly(2026, 9, 30)));
         issued.EnsureSuccessStatusCode();

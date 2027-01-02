@@ -104,6 +104,9 @@ public class ForeignRemittanceTests(ApiFactory api) : IClassFixture<ApiFactory>
         var updateChecklistRes = await httpA.PutAsJsonAsync($"/api/foreign-remittance/assessments/{assessment.Id}/checklist/{trcItem.Id}",
             new UpdateChecklistItemRequest("Verified", "TRC issued by IRS Form 6166 verified."));
         updateChecklistRes.EnsureSuccessStatusCode();
+        foreach (var item in assessment.Checklist.Where(x => x.ItemCode is "INVOICE" or "CONTRACT"))
+            (await httpA.PutAsJsonAsync($"/api/foreign-remittance/assessments/{assessment.Id}/checklist/{item.Id}",
+                new UpdateChecklistItemRequest("Verified", "Seen."))).EnsureSuccessStatusCode();
 
         // 3. Certify Form 15CB with CA UDIN
         var certifyReq = new CertifyRemittanceRequest(

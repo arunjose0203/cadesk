@@ -62,7 +62,7 @@ public class CirpCase : Entity, ITenantOwned
 
     public string CorporateDebtorName { get; set; } = "";
     public string Cin { get; set; } = "";
-    public string NcltBench { get; set; } = "NCLT New Delhi Bench-III";
+    public string NcltBench { get; set; } = "";
     public string CourtOrderNumber { get; set; } = "";
     public DateOnly AdmissionDate { get; set; } // Insolvency Commencement Date (ICD)
 
@@ -71,7 +71,7 @@ public class CirpCase : Entity, ITenantOwned
     public string RpName { get; set; } = "";
     public string RpIpRegNumber { get; set; } = "";
 
-    public bool MoratoriumSection14Declared { get; set; } = true;
+    public bool MoratoriumSection14Declared { get; set; }
     public DateOnly ClaimsLastDate { get; set; } // ICD + 14 days
     public DateOnly Initial180DaysDeadline { get; set; } // ICD + 180 days
     public DateOnly Extended270DaysDeadline { get; set; } // ICD + 270 days

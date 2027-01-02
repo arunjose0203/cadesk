@@ -47,7 +47,7 @@ public class RelatedPartyTransaction : TenantEntity
     public bool ExceedsStatutoryThreshold { get; set; }
 
     // Arm's length & Ordinary Course of Business (Section 188(1) 4th Proviso)
-    public bool IsOrdinaryCourseOfBusiness { get; set; } = true;
+    public bool IsOrdinaryCourseOfBusiness { get; set; }
     public bool IsArmLength { get; set; } // true only when tested against a benchmark
     public bool IsBenchmarked => BenchmarkArmLengthPrice > 0;
     public string ArmLengthMethod { get; set; } = "CUP"; // CUP, ResalePriceMethod, CostPlusMethod, TNMM, IndependentValuation, NotApplicable

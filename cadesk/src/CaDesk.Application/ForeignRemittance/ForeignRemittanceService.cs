@@ -170,7 +170,7 @@ public class ForeignRemittanceService
                 ItemDescription = "Tax Residency Certificate (TRC) issued by foreign Government revenue authority",
                 IsMandatory = assessment.TreatyBenefitClaimed,
                 Status = assessment.HasTrc ? "Verified" : "Pending",
-                VerificationNotes = assessment.HasTrc ? "Verified as valid for the current financial year." : "",
+                VerificationNotes = assessment.HasTrc ? "Marked as checked when the assessment was created." : "",
                 VerifiedAt = assessment.HasTrc ? DateTime.UtcNow : null
             },
             new()
@@ -180,7 +180,7 @@ public class ForeignRemittanceService
                 ItemDescription = "Form 10F self-declaration electronically furnished on e-Filing portal",
                 IsMandatory = assessment.TreatyBenefitClaimed,
                 Status = assessment.HasForm10F ? "Verified" : "Pending",
-                VerificationNotes = assessment.HasForm10F ? "Portal filing receipt verified." : "",
+                VerificationNotes = assessment.HasForm10F ? "Marked as checked when the assessment was created." : "",
                 VerifiedAt = assessment.HasForm10F ? DateTime.UtcNow : null
             },
             new()
@@ -190,7 +190,7 @@ public class ForeignRemittanceService
                 ItemDescription = "Declaration affirming non-existence of Permanent Establishment (PE) in India",
                 IsMandatory = assessment.TreatyBenefitClaimed,
                 Status = assessment.NoPeDeclaration ? "Verified" : "Pending",
-                VerificationNotes = assessment.NoPeDeclaration ? "Signed letter from remittee authorized signatory on record." : "",
+                VerificationNotes = assessment.NoPeDeclaration ? "Marked as checked when the assessment was created." : "",
                 VerifiedAt = assessment.NoPeDeclaration ? DateTime.UtcNow : null
             },
             new()
@@ -200,7 +200,7 @@ public class ForeignRemittanceService
                 ItemDescription = "Beneficial ownership certificate affirming right to receive and use remittance funds",
                 IsMandatory = assessment.TreatyBenefitClaimed,
                 Status = assessment.BeneficialOwnershipConfirmed ? "Verified" : "Pending",
-                VerificationNotes = assessment.BeneficialOwnershipConfirmed ? "Confirmed as actual beneficial owner." : "",
+                VerificationNotes = assessment.BeneficialOwnershipConfirmed ? "Marked as checked when the assessment was created." : "",
                 VerifiedAt = assessment.BeneficialOwnershipConfirmed ? DateTime.UtcNow : null
             },
             new()
@@ -209,9 +209,8 @@ public class ForeignRemittanceService
                 ItemCode = "INVOICE",
                 ItemDescription = "Foreign party commercial invoice detailing services/goods/royalties provided",
                 IsMandatory = true,
-                Status = !string.IsNullOrWhiteSpace(assessment.InvoiceNumber) ? "Verified" : "Pending",
-                VerificationNotes = !string.IsNullOrWhiteSpace(assessment.InvoiceNumber) ? $"Invoice #{assessment.InvoiceNumber} verified." : "",
-                VerifiedAt = !string.IsNullOrWhiteSpace(assessment.InvoiceNumber) ? DateTime.UtcNow : null
+                Status = "Pending",
+                VerificationNotes = !string.IsNullOrWhiteSpace(assessment.InvoiceNumber) ? $"Invoice #{assessment.InvoiceNumber} entered." : ""
             },
             new()
             {
@@ -219,9 +218,8 @@ public class ForeignRemittanceService
                 ItemCode = "CONTRACT",
                 ItemDescription = "Underlying agreement / Statement of Work (SOW) governing the international remittance",
                 IsMandatory = true,
-                Status = !string.IsNullOrWhiteSpace(assessment.ContractDescription) ? "Verified" : "Pending",
-                VerificationNotes = !string.IsNullOrWhiteSpace(assessment.ContractDescription) ? "Master Services Agreement on file." : "",
-                VerifiedAt = !string.IsNullOrWhiteSpace(assessment.ContractDescription) ? DateTime.UtcNow : null
+                Status = "Pending",
+                VerificationNotes = !string.IsNullOrWhiteSpace(assessment.ContractDescription) ? "Contract described." : ""
             },
             new()
             {
@@ -229,9 +227,8 @@ public class ForeignRemittanceService
                 ItemCode = "SEC_197_LDC",
                 ItemDescription = "Section 197 / 195(2) Lower / Nil withholding certificate issued by the Assessing Officer",
                 IsMandatory = !string.IsNullOrWhiteSpace(assessment.AoOrderSection),
-                Status = !string.IsNullOrWhiteSpace(assessment.AoOrderNumber) ? "Verified" : "Pending",
-                VerificationNotes = !string.IsNullOrWhiteSpace(assessment.AoOrderNumber) ? $"Order #{assessment.AoOrderNumber} under Sec {assessment.AoOrderSection} verified." : "",
-                VerifiedAt = !string.IsNullOrWhiteSpace(assessment.AoOrderNumber) ? DateTime.UtcNow : null
+                Status = "Pending",
+                VerificationNotes = !string.IsNullOrWhiteSpace(assessment.AoOrderNumber) ? $"Order #{assessment.AoOrderNumber} under Sec {assessment.AoOrderSection} entered." : ""
             }
         };
 
@@ -341,11 +338,32 @@ public class ForeignRemittanceService
 
         if (item is null)
             throw new KeyNotFoundException("Checklist item not found.");
+        if (req.Status is not ("Pending" or "Verified" or "Rejected" or "Waived"))
+            throw new RequestValidationException(nameof(req.Status), "Status must be Pending, Verified, Rejected or Waived.");
+
+        var assessment = await _db.ForeignRemittanceAssessments.Include(x => x.Client)
+            .FirstAsync(x => x.Id == assessmentId && x.FirmId == firmId, ct);
+        if (assessment.Status is "Certified" or "Filed")
+            throw new InvalidOperationException("The checklist can't change after Form 15CB is certified. Revert to draft first.");
 
         item.Status = req.Status;
         item.VerificationNotes = req.VerificationNotes ?? "";
         item.VerifiedAt = req.Status == "Verified" ? DateTime.UtcNow : null;
         item.UpdatedAt = DateTime.UtcNow;
+
+        // the treaty rate depends on these documents, so the tax is worked out again
+        var held = req.Status == "Verified";
+        switch (item.ItemCode)
+        {
+            case "TRC": assessment.HasTrc = held; break;
+            case "FORM_10F": assessment.HasForm10F = held; break;
+            case "NO_PE": assessment.NoPeDeclaration = held; break;
+            case "BENEFICIAL_OWNER": assessment.BeneficialOwnershipConfirmed = held; break;
+        }
+        assessment.UpdatedAt = DateTime.UtcNow;
+        ForeignRemittanceEngine.CalculateAssessment(assessment);
+        assessment.Generated15CaXmlPayload = ForeignRemittanceEngine.GenerateForm15CaXmlPayload(assessment);
+        assessment.Generated15CbCertificateText = ForeignRemittanceEngine.GenerateForm15CbCertificate(assessment);
 
         await _db.SaveChangesAsync(ct);
 

@@ -489,12 +489,13 @@ public record IndependentAuditorReportDto(
     string Status,
     List<KeyAuditMatterDto> KeyAuditMatters,
     DateTime CreatedAt,
-    DateTime? UpdatedAt
+    DateTime? UpdatedAt,
+    bool StatementsConfirmed
 );
 
 public record GenerateAuditorReportRequest(
     string OpinionType = "Unmodified",
-    string PlaceOfSignature = "Mumbai",
+    string PlaceOfSignature = "",
     string? QualificationDetails = null,
     bool IncludeKeyAuditMatters = true,
     string? EmphasisOfMatter = null,
@@ -516,6 +517,26 @@ public record UpdateAuditorReportRequest(
     string Rule11_g_AuditTrailStatus,
     string Rule11_g_AuditTrailRemarks,
     List<KeyAuditMatterDto>? KeyAuditMatters
+);
+
+/// <summary>The auditor's answers for section 143(3) and Rule 11. Every question needs an answer, so each one may arrive empty and is checked.</summary>
+public record ConfirmReportStatementsRequest(
+    string? PlaceOfSignature,
+    bool? InformationObtained,
+    bool? ProperBooksKept,
+    bool? AgreesWithBooks,
+    bool? CompliesWithStandards,
+    bool? DirectorsDisqualified,
+    bool? ControlsReportAttached,
+    bool? CaroReportAttached,
+    string? Explanation,
+    string? PendingLitigations,
+    string? ForeseeableLosses,
+    string? IepfTransfers,
+    string? IntermediaryFunds,
+    string? DividendCompliance,
+    string? AuditTrailStatus,
+    string? AuditTrailRemarks
 );
 
 public record IssueReportWithUdinRequest(

@@ -117,7 +117,7 @@ public static class InternalAuditEngine
     public static decimal CalculateHealthScore(List<RcmControlItem> controls)
     {
         var tested = controls.Where(x => x.OperatingEffectiveness != "NotTested").ToList();
-        if (tested.Count == 0) return 100.0m;
+        if (tested.Count == 0) return 0m; // nothing tested is not a pass
 
         int effectiveCount = tested.Count(x => (x.OperatingEffectiveness == "Effective" || x.OperatingEffectiveness == "OperatingEffectively") && x.ExceptionsCount == 0);
         return Math.Round(((decimal)effectiveCount / tested.Count) * 100m, 2);
@@ -143,14 +143,8 @@ public static class InternalAuditEngine
                 ControlType = "Automated",
                 ControlOwner = "Accounts Payable Team Lead",
                 Assertions = "Accuracy, Occurrence, Completeness",
-                WalkthroughPerformed = true,
-                WalkthroughDate = DateTime.UtcNow.AddDays(-10),
-                DesignEffectiveness = "Effective",
                 TestingMethod = "Inspection",
-                SampleSize = 25,
-                ExceptionsCount = 0,
-                OperatingEffectiveness = "OperatingEffectively",
-                ResidualRiskRating = "Low"
+                ResidualRiskRating = "High"
             },
             new()
             {
@@ -168,14 +162,8 @@ public static class InternalAuditEngine
                 ControlType = "Automated",
                 ControlOwner = "Credit Control Manager",
                 Assertions = "Valuation, Rights & Obligations",
-                WalkthroughPerformed = true,
-                WalkthroughDate = DateTime.UtcNow.AddDays(-10),
-                DesignEffectiveness = "Effective",
                 TestingMethod = "Reperformance",
-                SampleSize = 25,
-                ExceptionsCount = 0,
-                OperatingEffectiveness = "OperatingEffectively",
-                ResidualRiskRating = "Low"
+                ResidualRiskRating = "High"
             },
             new()
             {
@@ -193,14 +181,8 @@ public static class InternalAuditEngine
                 ControlType = "SemiAutomated",
                 ControlOwner = "HR & Payroll Head",
                 Assertions = "Occurrence, Completeness, Accuracy",
-                WalkthroughPerformed = true,
-                WalkthroughDate = DateTime.UtcNow.AddDays(-8),
-                DesignEffectiveness = "Effective",
                 TestingMethod = "Inspection",
-                SampleSize = 12,
-                ExceptionsCount = 0,
-                OperatingEffectiveness = "OperatingEffectively",
-                ResidualRiskRating = "Low"
+                ResidualRiskRating = "High"
             },
             new()
             {
@@ -218,14 +200,8 @@ public static class InternalAuditEngine
                 ControlType = "SemiAutomated",
                 ControlOwner = "Financial Controller",
                 Assertions = "Occurrence, Measurement, Cut-off",
-                WalkthroughPerformed = true,
-                WalkthroughDate = DateTime.UtcNow.AddDays(-7),
-                DesignEffectiveness = "Effective",
                 TestingMethod = "Inspection",
-                SampleSize = 25,
-                ExceptionsCount = 0,
-                OperatingEffectiveness = "OperatingEffectively",
-                ResidualRiskRating = "Low"
+                ResidualRiskRating = "High"
             },
             new()
             {
@@ -243,14 +219,8 @@ public static class InternalAuditEngine
                 ControlType = "Manual",
                 ControlOwner = "Treasury Manager",
                 Assertions = "Completeness, Existence",
-                WalkthroughPerformed = true,
-                WalkthroughDate = DateTime.UtcNow.AddDays(-6),
-                DesignEffectiveness = "Effective",
                 TestingMethod = "Inspection",
-                SampleSize = 12,
-                ExceptionsCount = 0,
-                OperatingEffectiveness = "OperatingEffectively",
-                ResidualRiskRating = "Low"
+                ResidualRiskRating = "High"
             },
             new()
             {
@@ -268,14 +238,8 @@ public static class InternalAuditEngine
                 ControlType = "SemiAutomated",
                 ControlOwner = "IT Head / CISO",
                 Assertions = "Rights & Obligations, Accuracy",
-                WalkthroughPerformed = true,
-                WalkthroughDate = DateTime.UtcNow.AddDays(-5),
-                DesignEffectiveness = "Effective",
                 TestingMethod = "Inspection",
-                SampleSize = 4,
-                ExceptionsCount = 0,
-                OperatingEffectiveness = "OperatingEffectively",
-                ResidualRiskRating = "Low"
+                ResidualRiskRating = "High"
             }
         ];
     }
@@ -293,18 +257,23 @@ public static class InternalAuditEngine
         sb.AppendLine($"Engagement Title   : {engagement.Title}");
         sb.AppendLine($"Engagement Lead    : {engagement.EngagementLeadName}");
         sb.AppendLine($"Report Date        : {engagement.ReportDate?.ToString("dd-MMM-yyyy") ?? DateTime.UtcNow.ToString("dd-MMM-yyyy")}");
-        sb.AppendLine($"Overall IFC Health : {engagement.HealthScorePercentage:F2}% Controls Operating Effectively");
+        int untested = engagement.Controls.Count(x => x.OperatingEffectiveness == "NotTested");
+        bool nothingTested = untested == engagement.Controls.Count;
+        sb.AppendLine(nothingTested
+            ? "Overall IFC Health : Not tested yet"
+            : $"Overall IFC Health : {engagement.HealthScorePercentage:F2}% of tested controls operating effectively");
         sb.AppendLine();
         sb.AppendLine("----------------------------------------------------------------------------------------------------");
         sb.AppendLine("1. EXECUTIVE SUMMARY & MATURITY ASSESSMENT");
         sb.AppendLine("----------------------------------------------------------------------------------------------------");
-        sb.AppendLine($"We have completed the internal audit and testing of Internal Financial Controls Over Financial");
+        if (untested > 0 || nothingTested)
+            sb.AppendLine($"DRAFT: {untested} of {engagement.Controls.Count} controls are not tested yet.");
+        sb.AppendLine($"{(untested > 0 || nothingTested ? "We are carrying out" : "We have completed")} the internal audit and testing of Internal Financial Controls Over Financial");
         sb.AppendLine($"Reporting (IFC-FR) of {companyName} for {engagement.FinancialYear} pursuant to Section 138 & 143(3)(i).");
         sb.AppendLine();
         sb.AppendLine($"Total Controls in RCM    : {engagement.Controls.Count}");
         int effective = engagement.Controls.Count(x => (x.OperatingEffectiveness == "Effective" || x.OperatingEffectiveness == "OperatingEffectively") && x.ExceptionsCount == 0);
         int ineffective = engagement.Controls.Count(x => x.OperatingEffectiveness == "Ineffective" || x.ExceptionsCount > 0);
-        int untested = engagement.Controls.Count(x => x.OperatingEffectiveness == "NotTested");
         sb.AppendLine($"Operating Effectively    : {effective}");
         sb.AppendLine($"Deficient / Ineffective  : {ineffective}");
         sb.AppendLine($"Untested / In Progress   : {untested}");
@@ -339,7 +308,9 @@ public static class InternalAuditEngine
 
         if (engagement.Findings.Count == 0)
         {
-            sb.AppendLine("No significant internal control deficiencies or material weaknesses identified during the audit period.");
+            sb.AppendLine(untested > 0 || nothingTested
+                ? "No findings recorded so far. Testing is not finished."
+                : "No significant internal control deficiencies or material weaknesses identified during the audit period.");
         }
         else
         {

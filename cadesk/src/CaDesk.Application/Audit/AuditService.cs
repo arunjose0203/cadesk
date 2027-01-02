@@ -2060,7 +2060,7 @@ public class AuditService(IAppDbContext db, ITenantContext tenant, ISettings set
 
         report.OpinionType = req.OpinionType;
         report.ReportDate = asOfDate;
-        report.PlaceOfSignature = req.PlaceOfSignature;
+        if (!string.IsNullOrWhiteSpace(req.PlaceOfSignature)) report.PlaceOfSignature = req.PlaceOfSignature.Trim();
         report.OpinionParagraph = opinionText;
         report.BasisForOpinionParagraph = basisText;
         report.MaterialUncertaintyGoingConcernParagraph = req.MaterialUncertaintyGoingConcern;
@@ -2068,7 +2068,6 @@ public class AuditService(IAppDbContext db, ITenantContext tenant, ISettings set
         report.ResponsibilitiesOfManagementParagraph = mgmtResp;
         report.AuditorResponsibilitiesParagraph = audResp;
         report.IncludeKeyAuditMatters = req.IncludeKeyAuditMatters;
-        report.HasCaro2020Annexure = true;
         report.Status = "Draft";
         report.UpdatedAt = DateTime.UtcNow;
 
@@ -2153,6 +2152,59 @@ public class AuditService(IAppDbContext db, ITenantContext tenant, ISettings set
         return ToAuditorReportDto(report);
     }
 
+    /// <summary>Saves the auditor's own answers for section 143(3) and Rule 11. Nothing is assumed: a missing answer is refused.</summary>
+    public async Task<IndependentAuditorReportDto> ConfirmReportStatementsAsync(
+        Guid reportId, ConfirmReportStatementsRequest req, Guid currentUserId, CancellationToken ct = default)
+    {
+        var report = await db.AuditorReports
+            .Include(r => r.KeyAuditMatters)
+            .Include(r => r.AuditEngagement)
+            .FirstOrDefaultAsync(r => r.Id == reportId, ct)
+            ?? throw new KeyNotFoundException($"Auditor's report '{reportId}' not found.");
+        AssertNotArchived(report.AuditEngagement!);
+        if (report.Status == "IssuedWithUdin")
+            throw new InvalidOperationException("This report is already issued with a UDIN, so its statements can't change.");
+
+        static bool Answer(bool? value, string field) => value ?? throw new RequestValidationException(field, "Answer this question.");
+        static string Text(string? value, string field) =>
+            string.IsNullOrWhiteSpace(value) ? throw new RequestValidationException(field, "This can't be empty.") : value.Trim();
+
+        var place = Text(req.PlaceOfSignature, nameof(req.PlaceOfSignature));
+        var information = Answer(req.InformationObtained, nameof(req.InformationObtained));
+        var books = Answer(req.ProperBooksKept, nameof(req.ProperBooksKept));
+        var agrees = Answer(req.AgreesWithBooks, nameof(req.AgreesWithBooks));
+        var standards = Answer(req.CompliesWithStandards, nameof(req.CompliesWithStandards));
+        var disqualified = Answer(req.DirectorsDisqualified, nameof(req.DirectorsDisqualified));
+        var controls = Answer(req.ControlsReportAttached, nameof(req.ControlsReportAttached));
+        var caro = Answer(req.CaroReportAttached, nameof(req.CaroReportAttached));
+        if (!(information && books && agrees && standards) || disqualified)
+            Text(req.Explanation, nameof(req.Explanation));
+        if (!Rule11AuditTrailStatus.All.Contains(req.AuditTrailStatus))
+            throw new RequestValidationException(nameof(req.AuditTrailStatus), "Choose the audit trail finding.");
+
+        report.Rule11_a_PendingLitigations = Text(req.PendingLitigations, nameof(req.PendingLitigations));
+        report.Rule11_b_ForeseeableLosses = Text(req.ForeseeableLosses, nameof(req.ForeseeableLosses));
+        report.Rule11_c_IepfTransfers = Text(req.IepfTransfers, nameof(req.IepfTransfers));
+        report.Rule11_e_IntermediaryFunds = Text(req.IntermediaryFunds, nameof(req.IntermediaryFunds));
+        report.Rule11_f_DividendCompliance = Text(req.DividendCompliance, nameof(req.DividendCompliance));
+        report.Rule11_g_AuditTrailStatus = req.AuditTrailStatus!;
+        report.Rule11_g_AuditTrailRemarks = Text(req.AuditTrailRemarks, nameof(req.AuditTrailRemarks));
+        report.PlaceOfSignature = place;
+        report.Clause143_3_a_InformationObtained = information;
+        report.Clause143_3_b_ProperBooksKept = books;
+        report.Clause143_3_c_AgreementWithBooks = agrees;
+        report.Clause143_3_d_ComplianceWithAS = standards;
+        report.Clause143_3_f_DirectorsDisqualified = disqualified;
+        report.Clause143_3_g_MaintenanceAccountsQualifications = req.Explanation?.Trim();
+        report.Clause143_3_h_InternalFinancialControlsAnnexure = controls;
+        report.HasCaro2020Annexure = caro;
+        report.StatementsConfirmedAt = report.UpdatedAt = DateTime.UtcNow;
+        report.StatementsConfirmedBy = report.UpdatedBy = currentUserId;
+        await db.SaveChangesAsync(ct);
+
+        return ToAuditorReportDto(report);
+    }
+
     public async Task<IndependentAuditorReportDto> IssueReportWithUdinAsync(
         Guid reportId,
         IssueReportWithUdinRequest req,
@@ -2170,6 +2222,9 @@ public class AuditService(IAppDbContext db, ITenantContext tenant, ISettings set
         {
             throw new ArgumentException("Invalid 18-character ICAI UDIN format. Standard format: 2-digit FY, 6-digit membership, 4-char form code, 6-char alphanumeric hash (e.g. 24045678ABCD123456).");
         }
+
+        if (!report.StatementsConfirmed)
+            throw new InvalidOperationException("The section 143(3) and Rule 11 statements are not confirmed yet. Answer them before issuing the report.");
 
         report.Udin = req.Udin.Trim().ToUpperInvariant();
         report.PartnerMembershipNumber = report.Udin[2..8]; // a UDIN carries the signing member's number
@@ -2370,7 +2425,8 @@ public class AuditService(IAppDbContext db, ITenantContext tenant, ISettings set
             r.Status,
             kams,
             r.CreatedAt,
-            r.UpdatedAt
+            r.UpdatedAt,
+            r.StatementsConfirmed
         );
     }
 

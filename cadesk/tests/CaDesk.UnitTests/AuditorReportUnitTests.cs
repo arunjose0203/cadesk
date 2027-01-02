@@ -92,6 +92,7 @@ public class AuditorReportUnitTests
             PartnerName = "CA R. Sharma",
             PartnerMembershipNumber = "045678",
             Udin = "25045678AAAA998877",
+            StatementsConfirmedAt = new DateTime(2025, 7, 20, 0, 0, 0, DateTimeKind.Utc),
             OpinionParagraph = "In our opinion, the accompanying financial statements give a true and fair view.",
             BasisForOpinionParagraph = "We conducted our audit in accordance with SAs under Section 143(10).",
             ResponsibilitiesOfManagementParagraph = "The Company's Board of Directors is responsible for the preparation of these financial statements.",

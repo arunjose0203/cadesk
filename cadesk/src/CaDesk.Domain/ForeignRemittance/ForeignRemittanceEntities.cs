@@ -52,17 +52,17 @@ public class ForeignRemittanceAssessment : TenantEntity
     public decimal EffectiveDomesticRate { get; set; } = 20.80m;
 
     // DTAA / Treaty Relief (Section 90 / 90A)
-    public bool TreatyBenefitClaimed { get; set; } = true;
+    public bool TreatyBenefitClaimed { get; set; }
     public string TreatyCountry { get; set; } = string.Empty;
     public string TreatyArticle { get; set; } = "Article 12 - Royalties and Fees for Technical Services";
     public decimal TreatyTaxRate { get; set; } = 10.00m;
-    public bool HasTrc { get; set; } = true; // Tax Residency Certificate
+    public bool HasTrc { get; set; } // Tax Residency Certificate
     public DateTime? TrcPeriodFrom { get; set; }
     public DateTime? TrcPeriodTo { get; set; }
-    public bool HasForm10F { get; set; } = true; // Form 10F verified
-    public bool NoPeDeclaration { get; set; } = true; // Permanent Establishment non-existence
-    public bool BeneficialOwnershipConfirmed { get; set; } = true;
-    public bool MliPptPassed { get; set; } = true; // Multilateral Instrument Principal Purpose Test
+    public bool HasForm10F { get; set; } // Form 10F verified
+    public bool NoPeDeclaration { get; set; } // Permanent Establishment non-existence
+    public bool BeneficialOwnershipConfirmed { get; set; }
+    public bool MliPptPassed { get; set; } // Multilateral Instrument Principal Purpose Test
     public string ApplicableRateType { get; set; } = "TreatyRate"; // TreatyRate, DomesticRate, NilRateExempt, AOCertificateRate
     public decimal FinalWithholdingRate { get; set; } = 10.00m;
 

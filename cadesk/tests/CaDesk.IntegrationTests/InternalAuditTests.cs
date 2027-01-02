@@ -59,7 +59,7 @@ public class InternalAuditTests(ApiFactory api) : IClassFixture<ApiFactory>
         var p2pControl = controlsRes.Find(x => x.ProcessCycle == "P2P");
         Assert.NotNull(p2pControl);
         Assert.Equal("P2P-CTL-01", p2pControl.ControlCode);
-        Assert.Equal("OperatingEffectively", p2pControl.OperatingEffectiveness);
+        Assert.Equal("NotTested", p2pControl.OperatingEffectiveness);
 
         // 3. Update P2P Control with Walkthrough and Test of Operating Effectiveness (Exceptions Found)
         var updateControlReq = new SaveRcmControlItemRequest(

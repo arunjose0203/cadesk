@@ -131,7 +131,7 @@ public class PaperBookDocument : Entity, ITenantOwned
     public int PageNumberTo { get; set; }
     public int TotalPages => Math.Max(1, (PageNumberTo - PageNumberFrom) + 1);
 
-    public bool IsCertified { get; set; } = true;
+    public bool IsCertified { get; set; }
     public int OrderIndex { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? UpdatedAt { get; set; }

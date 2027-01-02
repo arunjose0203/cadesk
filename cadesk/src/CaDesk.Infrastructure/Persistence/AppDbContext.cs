@@ -530,6 +530,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
         b.Entity<IndependentAuditorReport>(e =>
         {
             e.ToTable("audit_independent_auditor_reports");
+            e.Ignore(x => x.StatementsConfirmed);
             e.HasOne(x => x.AuditEngagement).WithMany().HasForeignKey(x => x.AuditEngagementId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(x => x.KeyAuditMatters).WithOne(x => x.Report).HasForeignKey(x => x.ReportId).OnDelete(DeleteBehavior.Cascade);
         });

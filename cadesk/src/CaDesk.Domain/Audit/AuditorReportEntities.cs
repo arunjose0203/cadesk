@@ -16,11 +16,14 @@ public static class AuditorOpinionType
 
 public static class Rule11AuditTrailStatus
 {
+    /// <summary>The auditor has not given a finding yet.</summary>
+    public const string NotReviewed = "NotReviewed";
     public const string CompliedOperatedWithoutTampering = "CompliedOperatedWithoutTampering";
     public const string PreservedLogsFullYear = "PreservedLogsFullYear";
     public const string SoftwareLackedAuditTrailFeature = "SoftwareLackedAuditTrailFeature";
     public const string AuditTrailDisabledIntermittently = "AuditTrailDisabledIntermittently";
 
+    /// <summary>The findings an auditor can give.</summary>
     public static readonly string[] All =
     [
         CompliedOperatedWithoutTampering,
@@ -54,7 +57,7 @@ public class IndependentAuditorReport : ITenantOwned
     public string ReportTitle { get; set; } = "INDEPENDENT AUDITOR'S REPORT";
     public string OpinionType { get; set; } = AuditorOpinionType.Unmodified;
     public DateOnly ReportDate { get; set; } = DateOnly.FromDateTime(DateTime.UtcNow);
-    public string PlaceOfSignature { get; set; } = "Mumbai";
+    public string PlaceOfSignature { get; set; } = "";
 
     // Auditor Credentials & UDIN
     public string AuditorFirmName { get; set; } = "";
@@ -76,26 +79,33 @@ public class IndependentAuditorReport : ITenantOwned
     public string AuditorResponsibilitiesParagraph { get; set; } = "";
 
     // Section 143(3) of the Companies Act, 2013 Clauses
-    public bool Clause143_3_a_InformationObtained { get; set; } = true;
-    public bool Clause143_3_b_ProperBooksKept { get; set; } = true;
-    public bool Clause143_3_c_AgreementWithBooks { get; set; } = true;
-    public bool Clause143_3_d_ComplianceWithAS { get; set; } = true;
+    public bool Clause143_3_a_InformationObtained { get; set; }
+    public bool Clause143_3_b_ProperBooksKept { get; set; }
+    public bool Clause143_3_c_AgreementWithBooks { get; set; }
+    public bool Clause143_3_d_ComplianceWithAS { get; set; }
     public string? Clause143_3_e_AdverseFunctioningRemarks { get; set; }
     public bool Clause143_3_f_DirectorsDisqualified { get; set; } = false; // false = not disqualified u/s 164(2)
     public string? Clause143_3_g_MaintenanceAccountsQualifications { get; set; }
-    public bool Clause143_3_h_InternalFinancialControlsAnnexure { get; set; } = true;
+    public bool Clause143_3_h_InternalFinancialControlsAnnexure { get; set; }
 
     // Rule 11 of the Companies (Audit and Auditors) Rules, 2014
-    public string Rule11_a_PendingLitigations { get; set; } = "The Company has disclosed the impact of pending litigations on its financial position in its financial statements (Refer Note 25).";
-    public string Rule11_b_ForeseeableLosses { get; set; } = "The Company did not have any long-term contracts including derivative contracts for which there were any material foreseeable losses.";
-    public string Rule11_c_IepfTransfers { get; set; } = "There were no amounts which were required to be transferred to the Investor Education and Protection Fund by the Company.";
-    public string Rule11_e_IntermediaryFunds { get; set; } = "No funds have been advanced, loaned or invested (either from borrowed funds or share premium) by the Company to or in any other persons or entities, including foreign entities ('Intermediaries'), with the understanding, whether recorded in writing or otherwise, that the Intermediary shall directly or indirectly lend or invest in other persons or entities identified by or on behalf of the Company ('Ultimate Beneficiaries') or provide any guarantee, security or the like on behalf of the Ultimate Beneficiaries.";
-    public string Rule11_f_DividendCompliance { get; set; } = "The dividend declared and paid during the year by the Company is in compliance with Section 123 of the Companies Act, 2013.";
-    public string Rule11_g_AuditTrailStatus { get; set; } = Rule11AuditTrailStatus.CompliedOperatedWithoutTampering;
-    public string Rule11_g_AuditTrailRemarks { get; set; } = "Based on our examination, the Company has used accounting software for maintaining its books of account which has a feature of recording audit trail (edit log) facility and the same has operated throughout the year for all relevant transactions recorded in the software, and we did not come across any instance of audit trail feature being tampered with. Further, the audit trail has been preserved by the Company as per the statutory requirements for record retention.";
+    public string Rule11_a_PendingLitigations { get; set; } = "";
+    public string Rule11_b_ForeseeableLosses { get; set; } = "";
+    public string Rule11_c_IepfTransfers { get; set; } = "";
+    public string Rule11_e_IntermediaryFunds { get; set; } = "";
+    public string Rule11_f_DividendCompliance { get; set; } = "";
+    public string Rule11_g_AuditTrailStatus { get; set; } = Rule11AuditTrailStatus.NotReviewed;
+    public string Rule11_g_AuditTrailRemarks { get; set; } = "";
 
-    public bool HasCaro2020Annexure { get; set; } = true;
+    public bool HasCaro2020Annexure { get; set; }
     public string Status { get; set; } = "Draft"; // Draft, ApprovedByPartner, IssuedWithUdin
+
+    /// <summary>When someone answered the section 143(3) and Rule 11 questions. Empty: the report states none of them.</summary>
+    public DateTime? StatementsConfirmedAt { get; set; }
+    public Guid? StatementsConfirmedBy { get; set; }
+
+    /// <summary>Reports issued before the questions existed keep the statements they were signed with.</summary>
+    public bool StatementsConfirmed => StatementsConfirmedAt is not null || Status == "IssuedWithUdin";
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public Guid? CreatedBy { get; set; }
@@ -252,6 +262,7 @@ public static class AuditorReportEngine
 </style>
 </head>
 <body>
+  {(report.StatementsConfirmed ? "" : "<p style='border: 2px solid #dc2626; color: #dc2626; padding: 8px; text-align: center; font-weight: bold;'>DRAFT - NOT FOR SIGNING. The section 143(3) and Rule 11 statements are not confirmed yet.</p>")}
   <div class='header'>
     <div class='title'>{Html.E(report.ReportTitle)}</div>
     <div style='font-size: 13px; margin-top: 4px;'>TO THE MEMBERS OF {Html.E(clientName.ToUpperInvariant())}</div>
@@ -286,26 +297,7 @@ public static class AuditorReportEngine
 
   <div class='section'>
     <h3>REPORT ON OTHER LEGAL AND REGULATORY REQUIREMENTS</h3>
-    {(report.HasCaro2020Annexure ? "<p>1. As required by the Companies (Auditor's Report) Order, 2020 ('the Order'), issued by the Central Government of India in terms of sub-section (11) of Section 143 of the Act, we give in <strong>'Annexure A'</strong> a statement on the matters specified in paragraphs 3 and 4 of the Order, to the extent applicable.</p>" : "")}
-    <p>2. As required by Section 143(3) of the Act, we report that:</p>
-    <ol type='a'>
-      <li>We have sought and obtained all the information and explanations which to the best of our knowledge and belief were necessary for the purposes of our audit.</li>
-      <li>In our opinion, proper books of account as required by law have been kept by the Company so far as it appears from our examination of those books.</li>
-      <li>The Balance Sheet, the Statement of Profit and Loss, and the Statement of Cash Flows dealt with by this Report are in agreement with the books of account.</li>
-      <li>In our opinion, the aforesaid financial statements comply with the Accounting Standards specified under Section 133 of the Act, read with Rule 7 of the Companies (Accounts) Rules, 2014.</li>
-      <li>On the basis of the written representations received from the directors as on {asOf} taken on record by the Board of Directors, none of the directors is disqualified as on {asOf} from being appointed as a director in terms of Section 164(2) of the Act.</li>
-      <li>With respect to the adequacy of the internal financial controls over financial reporting of the Company and the operating effectiveness of such controls, refer to our separate Report in <strong>'Annexure B'</strong>.</li>
-      <li>With respect to the other matters to be included in the Auditor's Report in accordance with Rule 11 of the Companies (Audit and Auditors) Rules, 2014, in our opinion and to the best of our information and according to the explanations given to us:
-        <ol type='i'>
-          <li>{Html.E(report.Rule11_a_PendingLitigations)}</li>
-          <li>{Html.E(report.Rule11_b_ForeseeableLosses)}</li>
-          <li>{Html.E(report.Rule11_c_IepfTransfers)}</li>
-          <li>{Html.E(report.Rule11_e_IntermediaryFunds)}</li>
-          <li>{Html.E(report.Rule11_f_DividendCompliance)}</li>
-          <li><strong>Accounting Software Audit Trail (Edit Log) Compliance:</strong> {Html.E(report.Rule11_g_AuditTrailRemarks)}</li>
-        </ol>
-      </li>
-    </ol>
+    {StatementsHtml(report, asOf)}
   </div>
 
   <div class='sign-block'>
@@ -315,13 +307,44 @@ public static class AuditorReportEngine
     <div style='margin-top: 35px;'><strong>{Html.E(report.PartnerName)}</strong></div>
     <div style='font-size: 13px;'>Partner</div>
     <div style='font-size: 13px;'>Membership No.: <strong>{Html.E(string.IsNullOrWhiteSpace(report.PartnerMembershipNumber) ? "________________" : report.PartnerMembershipNumber)}</strong></div>
-    <div>Place: {Html.E(report.PlaceOfSignature)}</div>
+    <div>Place: {Html.E(string.IsNullOrWhiteSpace(report.PlaceOfSignature) ? "________________" : report.PlaceOfSignature)}</div>
     <div>Date: {asOf}</div>
   </div>
 
-  {(!string.IsNullOrEmpty(report.Udin) ? $"<div class='udin-box'><strong>ICAI UDIN:</strong> <code>{Html.E(report.Udin)}</code> (Generated and validated on ICAI UDIN Portal)</div>" : "")}
+  {(!string.IsNullOrEmpty(report.Udin) ? $"<div class='udin-box'><strong>ICAI UDIN:</strong> <code>{Html.E(report.Udin)}</code></div>" : "")}
 </body>
 </html>";
+    }
+
+    /// <summary>Section 143(3) and Rule 11, worded from the auditor's own answers.</summary>
+    private static string StatementsHtml(IndependentAuditorReport r, string asOf)
+    {
+        if (!r.StatementsConfirmed) return "<p>[Section 143(3) and Rule 11 statements: not confirmed yet]</p>";
+        static string Li(string text) => $"<li>{text}</li>";
+        var caro = r.HasCaro2020Annexure
+            ? "<p>As required by the Companies (Auditor's Report) Order, 2020 ('the Order'), issued by the Central Government of India in terms of sub-section (11) of Section 143 of the Act, we give in <strong>'Annexure A'</strong> a statement on the matters specified in paragraphs 3 and 4 of the Order, to the extent applicable.</p>"
+            : "<p>The Companies (Auditor's Report) Order, 2020 is not applicable to the Company.</p>";
+        var items = string.Concat(
+            Li(r.Clause143_3_a_InformationObtained
+                ? "We have sought and obtained all the information and explanations which to the best of our knowledge and belief were necessary for the purposes of our audit."
+                : "We have sought but have not obtained all the information and explanations which to the best of our knowledge and belief were necessary for the purposes of our audit."),
+            Li(r.Clause143_3_b_ProperBooksKept
+                ? "In our opinion, proper books of account as required by law have been kept by the Company so far as it appears from our examination of those books."
+                : "In our opinion, proper books of account as required by law have not been kept by the Company so far as it appears from our examination of those books."),
+            Li($"The Balance Sheet, the Statement of Profit and Loss, and the Statement of Cash Flows dealt with by this Report are {(r.Clause143_3_c_AgreementWithBooks ? "" : "not ")}in agreement with the books of account."),
+            Li($"In our opinion, the aforesaid financial statements {(r.Clause143_3_d_ComplianceWithAS ? "comply" : "do not comply")} with the Accounting Standards specified under Section 133 of the Act, read with Rule 7 of the Companies (Accounts) Rules, 2014."),
+            Li(r.Clause143_3_f_DirectorsDisqualified
+                ? $"On the basis of the written representations received from the directors as on {asOf}, one or more directors is disqualified as on {asOf} from being appointed as a director in terms of Section 164(2) of the Act."
+                : $"On the basis of the written representations received from the directors as on {asOf} taken on record by the Board of Directors, none of the directors is disqualified as on {asOf} from being appointed as a director in terms of Section 164(2) of the Act."),
+            string.IsNullOrWhiteSpace(r.Clause143_3_g_MaintenanceAccountsQualifications) ? ""
+                : Li($"Explanation of the matters reported above: {Html.E(r.Clause143_3_g_MaintenanceAccountsQualifications)}"),
+            Li(r.Clause143_3_h_InternalFinancialControlsAnnexure
+                ? "With respect to the adequacy of the internal financial controls over financial reporting of the Company and the operating effectiveness of such controls, refer to our separate Report in <strong>'Annexure B'</strong>."
+                : "Reporting on the adequacy of the internal financial controls over financial reporting under Section 143(3)(i) of the Act is not applicable to the Company."),
+            Li("With respect to the other matters to be included in the Auditor's Report in accordance with Rule 11 of the Companies (Audit and Auditors) Rules, 2014, in our opinion and to the best of our information and according to the explanations given to us:<ol type='i'>"
+                + string.Concat(new[] { r.Rule11_a_PendingLitigations, r.Rule11_b_ForeseeableLosses, r.Rule11_c_IepfTransfers, r.Rule11_e_IntermediaryFunds, r.Rule11_f_DividendCompliance }.Select(x => Li(Html.E(x))))
+                + Li($"<strong>Accounting Software Audit Trail (Edit Log) Compliance:</strong> {Html.E(r.Rule11_g_AuditTrailRemarks)}") + "</ol>"));
+        return $"{caro}<p>As required by Section 143(3) of the Act, we report that:</p><ol type='a'>{items}</ol>";
     }
 
     public static string GenerateNotesToAccountsHtml(

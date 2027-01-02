@@ -35,7 +35,7 @@ public class BranchAuditService
         int totalBranches = allBranches.Count;
         int submitted = allBranches.Count(b => b.Status == BranchOfficeStatus.SubmittedByBranch || b.Status == BranchOfficeStatus.UnderReview);
         int accepted = allBranches.Count(b => b.Status == BranchOfficeStatus.Accepted);
-        int totalQualifications = allBranches.Count(b => b.HasQualifications || b.BranchReportType != BranchReportType.Clean);
+        int totalQualifications = allBranches.Count(b => b.HasQualifications || b.BranchReportType is not (BranchReportType.Clean or BranchReportType.Pending));
 
         decimal totalAssetsAudited = allBranches.Where(b => b.Status == BranchOfficeStatus.SubmittedByBranch || b.Status == BranchOfficeStatus.Accepted).Sum(b => b.TotalAssets);
         decimal avgAssetsPct = engagements.Count > 0 ? Math.Round(engagements.Average(e => e.BranchAssetsPercentage), 2) : 0m;
@@ -220,7 +220,7 @@ public class BranchAuditService
             office.TotalRevenue = req.TotalRevenue;
             office.TotalExpenses = req.TotalExpenses;
             office.NetProfit = req.NetProfit;
-            office.BranchReportType = req.BranchReportType;
+            office.BranchReportType = ReportTypeOrPending(req.BranchReportType);
             office.HasQualifications = req.HasQualifications;
             office.QualificationsSummary = req.QualificationsSummary;
             office.BranchAuditReportRef = req.BranchAuditReportRef;
@@ -255,7 +255,7 @@ public class BranchAuditService
                 TotalRevenue = req.TotalRevenue,
                 TotalExpenses = req.TotalExpenses,
                 NetProfit = req.NetProfit,
-                BranchReportType = req.BranchReportType,
+                BranchReportType = ReportTypeOrPending(req.BranchReportType),
                 HasQualifications = req.HasQualifications,
                 QualificationsSummary = req.QualificationsSummary,
                 BranchAuditReportRef = req.BranchAuditReportRef,
@@ -279,6 +279,11 @@ public class BranchAuditService
 
         return ToBranchDto(office);
     }
+
+    private static string ReportTypeOrPending(string? type) =>
+        string.IsNullOrWhiteSpace(type) || type == BranchReportType.Pending ? BranchReportType.Pending
+        : BranchReportType.All.Contains(type) ? type
+        : throw new RequestValidationException(nameof(SaveBranchOfficeRequest.BranchReportType), $"Unknown branch report type '{type}'.");
 
     public async Task DeleteBranchOfficeAsync(Guid engagementId, Guid branchId, CancellationToken ct = default)
     {
@@ -386,6 +391,8 @@ public class BranchAuditService
     {
         if (string.IsNullOrWhiteSpace(req.Token))
             throw new RequestValidationException(nameof(req.Token), "Access token is required.");
+        if (!BranchReportType.All.Contains(req.BranchReportType))
+            throw new RequestValidationException(nameof(req.BranchReportType), "Choose the branch audit report type: Clean, Qualified, Adverse or Disclaimer.");
 
         var officeId = await OpenBranchPortalAsync(req.Token, ct);
         var office = await _db.BranchAuditOffices
@@ -446,6 +453,8 @@ public class BranchAuditService
 
         if (req.Decision.Equals("accept", StringComparison.OrdinalIgnoreCase))
         {
+            if (!BranchReportType.All.Contains(office.BranchReportType))
+                throw new BusinessRuleException("This branch has no audit report yet. Enter its report type before accepting it.", 400);
             office.Status = BranchOfficeStatus.Accepted;
         }
         else if (req.Decision.Equals("reject", StringComparison.OrdinalIgnoreCase))

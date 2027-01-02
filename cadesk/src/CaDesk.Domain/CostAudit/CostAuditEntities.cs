@@ -111,7 +111,7 @@ public class CostAuditEngagement : Entity, ITenantOwned
     // Form CRA-2 (Auditor Appointment) tracking
     public DateTime? BoardResolutionDate { get; set; }
     public DateTime? FyCommencementDate { get; set; }
-    public bool AuditCommitteeRecommended { get; set; } = true;
+    public bool AuditCommitteeRecommended { get; set; }
     public string CostAuditorName { get; set; } = "";
     public string CostAuditorFirmName { get; set; } = "";
     public string CostAuditorMembershipNo { get; set; } = "";

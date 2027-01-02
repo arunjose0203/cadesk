@@ -54,7 +54,7 @@ public class UaeTaxProfile : TenantEntity
     public int FinancialYearStartMonth { get; set; } = 1; // 1 for January (Jan-Dec), 4 for April (Apr-Mar)
     public bool IsMneGroupConstituent { get; set; } = false; // Consolidated group revenue >= AED 3.15 Billion
     public string AccountingStandard { get; set; } = "IFRS";
-    public bool AuditedFinancialsAvailable { get; set; } = true;
+    public bool AuditedFinancialsAvailable { get; set; }
 }
 
 public class UaeCorporateTaxReturn : TenantEntity, ISoftDelete
