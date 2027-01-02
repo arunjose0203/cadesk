@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { currentFinancialYear } from './shell/years'
 import {
   type GstReconciliationBatchDto,
   type GstReconciliationItemDto,
@@ -32,7 +33,7 @@ export function GstReconciliationPage() {
   // Form state
   const [formClientId, setFormClientId] = useState('')
   const [formPeriod, setFormPeriod] = useState('')
-  const [formFy, setFormFy] = useState('2024-25')
+  const [formFy, setFormFy] = useState(() => currentFinancialYear().fy)
   const [formTolerance, setFormTolerance] = useState(1.0)
   const [formNotes, setFormNotes] = useState('')
 

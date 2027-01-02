@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
+import { FyOptions } from './shell/FyOptions'
+import { assessmentYearOf, previousFinancialYear } from './shell/years'
 import { HtmlPreview } from './components/HtmlPreview'
 import { downloadAsPdfFromHtml } from './components/htmlPdf'
 import {
@@ -100,6 +102,7 @@ export function TaxCopilotDesk({ can, initialNoticeId, onOpenNoticeLedger }: Tax
   const [selectedClientId, setSelectedClientId] = useState<string>('')
   const [clients, setClients] = useState<Client[]>([])
   const [parsedNotice, setParsedNotice] = useState<ParsedNoticeResultDto | null>(null)
+  const [chosenYear, setChosenYear] = useState('')
   const [selectedObjections, setSelectedObjections] = useState<string[]>([])
   const [selectedGrounds, setSelectedGrounds] = useState<string[]>([])
 
@@ -229,6 +232,7 @@ export function TaxCopilotDesk({ can, initialNoticeId, onOpenNoticeLedger }: Tax
         clientId: selectedClientId || undefined
       })
       setParsedNotice(res)
+      setChosenYear('')
       setSelectedObjections(res.recommendedPreliminaryObjections || [])
       setSelectedGrounds(res.recommendedGrounds || [])
       setSuccess(`Notice categorized successfully as ${res.section} (${res.authority}) with ${res.confidenceScore}% confidence.`)
@@ -239,8 +243,14 @@ export function TaxCopilotDesk({ can, initialNoticeId, onOpenNoticeLedger }: Tax
     }
   }
 
+  const noticeYear = parsedNotice?.financialYear || (parsedNotice?.assessmentYear && previousFinancialYear(parsedNotice.assessmentYear)) || chosenYear
+
   async function handleCreateNoticeAndLaunchDraft() {
     if (!parsedNotice) return
+    if (!noticeYear) {
+      setError('This notice does not say which year it is for. Choose the financial year first.')
+      return
+    }
     if (!selectedClientId) {
       setError('Please select a client to link this notice to.')
       return
@@ -258,8 +268,8 @@ export function TaxCopilotDesk({ can, initialNoticeId, onOpenNoticeLedger }: Tax
         section: parsedNotice.section,
         noticeNumber: parsedNotice.din || `NOT-${Date.now().toString().slice(-6)}`,
         din: parsedNotice.din,
-        assessmentYear: parsedNotice.assessmentYear,
-        financialYear: parsedNotice.financialYear || '2023-24',
+        assessmentYear: parsedNotice.assessmentYear || assessmentYearOf(noticeYear),
+        financialYear: noticeYear,
         issueDate: parsedNotice.issueDate || new Date().toISOString().split('T')[0],
         dueDate: parsedNotice.dueDate || new Date(Date.now() + 15 * 86400000).toISOString().split('T')[0],
         demandAmount: parsedNotice.demandAmount,
@@ -593,8 +603,20 @@ export function TaxCopilotDesk({ can, initialNoticeId, onOpenNoticeLedger }: Tax
                     <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-100">
                       <span className="text-[10px] uppercase font-bold text-slate-400 block">AY / FY</span>
                       <span className="font-semibold text-slate-800 text-xs">
-                        AY {parsedNotice.assessmentYear || 'N/A'} (FY {parsedNotice.financialYear || 'N/A'})
+                        {noticeYear ? `AY ${parsedNotice.assessmentYear || assessmentYearOf(noticeYear)} (FY ${noticeYear})` : 'Not in the notice'}
                       </span>
+                      {!parsedNotice.financialYear && !parsedNotice.assessmentYear && (
+                        <select
+                          aria-label="Financial year of the notice"
+                          value={chosenYear}
+                          onChange={e => setChosenYear(e.target.value)}
+                          required
+                          className="mt-1 w-full border border-slate-300 rounded p-1 text-xs bg-white"
+                        >
+                          <option value="">Choose the financial year</option>
+                          <FyOptions count={12} />
+                        </select>
+                      )}
                     </div>
                     <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-100">
                       <span className="text-[10px] uppercase font-bold text-slate-400 block">Demand / Dispute</span>

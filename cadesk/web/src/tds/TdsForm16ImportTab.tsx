@@ -1,13 +1,13 @@
 import React, { useState } from 'react'
 import { tdsApi, type Client, type ImportForm16Result } from '../api'
 import { download, errorText } from '../gst/vault'
+import { FyOptions } from '../shell/FyOptions'
 import { form16TemplateCsv } from './tdsHelpers'
 
 type Props = {
   clients: Client[]
   selectedClientId: string
   onSelectClient: (clientId: string) => void
-  financialYear: string
   quarter: string
   onImported: () => Promise<void>
   onNotify: (msg: { error?: string; success?: string }) => void
@@ -17,13 +17,14 @@ export const TdsForm16ImportTab: React.FC<Props> = ({
   clients,
   selectedClientId,
   onSelectClient,
-  financialYear,
-  quarter,
+  quarter: pageQuarter,
   onImported,
   onNotify,
 }) => {
   const activeClientId = selectedClientId || clients[0]?.id || ''
   const [defaultForm, setDefaultForm] = useState<'24Q' | '26Q' | '27Q'>('26Q')
+  const [financialYear, setFinancialYear] = useState('')
+  const [quarter, setQuarter] = useState(pageQuarter)
   const [content, setContent] = useState('')
   const [result, setResult] = useState<ImportForm16Result | null>(null)
   const [running, setRunning] = useState(false)
@@ -52,7 +53,7 @@ export const TdsForm16ImportTab: React.FC<Props> = ({
         clientId: activeClientId,
         content,
         formType: defaultForm,
-        financialYear,
+        financialYear: financialYear || undefined,
         quarter,
         commit,
       })
@@ -116,6 +117,35 @@ export const TdsForm16ImportTab: React.FC<Props> = ({
               <option value="24Q">24Q / 138 (Form 16 Salary)</option>
               <option value="26Q">26Q / 140 (Form 16A Domestic)</option>
               <option value="27Q">27Q / 144 (Form 16A NR)</option>
+            </select>
+          </div>
+          <div>
+            <label htmlFor="form16-year" style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>Year (when omitted)</label>
+            <select
+              id="form16-year"
+              value={financialYear}
+              onChange={(e) => {
+                setFinancialYear(e.target.value)
+                setResult(null)
+              }}
+              style={{ padding: '7px 12px', borderRadius: '6px', border: '1px solid var(--border-subtle)', fontSize: '13px' }}
+            >
+              <option value="">Use the year in the file</option>
+              <FyOptions />
+            </select>
+          </div>
+          <div>
+            <label htmlFor="form16-quarter" style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>Quarter (when omitted)</label>
+            <select
+              id="form16-quarter"
+              value={quarter}
+              onChange={(e) => {
+                setQuarter(e.target.value)
+                setResult(null)
+              }}
+              style={{ padding: '7px 12px', borderRadius: '6px', border: '1px solid var(--border-subtle)', fontSize: '13px' }}
+            >
+              {['Q1', 'Q2', 'Q3', 'Q4'].map(q => <option key={q} value={q}>{q}</option>)}
             </select>
           </div>
           <div>

@@ -32,11 +32,13 @@ test('Competitive Parity Pack: Zerodha CG Importer -> ITR-2, ITR-7 Trust, Schedu
     isActive: true,
   }) as { id: string }
 
-  // Seed Schedule III assessment (FY 2024-25 matches default desk filter)
+  const fyFrom = new Date().getMonth() >= 3 ? new Date().getFullYear() : new Date().getFullYear() - 1
+  const lastYear = (back: number) => `${fyFrom - back}-${String((fyFrom - back + 1) % 100).padStart(2, '0')}`
+  // Seed Schedule III assessment (the desk opens on the last finished year)
   await api(page.request, firm, 'POST', '/api/schedule3/assessments', {
     clientId: coClient.id,
-    financialYear: '2024-25',
-    precedingFinancialYear: '2023-24',
+    financialYear: lastYear(1),
+    precedingFinancialYear: lastYear(2),
     accountingStandard: 'Division I - AS (Non-Ind AS)',
     roundingUnit: 'Lakhs',
     revenueFromOperationsCurrent: 800_000_000,

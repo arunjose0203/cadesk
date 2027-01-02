@@ -1,4 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { FyOptions } from './shell/FyOptions'
+import { percentOrDash } from './shell/percent'
+import { fyEnd, fyStart, lastFinishedFinancialYear } from './shell/years'
 import { toError,
   costAuditApi,
   type CostAuditSummaryDto,
@@ -29,7 +32,7 @@ type ClientPage = {
 export function CostAuditPage() {
   const [clients, setClients] = useState<Client[]>([])
   const [selectedClientId, setSelectedClientId] = useState<string>('')
-  const [selectedFy, setSelectedFy] = useState<string>('2024-25')
+  const [selectedFy, setSelectedFy] = useState<string>(() => lastFinishedFinancialYear())
   const [selectedStatus, setSelectedStatus] = useState<string>('')
 
   const [summary, setSummary] = useState<CostAuditSummaryDto | null>(null)
@@ -133,10 +136,10 @@ export function CostAuditPage() {
   // New Engagement Form state
   const [newEngForm, setNewEngForm] = useState<CreateCostAuditEngagementRequest>({
     clientId: '',
-    engagementReference: `CA-${new Date().getFullYear()}-${String(new Date().getFullYear() + 1).slice(2)}-001`,
-    financialYear: '2024-25',
-    periodStart: `${new Date().getFullYear()}-04-01`,
-    periodEnd: `${new Date().getFullYear() + 1}-03-31`,
+    engagementReference: `CA-${lastFinishedFinancialYear()}-001`,
+    financialYear: lastFinishedFinancialYear(),
+    periodStart: fyStart(lastFinishedFinancialYear()),
+    periodEnd: fyEnd(lastFinishedFinancialYear()),
     sectorType: 'Regulated',
     sectorCategory: 'DrugsAndPharma',
     overallTurnoverInr: 0,
@@ -542,7 +545,7 @@ export function CostAuditPage() {
 
         <div className="bg-white p-4 rounded-lg border shadow-sm">
           <span className="text-xs font-medium text-gray-500 uppercase tracking-wider">CRA-1 Compliance</span>
-          <div className="mt-2 text-2xl font-bold text-blue-700">{summary?.averageRecordsComplianceScorePct ?? 100}%</div>
+          <div className="mt-2 text-2xl font-bold text-blue-700">{percentOrDash(summary?.averageRecordsComplianceScorePct)}</div>
           <div className="text-xs text-gray-500 mt-1">
             {summary?.overdueFilingsCount ? `🚨 ${summary.overdueFilingsCount} Overdue` : 'No Overdue Filings'}
           </div>
@@ -574,9 +577,7 @@ export function CostAuditPage() {
               className="text-xs border rounded px-2.5 py-1.5 bg-gray-50 text-gray-800"
             >
               <option value="">All FYs</option>
-              <option value="2024-25">2024-25</option>
-              <option value="2023-24">2023-24</option>
-              <option value="2022-23">2022-23</option>
+              <FyOptions label={fy => fy} />
             </select>
           </div>
 
@@ -650,7 +651,7 @@ export function CostAuditPage() {
                     </div>
 
                     <div className="mt-2 pt-2 border-t border-gray-100 flex items-center justify-between text-[11px] text-gray-500">
-                      <span>CRA-1: {eng.recordsComplianceScorePct}%</span>
+                      <span>CRA-1: {percentOrDash(eng.recordsComplianceScorePct)}</span>
                       <span>{eng.totalProductsCount} Products</span>
                     </div>
                   </div>
@@ -929,7 +930,7 @@ export function CostAuditPage() {
                       </div>
                       <div className="flex items-center gap-3">
                         <span className="text-xs font-semibold text-gray-700">
-                          Compliance Score: <strong className="text-indigo-600">{selectedEngagement.recordsComplianceScorePct}%</strong>
+                          Compliance Score: <strong className="text-indigo-600">{percentOrDash(selectedEngagement.recordsComplianceScorePct)}</strong>
                         </span>
                         {selectedEngagement.recordHeads.length < 30 && (
                           <button

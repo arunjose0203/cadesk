@@ -256,7 +256,7 @@ export const PayrollPage: React.FC<PayrollPageProps> = ({ can }) => {
             Payroll, Salary TDS & Statutory PF / ESIC Desk
           </h1>
           <p style={{ margin: 0, color: 'var(--muted)', fontSize: '14px' }}>
-            Client Employee Master, EPF/ESIC Auto-Splits, State PT Slabs, Monthly Salary Runs & EPFO ECR Export (Sprint 23)
+            Client Employee Master, EPF/ESIC Auto-Splits, State PT Slabs, Monthly Salary Runs & EPFO ECR Export
           </p>
         </div>
 

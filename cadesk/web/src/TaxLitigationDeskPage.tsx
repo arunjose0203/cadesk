@@ -1,4 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, type FormEvent } from 'react'
+import { FyOptions } from './shell/FyOptions'
+import { assessmentYearOf } from './shell/years'
 import { HtmlPreview } from './components/HtmlPreview'
 import { downloadAsPdfFromHtml } from './components/htmlPdf'
 import {
@@ -71,8 +73,8 @@ export function TaxLitigationDeskPage() {
     clientId: '',
     forum: 'Itat',
     appealNumber: '',
-    assessmentYear: '2024-25',
-    financialYear: '2023-24',
+    assessmentYear: '',
+    financialYear: '',
     assessingOfficerWardOrCircle: '',
     impugnedOrderSection: '',
     impugnedOrderNumber: '',
@@ -976,14 +978,15 @@ export function TaxLitigationDeskPage() {
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-gray-700 mb-1">Financial Year</label>
-                  <input
-                    type="text"
+                  <select
                     value={appealForm.financialYear}
-                    onChange={e => setAppealForm(prev => ({ ...prev, financialYear: e.target.value }))}
-                    placeholder="2023-24"
+                    onChange={e => setAppealForm(prev => ({ ...prev, financialYear: e.target.value, assessmentYear: e.target.value && assessmentYearOf(e.target.value) }))}
                     className="w-full border-gray-300 rounded-lg shadow-sm text-sm p-2 border"
                     required
-                  />
+                  >
+                    <option value="">Choose the year</option>
+                    <FyOptions count={12} />
+                  </select>
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-gray-700 mb-1">Appeal Number (if known)</label>

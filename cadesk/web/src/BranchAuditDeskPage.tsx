@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { FyOptions } from './shell/FyOptions'
+import { lastFinishedFinancialYear } from './shell/years'
 import {
   toError,
   type BranchAuditEngagementDto,
@@ -29,7 +31,7 @@ export function BranchAuditDeskPage({ can }: { can: (p: string) => boolean }) {
   const [toastMsg, setToastMsg] = useState<string | null>(null)
 
   // Filters
-  const [filterFy, setFilterFy] = useState('2024-25')
+  const [filterFy, setFilterFy] = useState(() => lastFinishedFinancialYear())
   const [filterStatus, setFilterStatus] = useState('all')
 
   // Selected engagement
@@ -50,8 +52,8 @@ export function BranchAuditDeskPage({ can }: { can: (p: string) => boolean }) {
   const [engForm, setEngForm] = useState<SaveBranchEngagementRequest>({
     clientId: '',
     auditEngagementId: null,
-    financialYear: '2024-25',
-    title: 'Statutory Consolidation & Branch Audit FY 2024-25',
+    financialYear: lastFinishedFinancialYear(),
+    title: `Statutory Consolidation & Branch Audit FY ${lastFinishedFinancialYear()}`,
     headOfficeAssets: 0,      // ₹50 Cr
     headOfficeLiabilities: 0,  // ₹20 Cr
     headOfficeRevenue: 0,    // ₹100 Cr
@@ -384,17 +386,6 @@ export function BranchAuditDeskPage({ can }: { can: (p: string) => boolean }) {
             <h1 style={{ margin: 0, fontSize: '1.75rem', fontWeight: 700, letterSpacing: '-0.02em' }}>
               Multi-Firm Collaborative Audit & Branch Consolidation Desk
             </h1>
-            <span style={{
-              background: 'var(--purple-bg)',
-              color: '#6d28d9',
-              fontSize: '0.75rem',
-              fontWeight: 700,
-              padding: '3px 8px',
-              borderRadius: '6px',
-              border: '1px solid #ddd6fe'
-            }}>
-              Sprint 33
-            </span>
             {loading && <span style={{ fontSize: '0.8rem', color: 'var(--muted)', fontWeight: 500 }}>Refreshing...</span>}
           </div>
           <p className="muted" style={{ margin: '6px 0 0', fontSize: '0.95rem' }}>
@@ -576,8 +567,7 @@ export function BranchAuditDeskPage({ can }: { can: (p: string) => boolean }) {
               style={{ padding: '7px 12px', borderRadius: '6px', border: '1px solid var(--border-subtle)', fontSize: '0.88rem' }}
             >
               <option value="all">All FYs</option>
-              <option value="2024-25">2024-25</option>
-              <option value="2023-24">2023-24</option>
+              <FyOptions label={fy => fy} />
             </select>
           </div>
 

@@ -26,7 +26,7 @@ public class CostAuditService
         CancellationToken ct = default)
     {
         var firmId = _tenantContext.FirmId;
-        var q = _db.CostAuditEngagements.Where(x => x.FirmId == firmId);
+        var q = _db.CostAuditEngagements.Include(x => x.RecordHeads).Where(x => x.FirmId == firmId);
 
         if (clientId.HasValue) q = q.Where(x => x.ClientId == clientId.Value);
         if (!string.IsNullOrWhiteSpace(financialYear)) q = q.Where(x => x.FinancialYear == financialYear);
@@ -43,7 +43,7 @@ public class CostAuditService
         decimal totalProduction = list.Sum(x => x.TotalProductionValueInr);
         decimal totalCostProfit = list.Sum(x => x.TotalCostProfitInr);
         decimal totalUnreconciledDiff = list.Sum(x => Math.Abs(x.NetReconciliationDifferenceInr));
-        decimal avgCompliance = total > 0 ? Math.Round(list.Average(x => x.RecordsComplianceScorePct), 2) : 100m;
+        decimal? avgCompliance = list.Average(RecordsScore) is { } avg ? Math.Round(avg, 2) : null;
 
         return new CostAuditSummaryDto(
             total,
@@ -57,6 +57,10 @@ public class CostAuditService
             totalUnreconciledDiff,
             avgCompliance);
     }
+
+    /// <summary>The CRA-1 score, or null while no applicable cost record is listed: nothing has been scored yet.</summary>
+    private static decimal? RecordsScore(CostAuditEngagement e) =>
+        e.RecordHeads.Any(h => h.Status != CostAuditConstants.HeadNotApplicable) ? e.RecordsComplianceScorePct : null;
 
     public ApplicabilityCheckResult CheckApplicability(ApplicabilityCheckRequest req)
     {
@@ -697,7 +701,7 @@ public class CostAuditService
             e.AuditedFinancialProfitInr,
             e.ReconciledFinancialProfitInr,
             e.NetReconciliationDifferenceInr,
-            e.RecordsComplianceScorePct,
+            RecordsScore(e),
             e.CreatedAt,
             e.UpdatedAt,
             e.RecordHeads.OrderBy(h => h.HeadCode).Select(h => new CostRecordHeadDto(

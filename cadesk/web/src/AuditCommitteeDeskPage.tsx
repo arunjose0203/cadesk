@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { FyOptions } from './shell/FyOptions'
+import { lastFinishedFinancialYear } from './shell/years'
 import { toError,
   type AuditCommitteeEngagementDto,
   type AuditCommitteeSummaryDto,
@@ -31,7 +33,7 @@ export function AuditCommitteeDeskPage({ can }: { can: (p: string) => boolean })
   const [toastMsg, setToastMsg] = useState<string | null>(null)
 
   // Filters
-  const [filterFy, setFilterFy] = useState('2024-25')
+  const [filterFy, setFilterFy] = useState(() => lastFinishedFinancialYear())
   const [filterStatus, setFilterStatus] = useState('all')
 
   // Selected engagement & tabs
@@ -57,8 +59,8 @@ export function AuditCommitteeDeskPage({ can }: { can: (p: string) => boolean })
   const [engForm, setEngForm] = useState<SaveCommitteeEngagementRequest>({
     clientId: '',
     auditEngagementId: null,
-    financialYear: '2024-25',
-    title: 'Audit Committee Statutory Governance Review Meeting FY 2024-25',
+    financialYear: lastFinishedFinancialYear(),
+    title: `Audit Committee Statutory Governance Review Meeting FY ${lastFinishedFinancialYear()}`,
     meetingType: 'Pre-Issuance',
     meetingDate: undefined,
     meetingLocation: 'Board Room, Corporate Headquarters',
@@ -407,17 +409,6 @@ export function AuditCommitteeDeskPage({ can }: { can: (p: string) => boolean })
             <h1 style={{ margin: 0, fontSize: '1.75rem', fontWeight: 700, letterSpacing: '-0.02em' }}>
               Audit Committee & Board Governance Desk
             </h1>
-            <span style={{
-              background: 'var(--purple-bg)',
-              color: '#6d28d9',
-              fontSize: '0.75rem',
-              fontWeight: 700,
-              padding: '3px 8px',
-              borderRadius: '6px',
-              border: '1px solid #ddd6fe'
-            }}>
-              Sprint 34
-            </span>
             {loading && <span style={{ fontSize: '0.8rem', color: 'var(--muted)' }}>Refreshing...</span>}
           </div>
           <p className="muted" style={{ margin: '6px 0 0', fontSize: '0.95rem' }}>
@@ -599,8 +590,7 @@ export function AuditCommitteeDeskPage({ can }: { can: (p: string) => boolean })
               style={{ padding: '7px 12px', borderRadius: '6px', border: '1px solid var(--border-subtle)', fontSize: '0.88rem' }}
             >
               <option value="all">All FYs</option>
-              <option value="2024-25">2024-25</option>
-              <option value="2023-24">2023-24</option>
+              <FyOptions label={fy => fy} />
             </select>
           </div>
 

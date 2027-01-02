@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react'
+import { FyOptions } from './shell/FyOptions'
+import { assessmentYearOf } from './shell/years'
 import { TaxCopilotDesk } from './TaxCopilotDesk'
 import { toError,
   taxNoticesApi,
@@ -65,8 +67,8 @@ export const TaxNoticesPage: React.FC<TaxNoticesPageProps> = ({ can, isFeatureEn
     section: 'Sec 142(1)',
     noticeNumber: '',
     din: '',
-    assessmentYear: '2024-25',
-    financialYear: '2023-24',
+    assessmentYear: '',
+    financialYear: '',
     issueDate: new Date().toISOString().split('T')[0],
     dueDate: new Date(Date.now() + 15 * 86400000).toISOString().split('T')[0],
     demandAmount: 0,
@@ -307,7 +309,7 @@ export const TaxNoticesPage: React.FC<TaxNoticesPageProps> = ({ can, isFeatureEn
             Tax Notice & Faceless Assessment Desk
           </h1>
           <p style={{ margin: 0, color: 'var(--muted)', fontSize: '14px' }}>
-            CBDT/CBIC DIN Verification, Faceless E-Hearings, Maker-Checker Submissions & 30-Day Appeal Tracker (Sprint 22)
+            CBDT/CBIC DIN Verification, Faceless E-Hearings, Maker-Checker Submissions & 30-Day Appeal Tracker
           </p>
         </div>
         <div style={{ display: 'flex', gap: '12px' }}>
@@ -1032,14 +1034,16 @@ export const TaxNoticesPage: React.FC<TaxNoticesPageProps> = ({ can, isFeatureEn
                       placeholder="AY (e.g. 2024-25)"
                       style={{ width: '50%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                     />
-                    <input
-                      type="text"
+                    <select
                       value={noticeForm.financialYear}
-                      onChange={e => setNoticeForm(prev => ({ ...prev, financialYear: e.target.value }))}
-                      placeholder="FY (e.g. 2023-24)"
+                      onChange={e => setNoticeForm(prev => ({ ...prev, financialYear: e.target.value, assessmentYear: e.target.value && assessmentYearOf(e.target.value) }))}
+                      aria-label="Financial year of the notice"
                       required
                       style={{ width: '50%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
-                    />
+                    >
+                      <option value="">Choose the FY</option>
+                      <FyOptions count={12} />
+                    </select>
                   </div>
                 </div>
               </div>

@@ -455,7 +455,8 @@ public record FemaFirmsSummaryDto(
     int FcGprCount,
     int FcTrsCount,
     decimal TotalConsiderationInr,
-    int LateSubmissionsCount
+    int LateSubmissionsCount,
+    int PricingGuidelinesMetCount
 );
 
 public record RbiFlaSummaryDto(

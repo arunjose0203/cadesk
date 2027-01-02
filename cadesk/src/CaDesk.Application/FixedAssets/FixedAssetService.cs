@@ -45,7 +45,7 @@ public class FixedAssetService(IAppDbContext db) : IFixedAssetService
             ? new DateOnly(fyStart, 4, 1)
             : DateOnly.FromDateTime(DateTime.UtcNow.AddYears(-3));
         var verifiedRecent = verifications.Count(v => v.VerificationDate >= cutoff);
-        var compliancePct = totalAssets > 0 ? Math.Min(100m, Math.Round((decimal)verifiedRecent / totalAssets * 100m, 1)) : 100m;
+        var compliancePct = totalAssets > 0 ? Math.Min(100m, Math.Round((decimal)verifiedRecent / totalAssets * 100m, 1)) : (decimal?)null;
 
         return new FixedAssetSummaryDto(
             totalAssets,
@@ -91,8 +91,24 @@ public class FixedAssetService(IAppDbContext db) : IFixedAssetService
         return item is null ? null : ToDto(item);
     }
 
+    public async Task<string> GetNextAssetTagAsync(Guid clientId, int year, CancellationToken ct = default)
+    {
+        var prefix = $"FA-{year}-";
+        var tags = await db.FixedAssets.Where(a => a.ClientId == clientId && a.AssetTag.StartsWith(prefix))
+            .Select(a => a.AssetTag).ToListAsync(ct);
+        var last = tags.Select(t => int.TryParse(t[prefix.Length..], out var n) ? n : 0).DefaultIfEmpty(0).Max();
+        return $"{prefix}{last + 1:D3}";
+    }
+
+    private async Task EnsureTagIsFreeAsync(Guid clientId, string tag, Guid? self, CancellationToken ct)
+    {
+        if (await db.FixedAssets.AnyAsync(a => a.ClientId == clientId && a.AssetTag == tag && a.Id != self, ct))
+            throw new BusinessRuleException($"Asset number {tag} is already used for this client. Choose another number.");
+    }
+
     public async Task<FixedAssetDto> CreateAssetAsync(SaveFixedAssetRequest req, CancellationToken ct = default)
     {
+        await EnsureTagIsFreeAsync(req.ClientId, req.AssetTag.Trim(), null, ct);
         var asset = new FixedAsset
         {
             Id = Guid.NewGuid(),
@@ -136,6 +152,7 @@ public class FixedAssetService(IAppDbContext db) : IFixedAssetService
         var asset = await db.FixedAssets.FirstOrDefaultAsync(a => a.Id == id, ct)
             ?? throw new KeyNotFoundException($"Fixed asset {id} not found.");
 
+        await EnsureTagIsFreeAsync(asset.ClientId, req.AssetTag.Trim(), asset.Id, ct);
         asset.AssetTag = req.AssetTag.Trim();
         asset.Name = req.Name.Trim();
         asset.AssetClass = req.AssetClass;

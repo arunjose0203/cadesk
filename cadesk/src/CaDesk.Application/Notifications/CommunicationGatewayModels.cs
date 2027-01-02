@@ -31,7 +31,7 @@ public sealed record CommunicationsOverviewDto(
     MetaWhatsAppGatewayStatus WhatsAppStatus,
     TransactionalEmailGatewayStatus EmailStatus,
     int TotalDispatched,
-    double DeliverySuccessRate,
+    double? DeliverySuccessRate,
     IReadOnlyList<NotificationDto> RecentDispatches
 );
 

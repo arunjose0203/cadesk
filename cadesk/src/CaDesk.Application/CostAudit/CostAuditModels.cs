@@ -13,7 +13,7 @@ public record CostAuditSummaryDto(
     decimal TotalAuditedProductionInr,
     decimal TotalCostProfitInr,
     decimal TotalUnreconciledDifferenceInr,
-    decimal AverageRecordsComplianceScorePct);
+    decimal? AverageRecordsComplianceScorePct);
 
 public record CostAuditEngagementDto(
     Guid Id,
@@ -67,7 +67,7 @@ public record CostAuditEngagementDto(
     decimal AuditedFinancialProfitInr,
     decimal ReconciledFinancialProfitInr,
     decimal NetReconciliationDifferenceInr,
-    decimal RecordsComplianceScorePct,
+    decimal? RecordsComplianceScorePct,
     DateTime CreatedAt,
     DateTime? UpdatedAt,
     List<CostRecordHeadDto> RecordHeads,

@@ -43,7 +43,7 @@ public static class Itr2JsonBuilder
             ["ItrFilingDueDate"] = "2026-07-31",
         };
 
-        var schedS = BuildScheduleS(input, active, client, req);
+        var schedS = BuildScheduleS(input, active, issues, "$.ITR.ITR2.ScheduleS");
         var schedHp = BuildScheduleHp(input, active, client, req, issues);
         var (schedCg, sched112A, schedVda) = BuildCapitalGainsAndVda(input, active, isItr3: false);
         var schedOs = BuildScheduleOs(input, active, isItr3: false);

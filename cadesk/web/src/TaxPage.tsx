@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { FyOptions } from './shell/FyOptions'
 import {
   type CalculateTaxRequest,
   type RegimeComparisonDto,
@@ -54,6 +55,7 @@ export function TaxPage() {
   const [showAisModal, setShowAisModal] = useState(false)
   const [aisClientId, setAisClientId] = useState('')
   const [aisJsonPayload, setAisJsonPayload] = useState('')
+  const [aisYear, setAisYear] = useState('')
   const [importingAis, setImportingAis] = useState(false)
 
   // Calculator Form State
@@ -143,7 +145,7 @@ export function TaxPage() {
     try {
       setImportingAis(true)
       setError(null)
-      const res = await taxApi.importAis({ clientId: targetClient, aisJson: aisJsonPayload })
+      const res = await taxApi.importAis({ clientId: targetClient, aisJson: aisJsonPayload, financialYear: aisYear || undefined })
       setSuccessMsg(`AIS successfully imported! AY ${res.assessmentYear} computed (Gross Salary: ${fmtInr(res.grossSalary)}, Other Sources: ${fmtInr(res.otherSourcesIncome)}).`)
       setShowAisModal(false)
       setAisJsonPayload('')
@@ -259,6 +261,7 @@ export function TaxPage() {
           <button
             onClick={() => {
               setAisClientId(form.clientId || (clients.length > 0 ? clients[0].id : ''))
+              setAisYear('')
               setShowAisModal(true)
             }}
             style={{
@@ -1227,6 +1230,19 @@ export function TaxPage() {
                   {clients.map(c => (
                     <option key={c.id} value={c.id}>{c.name} {c.taxIds?.['PAN'] ? `(${c.taxIds['PAN']})` : ''}</option>
                   ))}
+                </select>
+              </div>
+
+              <div style={{ marginBottom: '16px' }}>
+                <label htmlFor="ais-year" style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>Financial year (needed only if the file does not say)</label>
+                <select
+                  id="ais-year"
+                  value={aisYear}
+                  onChange={e => setAisYear(e.target.value)}
+                  style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)', fontSize: '13px' }}
+                >
+                  <option value="">Use the year in the file</option>
+                  <FyOptions />
                 </select>
               </div>
 

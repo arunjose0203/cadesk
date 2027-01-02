@@ -785,6 +785,7 @@ export interface FemaFirmsSummaryDto {
   fcTrsCount: number
   totalConsiderationInr: number
   lateSubmissionsCount: number
+  pricingGuidelinesMetCount: number
 }
 
 export interface RbiAnnualFlaReturnDto {
@@ -1000,7 +1001,7 @@ export interface RelatedPartySummaryDto {
   totalParties: number
   totalTransactions: number
   totalVolumeInr: number
-  armLengthComplianceRate: number
+  armLengthComplianceRate: number | null
   specialResolutionRequiredCount: number
   auditCommitteeApprovedCount: number
   sec40A2bRiskCount: number
@@ -1133,7 +1134,7 @@ export interface SecretarialAuditSummaryDto {
   totalQualificationsLogged: number
   delayedFilingsCount: number
   meetingIrregularitiesCount: number
-  averageComplianceScore: number
+  averageComplianceScore: number | null
 }
 
 export interface SecretarialAuditEngagementDto {
@@ -1168,7 +1169,7 @@ export interface SecretarialAuditEngagementDto {
   partiallyCompliedCount: number
   notApplicableCount: number
   qualificationsCount: number
-  overallComplianceScore: number
+  overallComplianceScore: number | null
   totalFilingsAudited: number
   filingsDelayedCount: number
   totalMeetingsAudited: number
@@ -1748,7 +1749,7 @@ export type CostAuditSummaryDto = {
   totalAuditedProductionInr: number
   totalCostProfitInr: number
   totalUnreconciledDifferenceInr: number
-  averageRecordsComplianceScorePct: number
+  averageRecordsComplianceScorePct: number | null
 }
 
 export type CostRecordHeadDto = {
@@ -1869,7 +1870,7 @@ export type CostAuditEngagementDto = {
   auditedFinancialProfitInr: number
   reconciledFinancialProfitInr: number
   netReconciliationDifferenceInr: number
-  recordsComplianceScorePct: number
+  recordsComplianceScorePct: number | null
   createdAt: string
   updatedAt?: string | null
   recordHeads: CostRecordHeadDto[]

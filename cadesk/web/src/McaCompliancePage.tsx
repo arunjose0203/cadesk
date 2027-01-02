@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react'
+import { fyEnd, lastFinishedFinancialYear } from './shell/years'
 import {
   api,
   mcaApi,
@@ -73,9 +74,9 @@ export const McaCompliancePage: React.FC = () => {
   // Filing Form State
   const [filingForm, setFilingForm] = useState<CreateFilingRequest>({
     companyId: '',
-    financialYear: '2023-24',
+    financialYear: lastFinishedFinancialYear(),
     formType: 'AOC-4',
-    dueDate: '2024-10-30',
+    dueDate: `${fyEnd(lastFinishedFinancialYear()).slice(0, 4)}-10-30`,
     filingDate: new Date().toISOString().split('T')[0],
     srn: '',
     status: 'Approved',
@@ -100,8 +101,8 @@ export const McaCompliancePage: React.FC = () => {
   // Calculator State
   const [calcForm, setCalcForm] = useState({
     formType: 'AOC-4',
-    dueDate: '2024-10-30',
-    filingDate: '2024-11-20',
+    dueDate: `${fyEnd(lastFinishedFinancialYear()).slice(0, 4)}-10-30`,
+    filingDate: new Date().toISOString().split('T')[0],
     paidUpCapital: 0
   })
   const [calcResult, setCalcResult] = useState<McaLateFeeCalculationResult | null>(null)

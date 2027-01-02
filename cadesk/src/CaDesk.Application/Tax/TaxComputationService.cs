@@ -78,13 +78,14 @@ public partial class TaxComputationService(IAppDbContext db, ITenantContext tena
     public async Task<TaxComputationDto> ImportAisToComputationAsync(
         Guid clientId,
         string aisJson,
+        string? financialYear,
         Guid currentUserId,
         CancellationToken ct = default)
     {
         var client = await db.Clients.FirstOrDefaultAsync(x => x.Id == clientId, ct)
             ?? throw new BusinessRuleException("Client not found.", 404);
 
-        var parsed = AnnualInformationStatementParser.Parse(aisJson);
+        var parsed = AnnualInformationStatementParser.Parse(aisJson, financialYear);
         AnnualInformationStatementParser.EnsureBelongsTo(parsed, client.TaxIds, expectedFinancialYear: null);
 
         decimal sec80Tta = Math.Min(parsed.SavingsInterest, 10_000m);

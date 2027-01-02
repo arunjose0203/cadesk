@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { fyEnd, lastFinishedFinancialYear } from './shell/years'
 import { PdfActions } from './pdf/PdfActions'
 import { HtmlPreviewModal } from './components/HtmlPreview'
 import {
@@ -62,10 +63,10 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
   const [filterConfStatus, setFilterConfStatus] = useState<string>('All')
 
   const [campaignForm, setCampaignForm] = useState<CreateConfirmationCampaignRequest>({
-    title: 'FY 2024-25 External Balance Confirmations',
+    title: `FY ${lastFinishedFinancialYear()} External Balance Confirmations`,
     description: 'Year-end debtor and creditor balance circularization under SA 505',
-    asOfDate: '2025-03-31',
-    cutoffDate: '2025-04-30'
+    asOfDate: fyEnd(lastFinishedFinancialYear()),
+    cutoffDate: `${fyEnd(lastFinishedFinancialYear()).slice(0, 4)}-04-30`
   })
 
   const [reqForm, setReqForm] = useState<CreateConfirmationRequest>({
@@ -77,7 +78,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
     partyPanGstin: '',
     confirmationType: 'PositiveStatedBalance',
     bookBalanceAmount: 0,
-    asOfDate: '2025-03-31'
+    asOfDate: fyEnd(lastFinishedFinancialYear())
   })
 
   const [evaluationForm, setEvaluationForm] = useState<UpdateConfirmationAuditorEvaluationRequest>({
@@ -133,9 +134,9 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
   // New Engagement form
   const [engForm, setEngForm] = useState({
     clientId: '',
-    financialYear: '2024-25',
+    financialYear: lastFinishedFinancialYear(),
     auditType: 'statutory',
-    title: 'Statutory Audit FY 2024-25',
+    title: `Statutory Audit FY ${lastFinishedFinancialYear()}`,
     benchmarkType: 'revenue',
     benchmarkAmount: 0,
     eqrRequired: true,
@@ -288,7 +289,7 @@ export function AuditWorkspacePage({ me, isFeatureEnabled }: { me: UserProfile |
         partyPanGstin: '',
         confirmationType: 'PositiveStatedBalance',
         bookBalanceAmount: 0,
-        asOfDate: '2025-03-31'
+        asOfDate: fyEnd(lastFinishedFinancialYear())
       })
       if (selectedEng) {
         const updated = await auditApi.getConfirmationCampaigns(selectedEng.id)

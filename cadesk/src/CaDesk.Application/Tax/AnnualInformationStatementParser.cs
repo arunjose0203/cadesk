@@ -26,7 +26,7 @@ public record AisTaxPaymentEntry(
     string ChallanType, // "AdvanceTax" (100), "SelfAssessmentTax" (300)
     string BsrCode,
     string ChallanNumber,
-    DateOnly TenderDate,
+    DateOnly? TenderDate, // null when the file gives no readable date
     decimal Amount
 );
 
@@ -71,7 +71,8 @@ public static class AnnualInformationStatementParser
                 $"This AIS is for FY {ais.FinancialYear}, but this plan is for FY {expectedFinancialYear}.", 400);
     }
 
-    public static ParsedAisResult Parse(string jsonContent)
+    /// <param name="financialYear">The year the user chose. Used only when the file does not name one.</param>
+    public static ParsedAisResult Parse(string jsonContent, string? financialYear = null)
     {
         if (string.IsNullOrWhiteSpace(jsonContent))
             throw new ArgumentException("AIS JSON content cannot be empty.");
@@ -83,8 +84,14 @@ public static class AnnualInformationStatementParser
 
             string pan = GetStringProp(root, "pan", "PAN", "panNumber") ?? "";
             string? name = GetStringProp(root, "taxpayerName", "name", "assesseeName");
-            string fy = GetStringProp(root, "financialYear", "fy", "financial_year") ?? "2024-25";
-            string ay = GetStringProp(root, "assessmentYear", "ay", "assessment_year") ?? "2025-26";
+            string? fileFy = NullIfBlank(GetStringProp(root, "financialYear", "fy", "financial_year"));
+            string? fileAy = NullIfBlank(GetStringProp(root, "assessmentYear", "ay", "assessment_year"));
+            string fy = fileFy ?? ShiftYear(fileAy, -1) ?? (fileAy is null ? NullIfBlank(financialYear) : null)
+                ?? throw new CaDesk.Application.Abstractions.RequestValidationException("financialYear",
+                    "This AIS file does not say which year it is for. Choose the financial year and import it again.");
+            string ay = fileAy ?? ShiftYear(fy, 1)
+                ?? throw new CaDesk.Application.Abstractions.RequestValidationException("financialYear",
+                    $"'{fy}' is not a financial year. Write it like 2026-27.");
 
             var tdsList = new List<AisTdsEntry>();
             var sftList = new List<AisSftEntry>();
@@ -251,11 +258,10 @@ public static class AnnualInformationStatementParser
                     var typ = GetStringProp(el, "challanType", "minorHead", "type") ?? "AdvanceTax";
                     var bsr = GetStringProp(el, "bsrCode", "bsr", "bankBSRCode") ?? "";
                     var challanNo = GetStringProp(el, "challanNumber", "challanNo", "serialNo") ?? "";
-                    var dateStr = GetStringProp(el, "tenderDate", "challanDate", "date") ?? "2024-06-15";
+                    var dateStr = GetStringProp(el, "tenderDate", "challanDate", "date") ?? "";
                     var amt = GetDecimalProp(el, "amount", "taxPaid", "totalAmount");
 
-                    DateOnly.TryParse(dateStr, CultureInfo.InvariantCulture, DateTimeStyles.None, out var tenderDate);
-                    if (tenderDate == default) tenderDate = new DateOnly(2024, 6, 15);
+                    var tenderDate = ParseIndianDate(dateStr);
 
                     if (typ.Contains("Self", StringComparison.OrdinalIgnoreCase) || typ.Contains("300"))
                     {
@@ -290,10 +296,29 @@ public static class AnnualInformationStatementParser
                 paymentsList
             );
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not CaDesk.Application.Abstractions.RequestValidationException)
         {
             throw new ArgumentException($"Failed to parse AIS JSON: {ex.Message}", ex);
         }
+    }
+
+    private static string? NullIfBlank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+
+    /// <summary>"2025-26" moved by one year → "2026-27"; null when it is not a year.</summary>
+    private static string? ShiftYear(string? year, int by) =>
+        year is { Length: >= 4 } && int.TryParse(year[..4], out var start)
+            ? $"{start + by:D4}-{(start + by + 1) % 100:D2}"
+            : null;
+
+    private static readonly string[] DateFormats =
+        ["yyyy-MM-dd", "dd/MM/yyyy", "dd-MM-yyyy", "d/M/yyyy", "d-M-yyyy", "dd-MMM-yyyy", "dd MMM yyyy", "dd.MM.yyyy"];
+
+    /// <summary>Indian statements write the day first, so "05/09/2025" is 5 September.</summary>
+    private static DateOnly? ParseIndianDate(string raw)
+    {
+        var s = raw.Trim();
+        if (s.Length > 10 && s[10] == 'T') s = s[..10];
+        return DateOnly.TryParseExact(s, DateFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : null;
     }
 
     private static string? GetStringProp(JsonElement el, params string[] names)

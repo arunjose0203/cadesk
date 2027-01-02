@@ -564,7 +564,8 @@ public class ForeignRemittanceService
             FcGprCount: list.Count(x => x.FilingType == FirmsFilingType.FcGpr),
             FcTrsCount: list.Count(x => x.FilingType == FirmsFilingType.FcTrs),
             TotalConsiderationInr: list.Sum(x => x.TotalConsiderationInr),
-            LateSubmissionsCount: list.Count(x => x.IsLateSubmission)
+            LateSubmissionsCount: list.Count(x => x.IsLateSubmission),
+            PricingGuidelinesMetCount: list.Count(x => x.PricingGuidelinesMet)
         );
     }
 

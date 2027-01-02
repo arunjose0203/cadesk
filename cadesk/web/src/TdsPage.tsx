@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react'
+import { currentFinancialYear, financialYears, fyEnd, fyStart } from './shell/years'
 import {
   api,
   tdsApi,
@@ -19,7 +20,6 @@ import { TdsForm16ImportTab } from './tds/TdsForm16ImportTab'
 import {
   COUNTRY_27Q_CODES,
   REMITTANCE_27Q_CODES,
-  TDS_FINANCIAL_YEARS,
   TDS_SECTION_OPTIONS,
 } from './tds/tdsHelpers'
 
@@ -36,7 +36,7 @@ export const TdsPage: React.FC = () => {
 
   // Filters
   const [selectedClientId, setSelectedClientId] = useState<string>('')
-  const [selectedFy, setSelectedFy] = useState<string>('2026-27')
+  const [selectedFy, setSelectedFy] = useState<string>(() => currentFinancialYear().fy)
   const [selectedQuarter, setSelectedQuarter] = useState<string>('Q1')
 
   // Modals
@@ -48,7 +48,7 @@ export const TdsPage: React.FC = () => {
   // Deduction Form State
   const [deductionForm, setDeductionForm] = useState<RecordTdsDeductionRequest>({
     clientId: '',
-    financialYear: '2026-27',
+    financialYear: currentFinancialYear().fy,
     quarter: 'Q1',
     formType: '26Q',
     section: '194C_company',
@@ -71,7 +71,7 @@ export const TdsPage: React.FC = () => {
   // Challan Form State
   const [challanForm, setChallanForm] = useState<CreateTdsChallanRequest>({
     clientId: '',
-    financialYear: '2026-27',
+    financialYear: currentFinancialYear().fy,
     quarter: 'Q1',
     bsrCode: '',
     challanDate: new Date().toISOString().split('T')[0],
@@ -92,10 +92,10 @@ export const TdsPage: React.FC = () => {
   const [ldcForm, setLdcForm] = useState<CreateLdcRequest>({
     clientId: '',
     certificateNumber: '',
-    financialYear: '2026-27',
+    financialYear: currentFinancialYear().fy,
     section: '194C',
-    validFrom: '2026-04-01',
-    validTo: '2027-03-31',
+    validFrom: fyStart(currentFinancialYear().fy),
+    validTo: fyEnd(currentFinancialYear().fy),
     specifiedRate: 0,
     thresholdAmount: 0,
     deducteePan: '',
@@ -376,7 +376,7 @@ export const TdsPage: React.FC = () => {
             onChange={(e) => setSelectedFy(e.target.value)}
             style={{ padding: '6px 12px', borderRadius: '6px', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)', fontSize: '14px' }}
           >
-            {TDS_FINANCIAL_YEARS.map(fy => (
+            {financialYears().map(fy => (
               <option key={fy} value={fy}>
                 {Number(fy.slice(0, 4)) >= 2026 ? `TY ${fy} (Act 2025)` : `FY ${fy}`}
               </option>
@@ -907,8 +907,7 @@ export const TdsPage: React.FC = () => {
           clients={clients}
           selectedClientId={selectedClientId}
           onSelectClient={setSelectedClientId}
-          financialYear={selectedFy}
-          quarter={selectedQuarter}
+          quarter={selectedQuarter || 'Q1'}
           onImported={loadData}
           onNotify={handleNotify}
         />

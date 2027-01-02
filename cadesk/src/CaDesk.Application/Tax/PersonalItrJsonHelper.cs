@@ -129,7 +129,18 @@ internal static class PersonalItrJsonHelper
     private static string NormalizeTradeDate(string? raw, string fallback) =>
         DateOnly.TryParse(raw, out var d) ? d.ToString("yyyy-MM-dd") : fallback;
 
-    public static JsonObject? BuildScheduleS(CalculatePersonalExtendedTaxRequest input, PersonalRegimeBreakdownDto active, Client client, ExportItrJsonRequest? req)
+    /// <summary>The employer's address is the employer's own: what is missing gets a marked placeholder, never the taxpayer's address.</summary>
+    private static void WarnMissingEmployerAddress(List<IncomeTaxJsonExportIssue> issues, string path, SalaryEmployerInput emp)
+    {
+        var whose = $"Employer '{emp.EmployerName}':";
+        if (string.IsNullOrWhiteSpace(emp.Address))
+            issues.Add(new("warning", $"{path}.AddrDetail", "CBDT-ADDRESS", $"{whose} address is missing. Placeholder 'Address not given' used; enter the real one before upload."));
+        WarnMissingPlace(issues, path, whose, emp.City, emp.PinCode);
+        if (string.IsNullOrWhiteSpace(emp.StateCode))
+            issues.Add(new("warning", $"{path}.StateCode", "CBDT-STATE", $"{whose} state is missing. Placeholder 'Kerala' used; select the real one before upload."));
+    }
+
+    public static JsonObject? BuildScheduleS(CalculatePersonalExtendedTaxRequest input, PersonalRegimeBreakdownDto active, List<IncomeTaxJsonExportIssue> issues, string schedulePath)
     {
         if (input.GrossSalary <= 0m && (input.Employers is null || input.Employers.Count == 0))
             return null;
@@ -142,16 +153,17 @@ internal static class PersonalItrJsonHelper
         foreach (var emp in employers)
         {
             long sal = ToRupees(emp.GrossSalary > 0m ? emp.GrossSalary : input.GrossSalary);
+            WarnMissingEmployerAddress(issues, $"{schedulePath}.AddressDetail", emp);
             empArr.Add(new JsonObject
             {
                 ["NameOfEmployer"] = Trunc(emp.EmployerName, 125, "Employer"),
                 ["NatureOfEmployment"] = string.IsNullOrWhiteSpace(emp.NatureOfEmployment) ? "OTH" : emp.NatureOfEmployment.Trim().ToUpperInvariant(),
                 ["AddressDetail"] = new JsonObject
                 {
-                    ["AddrDetail"] = Trunc(emp.Address, 200, req?.LocalityOrArea ?? "Business Address"),
-                    ["CityOrTownOrDistrict"] = Trunc(emp.City, 50, req?.City ?? "Kochi"),
-                    ["StateCode"] = ResolveStateCode(emp.StateCode ?? req?.StateCode, client),
-                    ["PinCode"] = ResolvePinInt(emp.PinCode ?? req?.PinCode),
+                    ["AddrDetail"] = Trunc(emp.Address, 200, "Address not given"),
+                    ["CityOrTownOrDistrict"] = Trunc(emp.City, 50, "Kochi"),
+                    ["StateCode"] = ResolveStateCode(emp.StateCode, null),
+                    ["PinCode"] = ResolvePinInt(emp.PinCode),
                 },
                 ["Salarys"] = new JsonObject
                 {

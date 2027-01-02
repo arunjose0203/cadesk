@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
+import { FyOptions } from './shell/FyOptions'
+import { lastFinishedFinancialYear } from './shell/years'
 import {
   type CaroAssessmentDto,
   type CaroSummaryDto,
@@ -24,7 +26,7 @@ export function CaroAuditDeskPage({ can }: { can: (p: string) => boolean }) {
   const [error, setError] = useState<string | null>(null)
 
   // Filters
-  const [filterFy, setFilterFy] = useState('2024-25')
+  const [filterFy, setFilterFy] = useState(() => lastFinishedFinancialYear())
   const [filterStatus, setFilterStatus] = useState('all')
 
   // Selected assessment workbench
@@ -39,7 +41,7 @@ export function CaroAuditDeskPage({ can }: { can: (p: string) => boolean }) {
   // New assessment form
   const [newForm, setNewForm] = useState({
     clientId: '',
-    financialYear: '2024-25',
+    financialYear: lastFinishedFinancialYear(),
     companyType: 'Private',
     isHoldingOrSubsidiaryOfPublic: false,
     paidUpCapitalAndReserves: 0,
@@ -247,9 +249,7 @@ export function CaroAuditDeskPage({ can }: { can: (p: string) => boolean }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)' }}>FY:</label>
           <select value={filterFy} onChange={e => setFilterFy(e.target.value)} style={{ padding: '6px 12px', borderRadius: '6px', border: '1px solid var(--border-subtle)' }}>
-            <option value="2024-25">2024-25</option>
-            <option value="2023-24">2023-24</option>
-            <option value="2025-26">2025-26</option>
+            <FyOptions label={fy => fy} />
             <option value="all">All FYs</option>
           </select>
         </div>
@@ -750,9 +750,7 @@ export function CaroAuditDeskPage({ can }: { can: (p: string) => boolean }) {
                 <div>
                   <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>Financial Year *</label>
                   <select value={newForm.financialYear} onChange={e => setNewForm({ ...newForm, financialYear: e.target.value })} style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid var(--border-subtle)' }}>
-                    <option value="2024-25">2024-25</option>
-                    <option value="2023-24">2023-24</option>
-                    <option value="2025-26">2025-26</option>
+                    <FyOptions label={fy => fy} />
                   </select>
                 </div>
                 <div>

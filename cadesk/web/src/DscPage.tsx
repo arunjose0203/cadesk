@@ -170,9 +170,6 @@ export default function DscPage({ can }: { can: (p: string) => boolean; meId: st
         <div>
           <div className="flex items-center gap-3">
             <h1 className="text-2xl font-bold tracking-tight text-slate-900">DSC & Token Custody</h1>
-            <span className="inline-flex items-center rounded-md bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700 border border-blue-200">
-              Sprint 12
-            </span>
           </div>
           <p className="mt-1 text-sm text-slate-500">
             Track hardware USB tokens, signers' PAN validity, real-time custody location, and audit movement logs.

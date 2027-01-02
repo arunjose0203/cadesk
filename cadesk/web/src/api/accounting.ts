@@ -715,7 +715,7 @@ export type FixedAssetSummaryDto = {
   netDeferredTaxLiability: number
   totalVerifications: number
   verifiedInLast12Months: number
-  verificationCompliancePercent: number
+  verificationCompliancePercent: number | null
 }
 
 export type SaveFixedAssetRequest = {
@@ -779,6 +779,8 @@ export const fixedAssetApi = {
     return api<FixedAssetDto[]>(`/api/fixed-assets${qs ? `?${qs}` : ''}`)
   },
   getAssetById: (id: string) => api<FixedAssetDto>(`/api/fixed-assets/${id}`),
+  nextAssetTag: (clientId: string, year: number) =>
+    api<{ assetTag: string }>(`/api/fixed-assets/next-tag?clientId=${clientId}&year=${year}`),
   createAsset: (req: SaveFixedAssetRequest) =>
     api<FixedAssetDto>('/api/fixed-assets', { method: 'POST', body: JSON.stringify(req) }),
   updateAsset: (id: string, req: SaveFixedAssetRequest) =>

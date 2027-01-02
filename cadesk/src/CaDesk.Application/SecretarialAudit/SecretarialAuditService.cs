@@ -42,7 +42,7 @@ public class SecretarialAuditService
         int totalQualifications = list.Sum(x => x.QualificationsCount);
         int delayedFilings = list.Sum(x => x.FilingsDelayedCount);
         int meetingIrregularities = list.Sum(x => x.MeetingDeficienciesCount);
-        decimal avgScore = total > 0 ? Math.Round(list.Average(x => x.OverallComplianceScore), 2) : 100m;
+        decimal? avgScore = list.Average(ChecklistScore) is { } avg ? Math.Round(avg, 2) : null;
 
         return new SecretarialAuditSummaryDto(
             total,
@@ -54,6 +54,10 @@ public class SecretarialAuditService
             meetingIrregularities,
             avgScore);
     }
+
+    /// <summary>The checklist score, or null while the checklist has no applicable item: nothing has been scored yet.</summary>
+    private static decimal? ChecklistScore(SecretarialAuditEngagement e) =>
+        e.TotalChecklistCount > e.NotApplicableCount ? e.OverallComplianceScore : null;
 
     public ApplicabilityCheckResult CheckApplicability(ApplicabilityCheckRequest req)
     {
@@ -623,7 +627,7 @@ public class SecretarialAuditService
         x.PartiallyCompliedCount,
         x.NotApplicableCount,
         x.QualificationsCount,
-        x.OverallComplianceScore,
+        ChecklistScore(x),
         x.TotalFilingsAudited,
         x.FilingsDelayedCount,
         x.TotalMeetingsAudited,

@@ -74,7 +74,7 @@ public sealed class CommunicationGatewayService(
             .ToListAsync(ct);
 
         int total = waSent + emailSent + waFailed + emailFailed;
-        double successRate = total > 0 ? Math.Round((double)(waSent + emailSent) / total * 100.0, 1) : 100.0;
+        double? successRate = total > 0 ? Math.Round((double)(waSent + emailSent) / total * 100.0, 1) : null;
 
         var waStatus = new MetaWhatsAppGatewayStatus(
             IsConnected: isWaConnected,

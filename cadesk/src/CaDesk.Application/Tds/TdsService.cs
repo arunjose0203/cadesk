@@ -503,7 +503,8 @@ public class TdsService(IAppDbContext db, ITenantContext tenant)
             {
                 FirmId = tenant.FirmId,
                 ClientId = req.ClientId,
-                FinancialYear = firstDed?.FinancialYear ?? parsed.FinancialYear ?? req.FinancialYear ?? "2026-27",
+                FinancialYear = firstDed?.FinancialYear ?? parsed.FinancialYear
+                    ?? throw new RequestValidationException("financialYear", "Choose the year these challans belong to."),
                 Quarter = firstDed?.Quarter ?? parsed.Quarter ?? req.Quarter ?? "Q1",
                 BsrCode = ch.BsrCode,
                 ChallanSerialNumber = ch.ChallanSerialNumber,

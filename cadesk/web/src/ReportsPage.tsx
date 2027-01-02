@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react'
+import { FyOptions } from './shell/FyOptions'
+import { currentFinancialYear } from './shell/years'
 import { toError,
   reportsApi,
   type PracticeExecutiveSummaryDto,
@@ -16,7 +18,7 @@ interface ReportsPageProps {
 
 export const ReportsPage: React.FC<ReportsPageProps> = ({ can }) => {
   const [activeTab, setActiveTab] = useState<'overview' | 'aging' | 'profitability' | 'utilization' | 'sla'>('overview')
-  const [financialYear, setFinancialYear] = useState<string>('2026-27')
+  const [financialYear, setFinancialYear] = useState<string>(() => currentFinancialYear().fy)
   const [loading, setLoading] = useState<boolean>(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
@@ -32,7 +34,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ can }) => {
   // Modal
   const [showTargetModal, setShowTargetModal] = useState<boolean>(false)
   const [targetForm, setTargetForm] = useState<SetPracticeTargetRequest>({
-    financialYear: '2026-27',
+    financialYear: currentFinancialYear().fy,
     targetAnnualRevenue: 0,
     targetBillableHours: 0,
     targetRecoveryPercentage: 0,
@@ -114,7 +116,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ can }) => {
             Practice MIS & Executive Reporting Desk
           </h1>
           <p style={{ margin: 0, color: 'var(--muted)', fontSize: '14px' }}>
-            Firm Analytics, Client Margins, Staff Utilization, Receivables Aging & Statutory SLAs (Sprint 21)
+            Firm Analytics, Client Margins, Staff Utilization, Receivables Aging & Statutory SLAs
           </p>
         </div>
         <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
@@ -125,9 +127,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ can }) => {
               onChange={e => setFinancialYear(e.target.value)}
               style={{ padding: '6px 12px', borderRadius: '4px', border: '1px solid var(--border, #ccc)', fontWeight: 600 }}
             >
-              <option value="2026-27">FY 2026-27 (Current)</option>
-              <option value="2025-26">FY 2025-26</option>
-              <option value="2024-25">FY 2024-25</option>
+              <FyOptions />
             </select>
           </div>
           {(!can || can('reports.manage')) && (

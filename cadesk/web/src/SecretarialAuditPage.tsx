@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react'
+import { percentOrDash } from './shell/percent'
 import {
   toError,
   api,
@@ -506,7 +507,7 @@ export const SecretarialAuditPage: React.FC = () => {
           <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
             <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Compliance Index</span>
             <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-2xl font-bold text-blue-700">{summary.averageComplianceScore}%</span>
+              <span className="text-2xl font-bold text-blue-700">{percentOrDash(summary.averageComplianceScore)}</span>
             </div>
             <p className="text-xs text-gray-400 mt-1">Average checklist score</p>
           </div>

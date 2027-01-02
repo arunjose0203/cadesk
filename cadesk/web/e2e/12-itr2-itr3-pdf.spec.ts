@@ -28,11 +28,17 @@ test('Income-tax ITR-2, ITR-3 & Official Computation Sheet PDF: Multi-HP, CG, VD
 
   // 1. ITR-2 Workflow: Multi-Employer Salary, Multi-HP, Cap Gains, VDA 30%, Foreign Asset, Printable PDF & Official JSON
   await page.locator('label', { hasText: 'Assessee Client' }).locator('..').locator('select').selectOption(hniClient.id)
+  const box = (label: string) => page.locator('label', { hasText: label }).locator('..').locator('input')
   await page.getByRole('button', { name: '+ Add Employer' }).click()
   await expect(page.locator('input[value="Employer 1"]')).toBeVisible()
+  await box('TDS u/s 192').fill('200000')
+  await page.getByLabel('Employer TAN').fill('blri01234a')
+  await page.getByLabel('Employer Address').fill('Electronic City')
+  await page.getByLabel('Employer City').fill('Bengaluru')
+  await page.getByLabel('Employer State').selectOption('15')
+  await page.getByLabel('Employer PIN').fill('560100')
 
   await page.getByRole('button', { name: '+ Add Property' }).click()
-  const box = (label: string) => page.locator('label', { hasText: label }).locator('..').locator('input')
   await expect(box('Property Address')).toHaveValue('')
   await box('Property Address').fill('12 Lake View Road')
 
@@ -69,6 +75,8 @@ test('Income-tax ITR-2, ITR-3 & Official Computation Sheet PDF: Multi-HP, CG, VD
   await page.getByRole('button', { name: 'Generate & Validate Official JSON' }).click()
   await expect(page.getByText('CBDT Schema Validated (0 errors)')).toBeVisible()
   await expect(page.locator('pre')).toContainText('"FormName": "ITR-2"')
+  await expect(page.locator('pre')).toContainText('"AddrDetail": "Electronic City"')
+  await expect(page.locator('pre')).toContainText('"TAN": "BLRI01234A"')
   await expect(page.locator('pre')).toContainText('"ScheduleVDA"')
   await expect(page.locator('pre')).toContainText('"ScheduleFA"')
   await expect(page.getByText(/Foreign account 1:.*opening date missing/)).toBeVisible()

@@ -70,9 +70,4 @@ export function pushRecent(list: Page[], page: Page, max = 6): Page[] {
   return [page, ...list.filter(p => p !== page)].slice(0, max)
 }
 
-/* India's financial year runs April to March. */
-export function currentFinancialYear(today = new Date()): { fy: string; ay: string } {
-  const y = today.getMonth() >= 3 ? today.getFullYear() : today.getFullYear() - 1
-  const short = (n: number) => String(n % 100).padStart(2, '0')
-  return { fy: `${y}-${short(y + 1)}`, ay: `${y + 1}-${short(y + 2)}` }
-}
+export { currentFinancialYear } from './years'

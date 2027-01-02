@@ -8,8 +8,6 @@ export type TdsSectionOption = {
   rateHint: string
 }
 
-export const TDS_FINANCIAL_YEARS = ['2026-27', '2025-26', '2024-25', '2023-24'] as const
-
 export const TDS_SECTION_OPTIONS: readonly TdsSectionOption[] = [
   { value: '192_salary', label: '192 - Salary (Non-Govt) [Actual / Slab]', forms: ['24Q'], rateHint: 'Slab' },
   { value: '194C_company', label: '194C - Contractor (Company / Firm) [2%]', forms: ['26Q'], rateHint: '2%' },

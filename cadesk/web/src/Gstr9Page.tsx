@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react'
+import { FyOptions } from './shell/FyOptions'
+import { lastFinishedFinancialYear } from './shell/years'
 import { toError,
   gstr9Api,
   api,
@@ -22,7 +24,7 @@ export const Gstr9Page: React.FC = () => {
   const [error, setError] = useState<string | null>(null)
 
   // Filters
-  const [selectedFy, setSelectedFy] = useState<string>('2023-24')
+  const [selectedFy, setSelectedFy] = useState<string>(() => lastFinishedFinancialYear())
   const [selectedClientId, setSelectedClientId] = useState<string>('')
 
   // Modals & Active Viewers
@@ -49,7 +51,7 @@ export const Gstr9Page: React.FC = () => {
   // Compile Form State
   const [compileForm, setCompileForm] = useState<CompileGstr9ReturnRequest>({
     clientId: '',
-    financialYear: '2023-24',
+    financialYear: lastFinishedFinancialYear(),
     aggregateTurnover: 0,
     outwardTaxableSupplies: 0,
     outwardExemptedSupplies: 0,
@@ -153,7 +155,7 @@ export const Gstr9Page: React.FC = () => {
   const handleOpenCompileModal = () => {
     setCompileForm({
       clientId: clients[0]?.id || '',
-      financialYear: selectedFy || '2023-24',
+      financialYear: selectedFy || lastFinishedFinancialYear(),
       aggregateTurnover: 0,
       outwardTaxableSupplies: 0,
       outwardExemptedSupplies: 0,
@@ -439,10 +441,7 @@ export const Gstr9Page: React.FC = () => {
               className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-indigo-500 focus:border-indigo-500"
             >
               <option value="">All FYs</option>
-              <option value="2024-25">FY 2024-25</option>
-              <option value="2023-24">FY 2023-24</option>
-              <option value="2022-23">FY 2022-23</option>
-              <option value="2021-22">FY 2021-22</option>
+              <FyOptions />
             </select>
           </div>
           <div>

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react'
+import { currentFinancialYear } from './shell/years'
 import {
   api,
   engagementApi,
@@ -38,7 +39,7 @@ export const EngagementKycPage: React.FC = () => {
   const [letterForm, setLetterForm] = useState<CreateEngagementLetterRequest>({
     clientId: '',
     engagementType: 'StatutoryAudit',
-    financialYear: '2024-25',
+    financialYear: currentFinancialYear().fy,
     feeStructure: 'FixedFee',
     agreedFeeAmount: 0,
     outOfPocketIncluded: false,
@@ -78,7 +79,7 @@ export const EngagementKycPage: React.FC = () => {
   const [templateForm, setTemplateForm] = useState({
     engagementType: 'StatutoryAudit',
     clientName: '',
-    financialYear: '2024-25',
+    financialYear: currentFinancialYear().fy,
     feeStructure: 'FixedFee',
     agreedFeeAmount: 0
   })

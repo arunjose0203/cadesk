@@ -1,4 +1,7 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useRef } from 'react'
+import { FyOptions } from './shell/FyOptions'
+import { percentOrDash } from './shell/percent'
+import { currentFinancialYear } from './shell/years'
 import {
   toError,
   fixedAssetApi,
@@ -51,7 +54,7 @@ export const FixedAssetsPage: React.FC<FixedAssetsPageProps> = ({ can }) => {
   // Filters & State
   const [clients, setClients] = useState<Client[]>([])
   const [selectedClientId, setSelectedClientId] = useState<string>('')
-  const [selectedFy, setSelectedFy] = useState<string>('2024-25')
+  const [selectedFy, setSelectedFy] = useState<string>(() => currentFinancialYear().fy)
   const [summary, setSummary] = useState<FixedAssetSummaryDto | null>(null)
   const [assets, setAssets] = useState<FixedAssetDto[]>([])
   const [deprEntries, setDeprEntries] = useState<AssetDepreciationEntryDto[]>([])
@@ -96,7 +99,7 @@ export const FixedAssetsPage: React.FC<FixedAssetsPageProps> = ({ can }) => {
   // Run Depreciation Form
   const [deprForm, setDeprForm] = useState<RunDualDepreciationRequest>({
     clientId: '',
-    financialYear: '2024-25',
+    financialYear: currentFinancialYear().fy,
     assetId: null,
     corporateTaxRate: 0.2517
   })
@@ -162,13 +165,27 @@ export const FixedAssetsPage: React.FC<FixedAssetsPageProps> = ({ can }) => {
     loadData(selectedClientId || undefined, selectedFy)
   }, [selectedClientId, selectedFy, loadData])
 
+  // A new asset gets the client's next number. A number typed by the user is left alone.
+  const suggestedTag = useRef('')
+  const newAssetClientId = showAssetModal && !editingAssetId ? assetForm.clientId : ''
+  useEffect(() => {
+    if (!newAssetClientId) return
+    let current = true
+    fixedAssetApi.nextAssetTag(newAssetClientId, new Date().getFullYear()).then(({ assetTag }) => {
+      if (!current) return
+      const before = suggestedTag.current
+      suggestedTag.current = assetTag
+      setAssetForm(prev => (prev.assetTag === '' || prev.assetTag === before ? { ...prev, assetTag } : prev))
+    }).catch(() => { /* the box stays empty and required, so the user types a number */ })
+    return () => { current = false }
+  }, [newAssetClientId])
+
   const handleOpenCreateAsset = () => {
     const defaultClient = clients.find(c => c.id === (selectedClientId || clients[0]?.id))
-    const randomTag = 'FA-' + new Date().getFullYear() + '-' + Math.floor(100 + Math.random() * 900)
     setEditingAssetId(null)
     setAssetForm({
       clientId: defaultClient?.id || '',
-      assetTag: randomTag,
+      assetTag: '',
       name: '',
       assetClass: 'PlantAndMachinery',
       purchaseDate: new Date().toISOString().split('T')[0],
@@ -377,9 +394,7 @@ export const FixedAssetsPage: React.FC<FixedAssetsPageProps> = ({ can }) => {
               fontWeight: 600
             }}
           >
-            <option value="2024-25">FY 2024-25</option>
-            <option value="2023-24">FY 2023-24</option>
-            <option value="2025-26">FY 2025-26</option>
+            <FyOptions />
           </select>
 
           <button
@@ -539,7 +554,7 @@ export const FixedAssetsPage: React.FC<FixedAssetsPageProps> = ({ can }) => {
           <div style={{ background: 'var(--card)', padding: '16px', borderRadius: '8px', boxShadow: '0 2px 4px rgba(0,0,0,0.05)', borderLeft: '4px solid #4527a0' }}>
             <div style={{ fontSize: '12px', color: 'var(--muted)', textTransform: 'uppercase', fontWeight: 600 }}>Physical Verification</div>
             <div style={{ fontSize: '22px', fontWeight: 700, color: '#4527a0', marginTop: '4px' }}>
-              {summary.verificationCompliancePercent}%
+              {percentOrDash(summary.verificationCompliancePercent)}
             </div>
             <div style={{ fontSize: '11px', color: 'var(--muted)', marginTop: '4px' }}>
               {summary.verifiedInLast12Months} of {summary.totalAssets} verified in 12m
@@ -1358,9 +1373,7 @@ export const FixedAssetsPage: React.FC<FixedAssetsPageProps> = ({ can }) => {
                   required
                   style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                 >
-                  <option value="2024-25">FY 2024-25 (01-Apr-2024 to 31-Mar-2025)</option>
-                  <option value="2023-24">FY 2023-24 (01-Apr-2023 to 31-Mar-2024)</option>
-                  <option value="2025-26">FY 2025-26 (01-Apr-2025 to 31-Mar-2026)</option>
+                  <FyOptions label={fy => `FY ${fy} (01-Apr-${fy.slice(0, 4)} to 31-Mar-${Number(fy.slice(0, 4)) + 1})`} />
                 </select>
               </div>
 

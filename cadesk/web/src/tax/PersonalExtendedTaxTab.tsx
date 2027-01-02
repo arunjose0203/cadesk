@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react'
+import { CBDT_STATES } from './cbdtStates'
 import {
   taxApi,
   type BusinessPrefillSourceNote,
@@ -325,6 +326,9 @@ export function PersonalExtendedTaxTab({ clients, firmName, onSaved, onError, on
   const properties = req.houseProperties ?? []
   const foreignAssets = req.foreignAssets ?? []
 
+  const patchEmployer = (i: number, patch: Partial<SalaryEmployerInput>) =>
+    setReq(prev => ({ ...prev, employers: (prev.employers ?? []).map((x, idx) => (idx === i ? { ...x, ...patch } : x)) }))
+
   const addEmployer = () => {
     const next: SalaryEmployerInput[] = [
       ...employers,
@@ -547,7 +551,8 @@ export function PersonalExtendedTaxTab({ clients, firmName, onSaved, onError, on
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
               {employers.map((emp, i) => (
-                <div key={i} style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr 1fr auto', gap: '8px', alignItems: 'end' }}>
+                <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: '6px', paddingBottom: '8px', borderBottom: '1px solid var(--border)' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr 1fr auto', gap: '8px', alignItems: 'end' }}>
                   <div>
                     <label style={labelStyle}>Employer Name</label>
                     <input
@@ -593,6 +598,41 @@ export function PersonalExtendedTaxTab({ clients, firmName, onSaved, onError, on
                   >
                     Remove
                   </button>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px', alignItems: 'end' }}>
+                  {([
+                    ['tanOfEmployer', 'Employer TAN', 10],
+                    ['address', 'Employer Address', 200],
+                    ['city', 'Employer City', 50],
+                  ] as const).map(([field, label, max]) => (
+                    <label key={field} style={field === 'address' ? { ...labelStyle, gridColumn: 'span 2' } : labelStyle}>
+                      {label}
+                      <input
+                        value={emp[field] ?? ''}
+                        maxLength={max}
+                        onChange={e => patchEmployer(i, { [field]: field === 'tanOfEmployer' ? e.target.value.toUpperCase() : e.target.value })}
+                        style={inputStyle}
+                      />
+                    </label>
+                  ))}
+                  <label style={labelStyle}>
+                    Employer State
+                    <select value={emp.stateCode ?? ''} onChange={e => patchEmployer(i, { stateCode: e.target.value })} style={inputStyle}>
+                      <option value="">Choose</option>
+                      {CBDT_STATES.map(s => <option key={s.code} value={s.code}>{s.name}</option>)}
+                    </select>
+                  </label>
+                  <label style={labelStyle}>
+                    Employer PIN
+                    <input
+                      value={emp.pinCode ?? ''}
+                      inputMode="numeric"
+                      maxLength={6}
+                      onChange={e => patchEmployer(i, { pinCode: e.target.value.replace(/\D/g, '') })}
+                      style={inputStyle}
+                    />
+                  </label>
+                </div>
                 </div>
               ))}
             </div>

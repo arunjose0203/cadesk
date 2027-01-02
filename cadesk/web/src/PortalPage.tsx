@@ -192,9 +192,6 @@ export default function PortalPage({ can, meId }: { can: (p: string) => boolean;
         <div>
           <div className="flex items-center gap-3">
             <h1 className="text-2xl font-bold tracking-tight text-slate-900">Client Portal & Desk</h1>
-            <span className="inline-flex items-center rounded-md bg-purple-50 px-2.5 py-0.5 text-xs font-semibold text-purple-700 border border-purple-200">
-              Sprint 13
-            </span>
           </div>
           <p className="mt-1 text-sm text-slate-500">
             External client self-service portal, customer inquiries, filings & invoice viewer, and service desk tickets.

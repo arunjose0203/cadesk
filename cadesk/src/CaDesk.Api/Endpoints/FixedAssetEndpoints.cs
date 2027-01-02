@@ -25,6 +25,9 @@ public static class FixedAssetEndpoints
             return Results.Ok(list);
         }).RequirePermission(Perms.AssetsRead);
 
+        g.MapGet("/next-tag", async (Guid clientId, int year, IFixedAssetService svc, CancellationToken ct) =>
+            Results.Ok(new { assetTag = await svc.GetNextAssetTagAsync(clientId, year, ct) })).RequirePermission(Perms.AssetsManage);
+
         g.MapGet("/{id:guid}", async (Guid id, IFixedAssetService svc, CancellationToken ct) =>
         {
             var item = await svc.GetAssetByIdAsync(id, ct);

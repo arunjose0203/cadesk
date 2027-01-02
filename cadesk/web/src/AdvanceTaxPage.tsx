@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react'
+import { FyOptions } from './shell/FyOptions'
+import { assessmentYearOf, currentFinancialYear, fyEnd } from './shell/years'
 import { toError,
   advanceTaxApi,
   api,
@@ -34,7 +36,7 @@ export const AdvanceTaxPage: React.FC<AdvanceTaxPageProps> = ({ can }) => {
   // Filters & State
   const [clients, setClients] = useState<Client[]>([])
   const [selectedClientId, setSelectedClientId] = useState<string>('')
-  const [selectedFy, setSelectedFy] = useState<string>('2024-25')
+  const [selectedFy, setSelectedFy] = useState<string>(() => currentFinancialYear().fy)
   const [summary, setSummary] = useState<AdvanceTaxSummaryDto | null>(null)
   const [plans, setPlans] = useState<AdvanceTaxPlanDto[]>([])
   const [selectedPlan, setSelectedPlan] = useState<AdvanceTaxPlanDto | null>(null)
@@ -54,8 +56,8 @@ export const AdvanceTaxPage: React.FC<AdvanceTaxPageProps> = ({ can }) => {
   // Plan Form State
   const [planForm, setPlanForm] = useState<SaveAdvanceTaxPlanRequest>({
     clientId: '',
-    financialYear: '2024-25',
-    assessmentYear: '2025-26',
+    financialYear: currentFinancialYear().fy,
+    assessmentYear: currentFinancialYear().ay,
     regime: 'NewRegime',
     isPresumptive: false,
     isSeniorCitizen: false,
@@ -64,7 +66,7 @@ export const AdvanceTaxPage: React.FC<AdvanceTaxPageProps> = ({ can }) => {
     estimatedTaxBeforeCredits: 0,
     estimatedTdsTcs: 0,
     otherReliefs: 0,
-    notes: 'Advance Tax Assessment FY 2024-25'
+    notes: `Advance Tax Assessment FY ${currentFinancialYear().fy}`
   })
 
   // Payment Form State
@@ -77,7 +79,7 @@ export const AdvanceTaxPage: React.FC<AdvanceTaxPageProps> = ({ can }) => {
 
   // Calculate Interest Form State
   const [calcForm, setCalcForm] = useState<CalculateStatutoryInterestRequest>({
-    returnDueDate: '2025-07-31',
+    returnDueDate: `${fyEnd(currentFinancialYear().fy).slice(0, 4)}-07-31`,
     actualReturnFilingDate: new Date().toISOString().split('T')[0],
     selfAssessmentTaxPaid: 0
   })
@@ -166,7 +168,7 @@ export const AdvanceTaxPage: React.FC<AdvanceTaxPageProps> = ({ can }) => {
     setPlanForm({
       clientId: curClient?.id || '',
       financialYear: selectedFy,
-      assessmentYear: selectedFy === '2024-25' ? '2025-26' : selectedFy === '2023-24' ? '2024-25' : '2026-27',
+      assessmentYear: assessmentYearOf(selectedFy),
       regime: 'NewRegime',
       isPresumptive: false,
       isSeniorCitizen: false,
@@ -280,7 +282,7 @@ export const AdvanceTaxPage: React.FC<AdvanceTaxPageProps> = ({ can }) => {
   const handleOpenCalcInterest = () => {
     if (!selectedPlan) return
     setCalcForm({
-      returnDueDate: selectedPlan.isPresumptive ? '2025-07-31' : '2025-07-31',
+      returnDueDate: `${fyEnd(selectedPlan.financialYear).slice(0, 4)}-07-31`,
       actualReturnFilingDate: new Date().toISOString().split('T')[0],
       selfAssessmentTaxPaid: 0
     })
@@ -357,9 +359,7 @@ export const AdvanceTaxPage: React.FC<AdvanceTaxPageProps> = ({ can }) => {
               fontWeight: 600
             }}
           >
-            <option value="2024-25">FY 2024-25</option>
-            <option value="2023-24">FY 2023-24</option>
-            <option value="2025-26">FY 2025-26</option>
+            <FyOptions />
           </select>
 
           <button
@@ -1027,14 +1027,11 @@ export const AdvanceTaxPage: React.FC<AdvanceTaxPageProps> = ({ can }) => {
                       value={planForm.financialYear}
                       onChange={e => {
                         const fy = e.target.value
-                        const ay = fy === '2024-25' ? '2025-26' : fy === '2023-24' ? '2024-25' : '2026-27'
-                        setPlanForm(prev => ({ ...prev, financialYear: fy, assessmentYear: ay }))
+                        setPlanForm(prev => ({ ...prev, financialYear: fy, assessmentYear: assessmentYearOf(fy) }))
                       }}
                       style={{ flex: 1, padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                     >
-                      <option value="2024-25">FY 2024-25</option>
-                      <option value="2023-24">FY 2023-24</option>
-                      <option value="2025-26">FY 2025-26</option>
+                      <FyOptions />
                     </select>
                     <input
                       type="text"

@@ -217,7 +217,7 @@ public class AdvanceTaxService(IAppDbContext db) : IAdvanceTaxService
             .FirstOrDefaultAsync(p => p.Id == planId, ct)
             ?? throw new KeyNotFoundException($"Advance tax plan {planId} not found.");
 
-        var parsed = AnnualInformationStatementParser.Parse(aisJson);
+        var parsed = AnnualInformationStatementParser.Parse(aisJson, plan.FinancialYear); // the plan's year, if the file names none
         AnnualInformationStatementParser.EnsureBelongsTo(parsed,
             plan.Client?.TaxIds ?? throw new BusinessRuleException("Client not found.", 404), plan.FinancialYear);
 
@@ -232,14 +232,17 @@ public class AdvanceTaxService(IAppDbContext db) : IAdvanceTaxService
         {
             if (payment.Amount <= 0) continue;
 
+            // the date decides the instalment, and so the interest: it can't be guessed
+            var paidOn = payment.TenderDate ?? throw new BusinessRuleException(
+                $"A tax payment of Rs {payment.Amount:N0} in this AIS has no readable date, so its instalment can't be worked out. Correct the file or enter the payment by hand.", 400);
             int instNum = 1;
-            if (payment.TenderDate.Month > 9 || payment.TenderDate.Month <= 3)
+            if (paidOn.Month > 9 || paidOn.Month <= 3)
             {
-                instNum = (payment.TenderDate.Month == 12 && payment.TenderDate.Day <= 15) ? 3 : 4;
+                instNum = (paidOn.Month == 12 && paidOn.Day <= 15) ? 3 : 4;
             }
-            else if (payment.TenderDate.Month > 6)
+            else if (paidOn.Month > 6)
             {
-                instNum = (payment.TenderDate.Month == 9 && payment.TenderDate.Day <= 15) ? 2 : 3;
+                instNum = (paidOn.Month == 9 && paidOn.Day <= 15) ? 2 : 3;
             }
             else
             {
@@ -250,7 +253,7 @@ public class AdvanceTaxService(IAppDbContext db) : IAdvanceTaxService
             targetInst.AmountPaid += payment.Amount;
             targetInst.ChallanBsrCode = payment.BsrCode;
             targetInst.ChallanNumber = payment.ChallanNumber;
-            targetInst.ChallanDate = payment.TenderDate;
+            targetInst.ChallanDate = paidOn;
             targetInst.IsPaid = targetInst.AmountPaid > 0;
             targetInst.ShortfallAmount = Math.Max(0m, targetInst.CumulativeTargetAmount - targetInst.AmountPaid);
             targetInst.UpdatedAt = DateTime.UtcNow;

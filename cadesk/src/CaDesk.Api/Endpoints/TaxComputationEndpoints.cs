@@ -51,7 +51,7 @@ public static class TaxComputationEndpoints
         g.MapPost("/computations/import-ais", async (ImportAisToComputationRequest req, ClaimsPrincipal user, TaxComputationService svc, CancellationToken ct) =>
         {
             var userId = user.RequiredUserId();
-            var comp = await svc.ImportAisToComputationAsync(req.ClientId, req.AisJson, userId, ct);
+            var comp = await svc.ImportAisToComputationAsync(req.ClientId, req.AisJson, req.FinancialYear, userId, ct);
             return Results.Created($"/api/tax/computations/{comp.Id}", comp);
         }).RequirePermission(Perms.ComputationsRun);
 

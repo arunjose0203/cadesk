@@ -78,7 +78,7 @@ public record RelatedPartySummaryDto(
     int TotalParties,
     int TotalTransactions,
     decimal TotalVolumeInr,
-    decimal ArmLengthComplianceRate,
+    decimal? ArmLengthComplianceRate,
     int SpecialResolutionRequiredCount,
     int AuditCommitteeApprovedCount,
     int Sec40A2bRiskCount,

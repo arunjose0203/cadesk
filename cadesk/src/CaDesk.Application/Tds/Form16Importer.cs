@@ -23,6 +23,8 @@ public static partial class Form16Importer
     [GeneratedRegex(@"(?<!\d)([0-9]{7})(?!\d)")]
     private static partial Regex BsrMatch();
 
+    private const string YearMissing = "This file does not say which year it is for. Choose the year and import it again.";
+
     public static ImportForm16Result Parse(
         string content,
         string? defaultFormType = null,
@@ -38,16 +40,18 @@ public static partial class Form16Importer
             .ToList();
 
         if (lines.Count > 0 && lines.Any(l => l.Contains("^FH^") || l.Contains("^BH^") || l.Contains("^CD^") || l.Contains("^DD^")))
-            return ParseNsdlTxt(lines);
+            return ParseNsdlTxt(lines, NullIfBlank(defaultFinancialYear));
 
         if (lines.Count > 1 && lines[0].Contains(',') &&
             (lines[0].Contains("PAN", StringComparison.OrdinalIgnoreCase) || lines[0].Contains("Amount", StringComparison.OrdinalIgnoreCase)))
-            return ParseCsv(lines, defaultFormType, defaultFinancialYear, defaultQuarter);
+            return ParseCsv(lines, defaultFormType, NullIfBlank(defaultFinancialYear), defaultQuarter);
 
-        return ParseTracesCertificateText(content, defaultFormType, defaultFinancialYear, defaultQuarter);
+        return ParseTracesCertificateText(content, defaultFormType, NullIfBlank(defaultFinancialYear), defaultQuarter);
     }
 
-    private static ImportForm16Result ParseNsdlTxt(List<string> lines)
+    private static string? NullIfBlank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+
+    private static ImportForm16Result ParseNsdlTxt(List<string> lines, string? defaultFy)
     {
         var warnings = new List<string>();
         var errors = new List<string>();
@@ -159,7 +163,7 @@ public static partial class Form16Importer
                 deductions.Add(new ImportedTdsDeductionRow(
                     FormType: formType ?? "26Q",
                     Quarter: quarter ?? "Q1",
-                    FinancialYear: fy ?? "2026-27",
+                    FinancialYear: fy ?? defaultFy ?? "",
                     DeducteePan: string.IsNullOrWhiteSpace(pan) ? "PANNOTAVBL" : pan,
                     DeducteeName: name,
                     Section: MapImportedSectionToCaDesk(secCode, formType ?? "26Q"),
@@ -178,6 +182,9 @@ public static partial class Form16Importer
 
         if (deductions.Count == 0 && challans.Count == 0)
             errors.Add("No BH/CD/DD records could be parsed from the NSDL RPU text file.");
+
+        fy ??= defaultFy;
+        if (fy is null && errors.Count == 0) errors.Add(YearMissing);
 
         return new ImportForm16Result("nsdl_rpu_txt", deductorTan, deductorName, fy, quarter, formType, challans, deductions, warnings, errors, 0, 0, false);
     }
@@ -229,7 +236,7 @@ public static partial class Form16Importer
             string Get(int idx) => idx >= 0 && idx < cols.Count ? cols[idx].Trim() : "";
 
             var form = Get(iForm) is { Length: > 0 } fv ? fv.ToUpperInvariant() : (defaultForm ?? "26Q");
-            var fy = Get(iFy) is { Length: > 0 } yv ? yv : (defaultFy ?? "2026-27");
+            var fy = Get(iFy) is { Length: > 0 } yv ? yv : (defaultFy ?? "");
             var qtr = Get(iQtr) is { Length: > 0 } qv ? qv.ToUpperInvariant() : (defaultQtr ?? "Q1");
             var pan = Get(iPan).ToUpperInvariant();
             if (string.IsNullOrEmpty(pan)) pan = "PANNOTAVBL";
@@ -271,6 +278,8 @@ public static partial class Form16Importer
             deds.Add(new ImportedTdsDeductionRow(form, qtr, fy, pan, name, sec, payDt, dedDt, amt, rate, tds, cert, normBsr, normSerial, chalDt));
         }
 
+        if (deds.Any(d => d.FinancialYear.Length == 0)) errors.Add(YearMissing);
+
         var challans = challanAgg.Select(kv => new ImportedTdsChallanRow(
             kv.Key.Bsr, kv.Key.Serial, kv.Key.Date, TdsMinorHead.Regular200,
             Math.Ceiling(kv.Value.Tax), 0m, 0m, Math.Ceiling(kv.Value.Tax), false, false)).ToList();
@@ -297,7 +306,10 @@ public static partial class Form16Importer
         var deducteePan = labelledPan.Success ? labelledPan.Groups[1].Value.ToUpperInvariant() : pans.LastOrDefault() ?? "PANNOTAVBL";
 
         var ayMatch = Regex.Match(text, @"Assessment\s*Year\s*[:\-]?\s*(\d{4})\s*-\s*(\d{2,4})", RegexOptions.IgnoreCase);
-        var fy = defaultFy ?? "2026-27";
+        var fyMatch = Regex.Match(text, @"(?:Tax|Financial)\s*Year\s*[:\-]?\s*(\d{4})\s*-\s*(\d{2,4})", RegexOptions.IgnoreCase);
+        var fy = defaultFy;
+        if (fyMatch.Success && int.TryParse(fyMatch.Groups[1].Value, out var fyFrom))
+            fy = $"{fyFrom:D4}-{(fyFrom + 1) % 100:D2}";
         if (ayMatch.Success && int.TryParse(ayMatch.Groups[1].Value, out var ayStart))
             fy = $"{ayStart - 1:D4}-{ayStart % 100:D2}";
 
@@ -328,6 +340,8 @@ public static partial class Form16Importer
             challans.Add(new(bsr, ser, dt, TdsMinorHead.Regular200, Math.Ceiling(tds), 0m, 0m, Math.Ceiling(tds), false, false));
         }
 
+        if (fy is null) errors.Add(YearMissing);
+
         if (amt <= 0m && tds <= 0m)
         {
             errors.Add("Could not detect Form 16 / 16A amounts from the pasted text. Use NSDL RPU .txt, CaDesk CSV template, or TRACES certificate summary containing Amount Paid/Credited and Tax Deducted.");
@@ -344,7 +358,7 @@ public static partial class Form16Importer
         var rowDate = chalDt ?? DateOnly.FromDateTime(DateTime.UtcNow);
         var deds = new List<ImportedTdsDeductionRow>
         {
-            new(form, quarter, fy, deducteePan, deducteeName, sec, rowDate, rowDate, amt, rate, tds, certNo, bsr, ser, chalDt)
+            new(form, quarter, fy ?? "", deducteePan, deducteeName, sec, rowDate, rowDate, amt, rate, tds, certNo, bsr, ser, chalDt)
         };
 
         return new ImportForm16Result("traces_certificate_text", tan, null, fy, quarter, form, challans, deds, warnings, errors, 0, 0, false);

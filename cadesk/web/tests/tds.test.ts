@@ -2,7 +2,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  TDS_FINANCIAL_YEARS,
   TDS_SECTION_OPTIONS,
   TDS_STATE_CODES,
   form16TemplateCsv,
@@ -55,7 +54,6 @@ test('State codes and canonical TdsSection keys cover Protean FVU requirements',
   assert.equal(TDS_STATE_CODES.length, 36)
   assert.equal(TDS_STATE_CODES.some((s) => s.code === '16' && s.name.includes('Kerala')), true)
   assert.equal(TDS_STATE_CODES.some((s) => s.code === '08'), false)
-  assert.equal(TDS_FINANCIAL_YEARS[0], '2026-27')
 
   const values = new Set(TDS_SECTION_OPTIONS.map((o) => o.value))
   for (const key of ['192_salary', '194C_company', '194C_other', '194J_tech', '194J_fees', '194I_land', '194I_plant', '195']) {

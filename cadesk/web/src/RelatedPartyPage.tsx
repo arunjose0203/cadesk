@@ -1,4 +1,7 @@
 import { useState, useEffect, useMemo, useCallback, type FormEvent } from 'react'
+import { FyOptions } from './shell/FyOptions'
+import { percentOrDash } from './shell/percent'
+import { currentFinancialYear } from './shell/years'
 import {
   relatedPartyApi,
   api,
@@ -46,7 +49,7 @@ const TP_METHODS = ['CUP', 'ResalePriceMethod', 'CostPlusMethod', 'TNMM', 'Indep
 export function RelatedPartyPage() {
   const [clients, setClients] = useState<Client[]>([])
   const [selectedClientId, setSelectedClientId] = useState<string>('')
-  const [selectedFy, setSelectedFy] = useState<string>('2024-25')
+  const [selectedFy, setSelectedFy] = useState<string>(() => currentFinancialYear().fy)
 
   // Data states
   const [summary, setSummary] = useState<RelatedPartySummaryDto | null>(null)
@@ -80,7 +83,7 @@ export function RelatedPartyPage() {
   })
 
   const [txForm, setTxForm] = useState<Partial<SaveRelatedPartyTransactionRequest>>({
-    financialYear: '2024-25',
+    financialYear: currentFinancialYear().fy,
     transactionDate: new Date().toISOString().substring(0, 10),
     transactionType: 'SaleOfGoods',
     currency: 'INR',
@@ -94,7 +97,7 @@ export function RelatedPartyPage() {
   })
 
   const [omniForm, setOmniForm] = useState<Partial<SaveOmnibusApprovalRequest>>({
-    financialYear: '2024-25',
+    financialYear: currentFinancialYear().fy,
     auditCommitteeMeetingDate: new Date().toISOString().substring(0, 10),
     validityPeriodTo: new Date(new Date().getFullYear() + 1, 2, 31).toISOString().substring(0, 10),
     maximumApprovedLimit: 0
@@ -338,9 +341,7 @@ export function RelatedPartyPage() {
             onChange={(e) => setSelectedFy(e.target.value)}
             className="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white font-medium text-gray-700 shadow-sm"
           >
-            <option value="2024-25">FY 2024-25</option>
-            <option value="2023-24">FY 2023-24</option>
-            <option value="2022-23">FY 2022-23</option>
+            <FyOptions />
           </select>
 
           <button
@@ -393,7 +394,7 @@ export function RelatedPartyPage() {
           <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-center justify-between">
             <div>
               <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Arm's Length Compliance</p>
-              <h3 className="text-2xl font-bold text-emerald-700 mt-1">{summary.armLengthComplianceRate}%</h3>
+              <h3 className="text-2xl font-bold text-emerald-700 mt-1">{percentOrDash(summary.armLengthComplianceRate)}</h3>
               <p className="text-xs text-emerald-600 mt-1">Benchmarked under TP methods</p>
             </div>
             <div className="p-3 bg-emerald-50 text-emerald-600 rounded-lg">

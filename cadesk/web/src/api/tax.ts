@@ -742,7 +742,7 @@ export const taxApi = {
   get: (id: string) => api<TaxComputationDto>(`/api/tax/computations/${id}`),
   updateStatus: (id: string, status: string) => api<TaxComputationDto>(`/api/tax/computations/${id}/status?status=${encodeURIComponent(status)}`, { method: 'PUT' }),
   delete: (id: string) => api<void>(`/api/tax/computations/${id}`, { method: 'DELETE' }),
-  importAis: (req: { clientId: string; aisJson: string }) =>
+  importAis: (req: { clientId: string; aisJson: string; financialYear?: string }) =>
     api<TaxComputationDto>('/api/tax/computations/import-ais', { method: 'POST', body: JSON.stringify(req) }),
   exportItr1: (id: string, req: ExportItrJsonRequest = {}) =>
     api<IncomeTaxJsonExportResult>(`/api/tax/computations/${id}/export-itr1`, { method: 'POST', body: JSON.stringify(req) }),

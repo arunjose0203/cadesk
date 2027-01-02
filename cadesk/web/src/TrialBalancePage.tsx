@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react'
+import { FyOptions } from './shell/FyOptions'
+import { assessmentYearOf, lastFinishedFinancialYear } from './shell/years'
 import {
   trialBalanceApi,
   api,
@@ -85,7 +87,7 @@ const FIXED_ASSET_BLOCKS = [
 export function TrialBalancePage({ can }: { can?: (p: string) => boolean }) {
   const [clients, setClients] = useState<Client[]>([])
   const [selectedClientId, setSelectedClientId] = useState<string>('')
-  const [selectedFy, setSelectedFy] = useState<string>('2024-25')
+  const [selectedFy, setSelectedFy] = useState<string>(() => lastFinishedFinancialYear())
   const [imports, setImports] = useState<TrialBalanceImportDto[]>([])
   const [activeImport, setActiveImport] = useState<TrialBalanceImportDto | null>(null)
   const [loading, setLoading] = useState<boolean>(false)
@@ -501,10 +503,7 @@ export function TrialBalancePage({ can }: { can?: (p: string) => boolean }) {
             onChange={e => setSelectedFy(e.target.value)}
             style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid var(--border-subtle)', fontSize: '14px', background: 'var(--card)' }}
           >
-            <option value="2024-25">2024-25 (AY 2025-26)</option>
-            <option value="2023-24">2023-24 (AY 2024-25)</option>
-            <option value="2022-23">2022-23 (AY 2023-24)</option>
-            <option value="2021-22">2021-22 (AY 2022-23)</option>
+            <FyOptions label={fy => `${fy} (AY ${assessmentYearOf(fy)})`} />
           </select>
         </div>
 

@@ -277,7 +277,7 @@ public static class Itr3JsonBuilder
         };
 
         var (dpm, doa, dep) = BuildDepreciationSchedules(bizEquivalentReq, bizEquivalentRes, isItr3: true);
-        var schedS = BuildScheduleS(input, active, client, req);
+        var schedS = BuildScheduleS(input, active, issues, "$.ITR.ITR3.ScheduleS");
         var schedHp = BuildScheduleHp(input, active, client, req, issues);
         var (schedCg, sched112A, schedVda) = BuildCapitalGainsAndVda(input, active, isItr3: true);
         var schedOs = BuildScheduleOs(input, active, isItr3: true);

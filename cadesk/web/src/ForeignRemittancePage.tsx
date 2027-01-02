@@ -1,4 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, type FormEvent } from 'react'
+import { FyOptions } from './shell/FyOptions'
+import { currentFinancialYear, lastFinishedFinancialYear } from './shell/years'
 import { HtmlPreview } from './components/HtmlPreview'
 import { downloadAsPdfFromHtml } from './components/htmlPdf'
 import {
@@ -63,7 +65,7 @@ export function ForeignRemittancePage() {
   const [clients, setClients] = useState<Client[]>([])
 
   // Filters
-  const [selectedFy, setSelectedFy] = useState<string>('2024-25')
+  const [selectedFy, setSelectedFy] = useState<string>(() => currentFinancialYear().fy)
   const [selectedStatus, setSelectedStatus] = useState<string>('')
   const [searchQuery, setSearchQuery] = useState('')
 
@@ -136,7 +138,7 @@ export function ForeignRemittancePage() {
 
   // Form states for FLA
   const [flaClientId, setFlaClientId] = useState('')
-  const [flaFy, setFlaFy] = useState('2024-25')
+  const [flaFy, setFlaFy] = useState(() => lastFinishedFinancialYear())
   const [flaCin, setFlaCin] = useState('')
   const [flaCompanyName, setFlaCompanyName] = useState('')
   const [flaPan, setFlaPan] = useState('')
@@ -167,7 +169,7 @@ export function ForeignRemittancePage() {
 
   // Form 15CA/15CB create form state
   const [createReq, setCreateReq] = useState<Partial<CreateForeignRemittanceRequest>>({
-    financialYear: '2024-25',
+    financialYear: currentFinancialYear().fy,
     remittanceCurrency: 'USD',
     exchangeRate: 0,
     rbiPurposeCode: 'P0802',
@@ -788,9 +790,7 @@ export function ForeignRemittancePage() {
                   onChange={e => setSelectedFy(e.target.value)}
                   className="p-2 border rounded-lg text-xs bg-slate-50"
                 >
-                  <option value="2024-25">FY 2024-25</option>
-                  <option value="2025-26">FY 2025-26</option>
-                  <option value="2023-24">FY 2023-24</option>
+                  <FyOptions />
                 </select>
                 <select
                   value={selectedStatus}
@@ -1181,7 +1181,9 @@ export function ForeignRemittancePage() {
               </div>
               <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
                 <span className="text-slate-500 text-xs">Pricing Guidelines</span>
-                <div className="text-xl font-bold font-mono text-emerald-700 mt-1">100% Compliant</div>
+                <div className={`text-xl font-bold font-mono mt-1 ${firmsSummary.pricingGuidelinesMetCount < firmsSummary.totalFilings ? 'text-rose-600' : 'text-emerald-700'}`}>
+                  {firmsSummary.totalFilings === 0 ? '–' : `${firmsSummary.pricingGuidelinesMetCount} of ${firmsSummary.totalFilings} met`}
+                </div>
                 <span className="text-[11px] text-slate-400 mt-0.5 block">Rule 21 DCF Floor</span>
               </div>
             </div>
@@ -2225,9 +2227,7 @@ export function ForeignRemittancePage() {
                     onChange={e => setFlaFy(e.target.value)}
                     className="w-full mt-1 p-2 border rounded bg-white font-bold"
                   >
-                    <option value="2024-25">FY 2024-25</option>
-                    <option value="2025-26">FY 2025-26</option>
-                    <option value="2023-24">FY 2023-24</option>
+                    <FyOptions />
                   </select>
                 </div>
                 <div>

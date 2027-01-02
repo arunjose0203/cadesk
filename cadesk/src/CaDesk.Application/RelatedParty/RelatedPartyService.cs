@@ -37,7 +37,7 @@ public class RelatedPartyService
         int totalTx = txList.Count;
         decimal totalVolume = txList.Sum(x => x.TransactionAmount);
         int armLengthCount = txList.Count(x => x.IsArmLength);
-        decimal complianceRate = totalTx > 0 ? Math.Round(((decimal)armLengthCount / totalTx) * 100m, 2) : 100m;
+        decimal? complianceRate = totalTx > 0 ? Math.Round(((decimal)armLengthCount / totalTx) * 100m, 2) : null;
         int specialResolutionCount = txList.Count(x => x.RequiresShareholderApproval);
         int approvedCount = txList.Count(x => x.AuditCommitteeApprovalStatus == "Approved" || x.AuditCommitteeApprovalStatus == "OmnibusApproved");
         int risk40a2bCount = txList.Count(x => x.Section40A2bRisk);

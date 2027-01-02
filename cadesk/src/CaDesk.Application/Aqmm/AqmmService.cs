@@ -446,67 +446,67 @@ public class AqmmService(IAppDbContext db, ITenantContext tenant)
         {
             "KYC_COMPLETION" => (
                 maxPoints,
-                "100% compliance verified via CA Desk Engagement Letters & PMLA Risk Assessment Desk (Sprint 19).",
+                "100% compliance verified via CA Desk Engagement Letters & PMLA Risk Assessment Desk.",
                 "Client Engagements DB & Digital Acceptance Audit Trail"
             ),
             "INDEPENDENCE_REGISTRY" => (
                 maxPoints,
-                "Centralized independence declarations recorded in Audit Committee & TCWG Registry (Sprint 34).",
+                "Centralized independence declarations recorded in Audit Committee & TCWG Registry.",
                 "Independence Affirmations Repository"
             ),
             "IT_SECURITY" => (
                 maxPoints,
-                "Cloud infrastructure secured with PostgreSQL Row-Level Security (two-lock isolation), daily AES-256 encrypted backups, ClamAV document scanning, and TOTP MFA (Sprint 48).",
+                "Cloud infrastructure secured with PostgreSQL Row-Level Security (two-lock isolation), daily AES-256 encrypted backups, ClamAV document scanning, and TOTP MFA.",
                 "DevOps Health & Security Config (RLS + ClamAV + AES-256)"
             ),
             "FEE_RELIANCE" => (
                 maxPoints,
-                "Client fee realization and timesheet margins monitored; no single client exceeds 15% threshold (Sprint 11).",
+                "Client fee realization and timesheet margins monitored; no single client exceeds 15% threshold.",
                 "Billing, Invoicing & Timesheet Ledger"
             ),
             "CLIENT_PORTAL" => (
                 maxPoints,
-                "Client Self-Service Portal active with ticketing SLA and 2-way resolution audit trail (Sprint 13).",
+                "Client Self-Service Portal active with ticketing SLA and 2-way resolution audit trail.",
                 "Client Portal Desk & Ticket Archive"
             ),
             "RESOURCE_ALLOCATION" => (
                 maxPoints,
-                "Engagement workload balanced across partners, managers, and article assistants via Timesheet Desk (Sprint 11).",
+                "Engagement workload balanced across partners, managers, and article assistants via Timesheet Desk.",
                 "Staff Billable Utilization Ledger"
             ),
             "SQC1_FRAMEWORK" => (
                 maxPoints,
-                "Comprehensive SQC 1 framework implemented with 60-day immutable archival lock and pre-issuance quality checklist (Sprint 28).",
+                "Comprehensive SQC 1 framework implemented with 60-day immutable archival lock and pre-issuance quality checklist.",
                 "Digital Workpapers & SQC 1 Archival Lock Engine"
             ),
             "MATERIALITY_CALC" => (
                 maxPoints,
-                "Standardized materiality benchmarks (5% PBT, 0.5% Revenue, 1% Assets) linked to Trial Balance (Sprint 15).",
+                "Standardized materiality benchmarks (5% PBT, 0.5% Revenue, 1% Assets) linked to Trial Balance.",
                 "Statutory Audit Workspace Materiality Calculations"
             ),
             "EQR_REVIEWS" => (
                 maxPoints,
-                "Mandatory EQR reviewer sign-off enforced before report issuance with hot/cold review logs (Sprint 28).",
+                "Mandatory EQR reviewer sign-off enforced before report issuance with hot/cold review logs.",
                 "EQR Reviewer Clearance Register"
             ),
             "SA230_DOSSIER" => (
                 maxPoints,
-                "Standard analytical lead schedules A–Q with SHA-256 cryptographic seal and 7-year retention enforcement (Sprint 43).",
+                "Standard analytical lead schedules A–Q with SHA-256 cryptographic seal and 7-year retention enforcement.",
                 "SA 230 Digital Audit Dossier Vault"
             ),
             "AUTOMATED_AUDIT_TOOLS" => (
                 maxPoints,
-                "Universal TB Importer, 7-rule forensic bank analyzer, and Schedule III 11 mandatory ratios active (Sprint 42 & 44).",
+                "Universal TB Importer, 7-rule forensic bank analyzer, and Schedule III 11 mandatory ratios active.",
                 "Universal TB Hub & Forensic Bank Engine"
             ),
             "SA505_CONFIRMATIONS" => (
                 maxPoints,
-                "Automated SA 505 external confirmations desk with tokenized third-party portal and alternative procedures (Sprint 45).",
+                "Automated SA 505 external confirmations desk with tokenized third-party portal and alternative procedures.",
                 "SA 505 Confirmation Campaigns Desk"
             ),
             "SA700_REPORTING" => (
                 maxPoints,
-                "Automated SA 700/701 opinion drafting engine with Rule 11(g) audit trail verification and 18-digit UDIN validator (Sprint 46).",
+                "Automated SA 700/701 opinion drafting engine with Rule 11(g) audit trail verification and 18-digit UDIN validator.",
                 "ICAI Independent Auditor's Report Engine"
             ),
             _ => (0, "Manual evaluation required.", "Firm Records")

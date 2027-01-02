@@ -129,4 +129,4 @@ public record TaxComputationDto(
     TrustTaxResultDto? TrustComputation = null
 );
 
-public record ImportAisToComputationRequest(Guid ClientId, string AisJson);
+public record ImportAisToComputationRequest(Guid ClientId, string AisJson, string? FinancialYear = null);

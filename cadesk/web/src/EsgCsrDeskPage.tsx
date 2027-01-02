@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, type FormEvent } from 'react'
+import { currentFinancialYear } from './shell/years'
 import { HtmlPreview } from './components/HtmlPreview'
 import { downloadAsPdfFromHtml } from './components/htmlPdf'
 import {
@@ -82,7 +83,7 @@ export function EsgCsrDeskPage() {
 
   // Assessment Form State
   const [formAssessmentClient, setFormAssessmentClient] = useState<string>('')
-  const [formFy, setFormFy] = useState<string>('2024-25')
+  const [formFy, setFormFy] = useState<string>(() => currentFinancialYear().fy)
   const [formNetWorth, setFormNetWorth] = useState<number>(0)
   const [formTurnover, setFormTurnover] = useState<number>(0)
   const [formNpPrev, setFormNpPrev] = useState<number>(0)
@@ -111,7 +112,7 @@ export function EsgCsrDeskPage() {
 
   // BRSR Form State
   const [brsrClient, setBrsrClient] = useState('')
-  const [brsrFy, setBrsrFy] = useState('2024-25')
+  const [brsrFy, setBrsrFy] = useState(() => currentFinancialYear().fy)
   const [brsrTurnoverCr, setBrsrTurnoverCr] = useState<number>(0)
   const [brsrDieselLitres, setBrsrDieselLitres] = useState<number>(0)
   const [brsrGasSm3, setBrsrGasSm3] = useState<number>(0)

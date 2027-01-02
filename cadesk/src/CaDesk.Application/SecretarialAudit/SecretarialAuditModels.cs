@@ -11,7 +11,7 @@ public record SecretarialAuditSummaryDto(
     int TotalQualificationsLogged,
     int DelayedFilingsCount,
     int MeetingIrregularitiesCount,
-    decimal AverageComplianceScore);
+    decimal? AverageComplianceScore);
 
 public record SecretarialAuditEngagementDto(
     Guid Id,
@@ -45,7 +45,7 @@ public record SecretarialAuditEngagementDto(
     int PartiallyCompliedCount,
     int NotApplicableCount,
     int QualificationsCount,
-    decimal OverallComplianceScore,
+    decimal? OverallComplianceScore,
     int TotalFilingsAudited,
     int FilingsDelayedCount,
     int TotalMeetingsAudited,

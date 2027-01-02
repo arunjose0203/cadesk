@@ -82,7 +82,7 @@ public record FixedAssetSummaryDto(
     decimal NetDeferredTaxLiability,
     int TotalVerifications,
     int VerifiedInLast12Months,
-    decimal VerificationCompliancePercent
+    decimal? VerificationCompliancePercent
 );
 
 public record SaveFixedAssetRequest(

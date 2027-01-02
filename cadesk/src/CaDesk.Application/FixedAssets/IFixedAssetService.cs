@@ -7,6 +7,7 @@ public interface IFixedAssetService
     Task<FixedAssetSummaryDto> GetSummaryAsync(Guid? clientId, string? financialYear, CancellationToken ct = default);
     Task<IReadOnlyList<FixedAssetDto>> GetAssetsAsync(Guid? clientId, AssetClass? assetClass, AssetStatus? status, CancellationToken ct = default);
     Task<FixedAssetDto?> GetAssetByIdAsync(Guid id, CancellationToken ct = default);
+    Task<string> GetNextAssetTagAsync(Guid clientId, int year, CancellationToken ct = default);
     Task<FixedAssetDto> CreateAssetAsync(SaveFixedAssetRequest request, CancellationToken ct = default);
     Task<FixedAssetDto> UpdateAssetAsync(Guid id, SaveFixedAssetRequest request, CancellationToken ct = default);
     Task<FixedAssetDto> DisposeAssetAsync(Guid id, DisposeAssetRequest request, CancellationToken ct = default);

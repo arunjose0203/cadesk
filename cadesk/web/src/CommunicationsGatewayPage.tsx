@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { percentOrDash } from './shell/percent'
 import {
   communicationsApi,
   type CommunicationsOverviewDto,
@@ -213,7 +214,7 @@ export default function CommunicationsGatewayPage({ isFeatureEnabled }: { isFeat
         <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: '8px', padding: '16px' }}>
           <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--muted)', marginBottom: '4px' }}>Delivery Success Rate</div>
           <div style={{ fontSize: '18px', fontWeight: 800, color: '#16a34a' }}>
-            {overview?.deliverySuccessRate ?? 100}%
+            {percentOrDash(overview?.deliverySuccessRate)}
           </div>
           <div style={{ fontSize: '11px', color: 'var(--muted)', marginTop: '6px' }}>
             {overview?.whatsAppStatus.failedCount ?? 0} failed / undelivered

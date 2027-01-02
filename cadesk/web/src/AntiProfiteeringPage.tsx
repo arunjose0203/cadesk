@@ -1,4 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
+import { FyOptions } from './shell/FyOptions'
+import { currentFinancialYear, fyEnd, fyStart } from './shell/years'
 import {
   antiProfiteeringApi,
   api,
@@ -23,7 +25,7 @@ type ClientPage = {
 export function AntiProfiteeringPage() {
   const [clients, setClients] = useState<Client[]>([])
   const [selectedClientId, setSelectedClientId] = useState<string>('')
-  const [selectedFy, setSelectedFy] = useState<string>('2024-25')
+  const [selectedFy, setSelectedFy] = useState<string>(() => currentFinancialYear().fy)
 
   // Notifications & Assessments
   const [notifications, setNotifications] = useState<GstRateNotificationDto[]>([])
@@ -62,12 +64,12 @@ export function AntiProfiteeringPage() {
     clientId: '',
     assessmentReference: '',
     title: 'Section 171 Anti-Profiteering Audit Review',
-    financialYear: '2024-25',
-    auditPeriodFrom: '2024-07-01',
-    auditPeriodTo: '2024-09-30',
+    financialYear: currentFinancialYear().fy,
+    auditPeriodFrom: fyStart(currentFinancialYear().fy),
+    auditPeriodTo: fyEnd(currentFinancialYear().fy),
     gstNotificationId: undefined,
     notificationReference: '',
-    rateCutEffectiveDate: '2024-07-01',
+    rateCutEffectiveDate: '',
     leadAuditorName: ''
   })
 
@@ -474,9 +476,7 @@ export function AntiProfiteeringPage() {
             onChange={e => setSelectedFy(e.target.value)}
             className="text-sm font-medium border border-slate-300 rounded-lg px-3 py-2 bg-white text-slate-700 shadow-sm focus:ring-2 focus:ring-amber-500 focus:outline-none"
           >
-            <option value="2025-26">FY 2025-26</option>
-            <option value="2024-25">FY 2024-25</option>
-            <option value="2023-24">FY 2023-24</option>
+            <FyOptions />
           </select>
 
           {/* Assessment Picker */}
@@ -501,11 +501,11 @@ export function AntiProfiteeringPage() {
                 assessmentReference: `APA-${selectedFy.substring(0, 4)}-${(assessments.length + 1).toString().padStart(3, '0')}`,
                 title: 'Section 171 Anti-Profiteering Audit Review',
                 financialYear: selectedFy,
-                auditPeriodFrom: '2024-07-01',
-                auditPeriodTo: '2024-09-30',
+                auditPeriodFrom: fyStart(selectedFy),
+                auditPeriodTo: fyEnd(selectedFy),
                 gstNotificationId: notifications.length > 0 ? notifications[0].id : undefined,
                 notificationReference: notifications.length > 0 ? notifications[0].notificationNumber : '',
-                rateCutEffectiveDate: notifications.length > 0 ? notifications[0].effectiveDate.substring(0, 10) : '2024-07-01',
+                rateCutEffectiveDate: notifications.length > 0 ? notifications[0].effectiveDate.substring(0, 10) : '',
                 leadAuditorName: ''
               })
               setShowAssessmentModal(true)

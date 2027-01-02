@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
+import { FyOptions } from './shell/FyOptions'
+import { lastFinishedFinancialYear, previousFinancialYear } from './shell/years'
 import {
   type Schedule3AssessmentDto,
   type Schedule3SummaryDto,
@@ -28,7 +30,7 @@ export function Schedule3DeskPage({ can }: { can: (p: string) => boolean }) {
   const [error, setError] = useState<string | null>(null)
 
   // Filters
-  const [filterFy, setFilterFy] = useState('2024-25')
+  const [filterFy, setFilterFy] = useState(() => lastFinishedFinancialYear())
   const [filterStatus, setFilterStatus] = useState('all')
 
   // Selected assessment
@@ -57,8 +59,8 @@ export function Schedule3DeskPage({ can }: { can: (p: string) => boolean }) {
   // New assessment input form
   const [newForm, setNewForm] = useState({
     clientId: '',
-    financialYear: '2024-25',
-    precedingFinancialYear: '2023-24',
+    financialYear: lastFinishedFinancialYear(),
+    precedingFinancialYear: previousFinancialYear(lastFinishedFinancialYear()),
     accountingStandard: 'Division I - AS (Non-Ind AS)',
     roundingUnit: 'Lakhs',
     totalIncomeCurrent: 0,
@@ -361,8 +363,7 @@ export function Schedule3DeskPage({ can }: { can: (p: string) => boolean }) {
                 onChange={e => setFilterFy(e.target.value)}
                 style={{ padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border-subtle)', fontSize: '12px' }}
               >
-                <option value="2024-25">FY 2024-25</option>
-                <option value="2023-24">FY 2023-24</option>
+                <FyOptions />
               </select>
               <select
                 value={filterStatus}
@@ -931,11 +932,10 @@ export function Schedule3DeskPage({ can }: { can: (p: string) => boolean }) {
                   <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', marginBottom: '4px' }}>Current FY</label>
                   <select
                     value={newForm.financialYear}
-                    onChange={e => setNewForm({ ...newForm, financialYear: e.target.value })}
+                    onChange={e => setNewForm({ ...newForm, financialYear: e.target.value, precedingFinancialYear: previousFinancialYear(e.target.value) })}
                     style={{ width: '100%', padding: '6px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                   >
-                    <option value="2024-25">2024-25</option>
-                    <option value="2023-24">2023-24</option>
+                    <FyOptions label={fy => fy} />
                   </select>
                 </div>
                 <div>
@@ -945,8 +945,7 @@ export function Schedule3DeskPage({ can }: { can: (p: string) => boolean }) {
                     onChange={e => setNewForm({ ...newForm, precedingFinancialYear: e.target.value })}
                     style={{ width: '100%', padding: '6px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                   >
-                    <option value="2023-24">2023-24</option>
-                    <option value="2022-23">2022-23</option>
+                    <FyOptions label={fy => fy} />
                   </select>
                 </div>
                 <div>

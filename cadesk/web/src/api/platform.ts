@@ -327,7 +327,7 @@ export type CommunicationsOverviewDto = {
   whatsAppStatus: MetaWhatsAppGatewayStatus
   emailStatus: TransactionalEmailGatewayStatus
   totalDispatched: number
-  deliverySuccessRate: number
+  deliverySuccessRate: number | null
   recentDispatches: NotificationItem[]
 }
 

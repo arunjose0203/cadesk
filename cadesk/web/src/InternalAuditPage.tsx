@@ -1,4 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
+import { FyOptions } from './shell/FyOptions'
+import { currentFinancialYear } from './shell/years'
 import {
   internalAuditApi,
   api,
@@ -41,7 +43,7 @@ const TESTING_METHODS = ['Inspection', 'Reperformance', 'Observation', 'Inquiry'
 export function InternalAuditPage() {
   const [clients, setClients] = useState<Client[]>([])
   const [selectedClientId, setSelectedClientId] = useState<string>('')
-  const [selectedFy, setSelectedFy] = useState<string>('2024-25')
+  const [selectedFy, setSelectedFy] = useState<string>(() => currentFinancialYear().fy)
 
   // Engagements
   const [engagements, setEngagements] = useState<InternalAuditEngagementDto[]>([])
@@ -78,8 +80,8 @@ export function InternalAuditPage() {
   // Form states
   const [engForm, setEngForm] = useState<SaveInternalAuditEngagementRequest & { populateTemplate: boolean }>({
     clientId: '',
-    financialYear: '2024-25',
-    auditPeriod: 'H2 FY 2024-25',
+    financialYear: currentFinancialYear().fy,
+    auditPeriod: `H2 FY ${currentFinancialYear().fy}`,
     title: 'Risk Based Internal Audit & IFC-FR Assessment',
     engagementLeadName: '',
     auditScopeDescription: 'Review of design and operating effectiveness of Internal Financial Controls over Financial Reporting (IFC-FR) as per Companies Act Sec 138 & 143(3)(i).',
@@ -606,9 +608,7 @@ export function InternalAuditPage() {
             onChange={e => setSelectedFy(e.target.value)}
             className="text-sm font-medium border border-slate-300 rounded-lg px-3 py-2 bg-white text-slate-700 shadow-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
           >
-            <option value="2025-26">FY 2025-26</option>
-            <option value="2024-25">FY 2024-25</option>
-            <option value="2023-24">FY 2023-24</option>
+            <FyOptions />
           </select>
 
           {/* Engagement Picker */}
@@ -631,7 +631,7 @@ export function InternalAuditPage() {
               setEngForm({
                 clientId: selectedClientId,
                 financialYear: selectedFy,
-                auditPeriod: 'H2 FY 2024-25',
+                auditPeriod: `H2 FY ${selectedFy}`,
                 title: 'Risk Based Internal Audit & IFC-FR Assessment',
                 engagementLeadName: '',
                 auditScopeDescription: 'Review of design and operating effectiveness of Internal Financial Controls over Financial Reporting (IFC-FR) as per Companies Act Sec 138 & 143(3)(i).',
