@@ -346,7 +346,7 @@ public static class AuditorReportEngine
 <body>
   <div class='header'>
     <h2 style='margin: 0; color: #1e3a8a;'>{Html.E(clientName.ToUpperInvariant())}</h2>
-    <div style='font-size: 14px; font-weight: 600;'>NOTES FORMING PART OF THE FINANCIAL STATEMENTS FOR THE YEAR ENDED 31 MARCH {Html.E(financialYear.Split('-').LastOrDefault())}</div>
+    <div style='font-size: 14px; font-weight: 600;'>NOTES FORMING PART OF THE FINANCIAL STATEMENTS FOR THE YEAR ENDED 31 MARCH {Html.E(CaDesk.Domain.Common.FinancialYearText.EndYear(financialYear))}</div>
   </div>
 
   <div class='note-title'>NOTE 1: CORPORATE INFORMATION</div>

@@ -218,12 +218,15 @@ public static class AdvanceTaxInterestEngine
             return;
         }
 
+        // section 234C looks at tax paid on or before each due date, so late tax helps only the later instalments
+        decimal PaidBy(DateOnly dueDate) => installments.Where(i => (i.ChallanDate ?? i.DueDate) <= dueDate).Sum(i => i.AmountPaid);
+
         if (isPresumptive)
         {
             if (installments.Count > 0)
             {
                 var inst = installments[0];
-                var shortfall = Math.Max(0m, assessedTax - inst.AmountPaid);
+                var shortfall = Math.Max(0m, assessedTax - PaidBy(inst.DueDate));
                 inst.ShortfallAmount = shortfall;
                 // 1% for 1 month on shortfall
                 inst.Interest234c = shortfall > 0m ? Math.Round(shortfall * 0.01m * 1m, 2) : 0m;
@@ -231,12 +234,10 @@ public static class AdvanceTaxInterestEngine
             return;
         }
 
-        decimal runningPaid = 0m;
-
         for (int i = 0; i < installments.Count; i++)
         {
             var inst = installments[i];
-            runningPaid += inst.AmountPaid;
+            var runningPaid = PaidBy(inst.DueDate);
 
             if (inst.InstallmentNumber == 1)
             {

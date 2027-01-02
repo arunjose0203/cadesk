@@ -279,7 +279,7 @@ public static class Itr3JsonBuilder
         var (dpm, doa, dep) = BuildDepreciationSchedules(bizEquivalentReq, bizEquivalentRes, isItr3: true);
         var schedS = BuildScheduleS(input, active, issues, "$.ITR.ITR3.ScheduleS");
         var schedHp = BuildScheduleHp(input, active, client, req, issues);
-        var (schedCg, sched112A, schedVda) = BuildCapitalGainsAndVda(input, active, isItr3: true);
+        var (schedCg, sched112A, schedVda) = BuildCapitalGainsAndVda(input, active, isItr3: true, issues);
         var schedOs = BuildScheduleOs(input, active, isItr3: true);
         var (cyla, bfla) = BuildCylaAndBfla(active, isItr3: true);
         var schedVia = BuildPersonalScheduleVia(input, active, isItr3: true);
@@ -453,7 +453,7 @@ public static class Itr3JsonBuilder
         itr3["PartB_TTI"] = partBTti;
 
         if (input.AdvanceTaxPaid + input.SelfAssessmentTaxPaid > 0m || (input.AdvanceTaxChallans is { Count: > 0 }))
-            itr3["ScheduleIT"] = BuildScheduleIt(bizEquivalentReq);
+            itr3["ScheduleIT"] = BuildScheduleIt(bizEquivalentReq, issues);
         var tds1 = BuildScheduleTds1(input, active, issues, "ITR.ITR3.ScheduleTDS1");
         if (tds1 is not null) itr3["ScheduleTDS1"] = tds1;
         var tds2 = BuildScheduleTds2(bizEquivalentReq, issues, "ITR.ITR3.ScheduleTDS2");

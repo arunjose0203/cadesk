@@ -37,7 +37,8 @@ public class RelatedPartyService
         int totalTx = txList.Count;
         decimal totalVolume = txList.Sum(x => x.TransactionAmount);
         int armLengthCount = txList.Count(x => x.IsArmLength);
-        decimal? complianceRate = totalTx > 0 ? Math.Round(((decimal)armLengthCount / totalTx) * 100m, 2) : null;
+        int benchmarked = txList.Count(x => x.IsBenchmarked);
+        decimal? complianceRate = benchmarked > 0 ? Math.Round(((decimal)armLengthCount / benchmarked) * 100m, 2) : null;
         int specialResolutionCount = txList.Count(x => x.RequiresShareholderApproval);
         int approvedCount = txList.Count(x => x.AuditCommitteeApprovalStatus == "Approved" || x.AuditCommitteeApprovalStatus == "OmnibusApproved");
         int risk40a2bCount = txList.Count(x => x.Section40A2bRisk);
@@ -233,6 +234,10 @@ public class RelatedPartyService
             _db.RelatedPartyTransactions.Add(tx);
         }
 
+        if (!await _db.RelatedPartyEntities.AnyAsync(x => x.Id == req.RelatedPartyId && x.ClientId == req.ClientId, ct))
+            throw new KeyNotFoundException("Related party not found for this client.");
+
+        await MoveOmnibusUseAsync(tx.OmnibusApprovalId, tx.TransactionAmount, req.OmnibusApprovalId, req.TransactionAmount, ct);
         tx.RelatedPartyId = req.RelatedPartyId;
         tx.FinancialYear = req.FinancialYear;
         tx.TransactionDate = req.TransactionDate;
@@ -244,7 +249,7 @@ public class RelatedPartyService
         tx.IsOrdinaryCourseOfBusiness = req.IsOrdinaryCourseOfBusiness;
         tx.ArmLengthMethod = req.ArmLengthMethod ?? "CUP";
         tx.BenchmarkArmLengthPrice = req.BenchmarkArmLengthPrice;
-        tx.AuditCommitteeApprovalStatus = req.AuditCommitteeApprovalStatus ?? "Approved";
+        tx.AuditCommitteeApprovalStatus = req.AuditCommitteeApprovalStatus ?? "Pending";
         tx.AuditCommitteeMeetingDate = req.AuditCommitteeMeetingDate;
         tx.OmnibusApprovalId = req.OmnibusApprovalId;
         tx.BoardResolutionDate = req.BoardResolutionDate;
@@ -257,18 +262,20 @@ public class RelatedPartyService
         // Perform statutory evaluation
         RelatedPartyEngine.EvaluateTransaction(tx, req.AnnualTurnoverBenchmark, req.NetWorthBenchmark);
 
-        // Track omnibus utilization if applicable
-        if (tx.OmnibusApprovalId.HasValue)
-        {
-            var omni = await _db.RelatedPartyOmnibusApprovals.FirstOrDefaultAsync(x => x.Id == tx.OmnibusApprovalId.Value && x.FirmId == firmId, ct);
-            if (omni != null)
-            {
-                omni.UtilizedAmount += tx.TransactionAmount;
-            }
-        }
-
         await _db.SaveChangesAsync(ct);
         return (await GetTransactionByIdAsync(tx.Id, ct))!;
+    }
+
+    /// <summary>Gives back what a deal used of its old omnibus limit and takes it from the new one, so an edit is never counted twice.</summary>
+    private async Task MoveOmnibusUseAsync(Guid? oldId, decimal oldAmount, Guid? newId, decimal newAmount, CancellationToken ct)
+    {
+        async Task AddAsync(Guid? id, decimal amount)
+        {
+            if (id is { } omnibusId && await _db.RelatedPartyOmnibusApprovals.FirstOrDefaultAsync(x => x.Id == omnibusId, ct) is { } omni)
+                omni.UtilizedAmount = Math.Max(0m, omni.UtilizedAmount + amount);
+        }
+        await AddAsync(oldId, -oldAmount);
+        await AddAsync(newId, newAmount);
     }
 
     public async Task<bool> DeleteTransactionAsync(Guid id, CancellationToken ct = default)
@@ -277,6 +284,7 @@ public class RelatedPartyService
         var tx = await _db.RelatedPartyTransactions.FirstOrDefaultAsync(x => x.Id == id && x.FirmId == firmId, ct);
         if (tx is null) return false;
 
+        await MoveOmnibusUseAsync(tx.OmnibusApprovalId, tx.TransactionAmount, null, 0m, ct);
         _db.RelatedPartyTransactions.Remove(tx);
         await _db.SaveChangesAsync(ct);
         return true;
@@ -294,7 +302,11 @@ public class RelatedPartyService
 
         tx.AuditCommitteeApprovalStatus = req.ApprovalStatus;
         if (req.MeetingDate.HasValue) tx.AuditCommitteeMeetingDate = req.MeetingDate.Value;
-        if (req.OmnibusApprovalId.HasValue) tx.OmnibusApprovalId = req.OmnibusApprovalId.Value;
+        if (req.OmnibusApprovalId.HasValue)
+        {
+            await MoveOmnibusUseAsync(tx.OmnibusApprovalId, tx.TransactionAmount, req.OmnibusApprovalId, tx.TransactionAmount, ct);
+            tx.OmnibusApprovalId = req.OmnibusApprovalId.Value;
+        }
         if (req.BoardDate.HasValue) tx.BoardResolutionDate = req.BoardDate.Value;
         if (req.ShareholdersDate.HasValue) tx.ShareholdersResolutionDate = req.ShareholdersDate.Value;
         tx.Status = "Approved";

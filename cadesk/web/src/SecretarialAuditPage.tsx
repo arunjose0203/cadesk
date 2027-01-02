@@ -97,7 +97,7 @@ export const SecretarialAuditPage: React.FC = () => {
     clauseCode: '',
     subjectArea: '',
     statutoryRequirement: '',
-    complianceStatus: 'Complied',
+    complianceStatus: 'NotReviewed',
     auditorRemarks: '',
     isQualification: false,
     deviationRisk: 'None',
@@ -712,6 +712,7 @@ export const SecretarialAuditPage: React.FC = () => {
                     className="px-2.5 py-1 text-xs border border-gray-300 rounded-lg bg-gray-50"
                   >
                     <option value="All">All Statuses</option>
+                    <option value="NotReviewed">Not Reviewed</option>
                     <option value="Complied">Complied</option>
                     <option value="NotComplied">Not Complied</option>
                     <option value="PartiallyComplied">Partially Complied</option>
@@ -726,7 +727,7 @@ export const SecretarialAuditPage: React.FC = () => {
                         clauseCode: '',
                         subjectArea: '',
                         statutoryRequirement: '',
-                        complianceStatus: 'Complied',
+                        complianceStatus: 'NotReviewed',
                         auditorRemarks: '',
                         isQualification: false,
                         deviationRisk: 'None',
@@ -779,6 +780,7 @@ export const SecretarialAuditPage: React.FC = () => {
                                   : 'bg-gray-100 text-gray-600 border-gray-300'
                               }`}
                           >
+                            <option value="NotReviewed">Not Reviewed</option>
                             <option value="Complied">Complied</option>
                             <option value="NotComplied">Not Complied</option>
                             <option value="PartiallyComplied">Partially Complied</option>
@@ -1619,6 +1621,7 @@ export const SecretarialAuditPage: React.FC = () => {
                     onChange={(e) => setCheckForm({ ...checkForm, complianceStatus: e.target.value })}
                     className="mt-1 w-full px-3 py-2 border rounded-lg bg-gray-50 text-sm"
                   >
+                    <option value="NotReviewed">Not Reviewed</option>
                     <option value="Complied">Complied</option>
                     <option value="NotComplied">Not Complied</option>
                     <option value="PartiallyComplied">Partially Complied</option>

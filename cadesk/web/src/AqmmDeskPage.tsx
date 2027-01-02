@@ -1,7 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { HtmlPreviewModal } from './components/HtmlPreview'
+import { FyOptions } from './shell/FyOptions'
+import { currentFinancialYear } from './shell/years'
 import {
   aqmmApi,
+  errorMessage,
   type AqmmAssessmentSummaryDto,
   type AqmmQuestionResponseDto,
   type AqmmGapAnalysisDto,
@@ -10,19 +13,13 @@ import {
   type CertifyAqmmAssessmentRequest
 } from './api'
 
-function currentIndianFyStart(): number {
-  const now = new Date()
-  return now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1
+type AqmmDeskPageProps = {
+  can?: (perm: string) => boolean
 }
 
-function formatFy(start: number): string {
-  return `${start}-${String((start + 1) % 100).padStart(2, '0')}`
-}
-
-export function AqmmDeskPage() {
-  const currentFyStart = currentIndianFyStart()
-  const fyOptions = [0, 1, 2, 3].map(offset => formatFy(currentFyStart - offset))
-  const [financialYear, setFinancialYear] = useState<string>(fyOptions[0])
+export function AqmmDeskPage({ can }: AqmmDeskPageProps) {
+  const canManage = can ? can('aqmm.manage') : true
+  const [financialYear, setFinancialYear] = useState<string>(() => currentFinancialYear().fy)
   const [summary, setSummary] = useState<AqmmAssessmentSummaryDto | null>(null)
   const [questions, setQuestions] = useState<AqmmQuestionResponseDto[]>([])
   const [gapAnalysis, setGapAnalysis] = useState<AqmmGapAnalysisDto | null>(null)
@@ -33,6 +30,7 @@ export function AqmmDeskPage() {
   const [savingCode, setSavingCode] = useState<string | null>(null)
   const [autoScoring, setAutoScoring] = useState<boolean>(false)
   const [toastMessage, setToastMessage] = useState<string | null>(null)
+  const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
   // Edit buffer for answers
   const [selectedScores, setSelectedScores] = useState<Record<string, number>>({})
@@ -50,6 +48,7 @@ export function AqmmDeskPage() {
   const loadData = useCallback(async () => {
     try {
       setLoading(true)
+      setErrorMsg(null)
       const [sum, qList, gap] = await Promise.all([
         aqmmApi.getCurrent(financialYear),
         aqmmApi.getQuestions(financialYear),
@@ -74,12 +73,12 @@ export function AqmmDeskPage() {
       setRemarksBuffer(remarks)
       setEvidenceBuffer(evidences)
 
-      if (sum.leadPartnerName) setPartnerName(sum.leadPartnerName)
-      if (sum.partnerMembershipNo) setMembershipNo(sum.partnerMembershipNo)
-      if (sum.firmRegistrationNo) setFrn(sum.firmRegistrationNo)
-      if (sum.udin) setUdin(sum.udin)
+      setPartnerName(sum.leadPartnerName ?? '')
+      setMembershipNo(sum.partnerMembershipNo ?? '')
+      setFrn(sum.firmRegistrationNo ?? '')
+      setUdin(sum.udin ?? '')
     } catch (err: unknown) {
-      alert(`Failed to load AQMM data: ${err instanceof Error ? err.message : 'Unknown error'}`)
+      setErrorMsg(errorMessage(err, 'Failed to load AQMM data.'))
     } finally {
       setLoading(false)
     }
@@ -92,11 +91,12 @@ export function AqmmDeskPage() {
   async function handleAutoScore() {
     try {
       setAutoScoring(true)
+      setErrorMsg(null)
       const res = await aqmmApi.autoScore(financialYear)
       setToastMessage(res.message)
       await loadData()
     } catch (err: unknown) {
-      alert(`Auto-evaluation failed: ${err instanceof Error ? err.message : 'Unknown error'}`)
+      setErrorMsg(errorMessage(err, 'Could not collect the evidence.'))
     } finally {
       setAutoScoring(false)
     }
@@ -105,6 +105,7 @@ export function AqmmDeskPage() {
   async function handleSaveQuestion(qCode: string) {
     try {
       setSavingCode(qCode)
+      setErrorMsg(null)
       const points = selectedScores[qCode] ?? 0
       const remarks = remarksBuffer[qCode] || null
       const evidence = evidenceBuffer[qCode] || null
@@ -121,7 +122,7 @@ export function AqmmDeskPage() {
       setGapAnalysis(gap)
       setToastMessage(`Saved response for ${qCode}. New Total: ${updated.totalScore}/600 (${updated.maturityLevel})`)
     } catch (err: unknown) {
-      alert(`Failed to save question ${qCode}: ${err instanceof Error ? err.message : 'Unknown error'}`)
+      setErrorMsg(errorMessage(err, `Failed to save question ${qCode}.`))
     } finally {
       setSavingCode(null)
     }
@@ -129,25 +130,26 @@ export function AqmmDeskPage() {
 
   async function handleCertify(e: React.FormEvent) {
     e.preventDefault()
-    if (!udin || udin.length !== 18) {
-      alert('Please enter a valid 18-digit ICAI UDIN.')
+    if (!udin || udin.trim().length !== 18) {
+      setErrorMsg('Please enter a valid 18-digit ICAI UDIN.')
       return
     }
 
     try {
       setCertifying(true)
+      setErrorMsg(null)
       const req: CertifyAqmmAssessmentRequest = {
         leadPartnerName: partnerName,
         partnerMembershipNo: membershipNo,
         firmRegistrationNo: frn,
-        udin: udin.toUpperCase()
+        udin: udin.trim().toUpperCase()
       }
       const updated = await aqmmApi.certify(req, financialYear)
       setSummary(updated)
-      setToastMessage(`🎉 AQMM Assessment certified under UDIN ${updated.udin}!`)
+      setToastMessage(`AQMM Assessment certified under UDIN ${updated.udin}.`)
       setActiveTab('questionnaire')
     } catch (err: unknown) {
-      alert(`Certification failed: ${err instanceof Error ? err.message : 'Unknown error'}`)
+      setErrorMsg(errorMessage(err, 'Certification failed.'))
     } finally {
       setCertifying(false)
     }
@@ -155,10 +157,11 @@ export function AqmmDeskPage() {
 
   async function handleDownloadDossier() {
     try {
+      setErrorMsg(null)
       const html = await aqmmApi.getDossierHtml(financialYear)
       setDossierPreviewHtml(html)
     } catch (err: unknown) {
-      alert(`Failed to generate dossier: ${err instanceof Error ? err.message : 'Unknown error'}`)
+      setErrorMsg(errorMessage(err, 'Failed to generate dossier.'))
     }
   }
 
@@ -193,22 +196,23 @@ export function AqmmDeskPage() {
 
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
           <select
+            aria-label="AQMM financial year"
             value={financialYear}
             onChange={e => setFinancialYear(e.target.value)}
             style={{ padding: '8px 12px', borderRadius: '6px', border: '1px solid var(--border-subtle)', fontSize: '13px', fontWeight: 600, background: 'var(--card)', color: 'var(--text)' }}
           >
-            {fyOptions.map((fy, i) => (
-              <option key={fy} value={fy}>FY {fy}{i === 0 ? ' (Current)' : ''}</option>
-            ))}
+            <FyOptions count={4} />
           </select>
 
-          <button
-            onClick={handleAutoScore}
-            disabled={autoScoring || loading}
-            style={{ padding: '8px 16px', background: '#0284c7', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 600, fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
-          >
-            <span>{autoScoring ? 'Evaluating Telemetry...' : '⚡ Auto-Evaluate from CA Desk'}</span>
-          </button>
+          {canManage && (
+            <button
+              onClick={handleAutoScore}
+              disabled={autoScoring || loading}
+              style={{ padding: '8px 16px', background: '#0284c7', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 600, fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+            >
+              <span>{autoScoring ? 'Collecting evidence…' : 'Collect evidence from CaDesk'}</span>
+            </button>
+          )}
 
           <button
             onClick={handleDownloadDossier}
@@ -219,7 +223,13 @@ export function AqmmDeskPage() {
         </div>
       </div>
 
-      {/* Toast Notification */}
+      {/* Toast & Error Notifications */}
+      {errorMsg && (
+        <div role="alert" style={{ padding: '12px 16px', background: 'var(--error-bg)', border: '1px solid var(--error-border)', borderRadius: '8px', marginBottom: '20px', color: 'var(--error-text)', fontSize: '13px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div>{errorMsg}</div>
+          <button onClick={() => setErrorMsg(null)} style={{ background: 'none', border: 'none', color: 'var(--error-text)', cursor: 'pointer', fontWeight: 700 }}>✕</button>
+        </div>
+      )}
       {toastMessage && (
         <div style={{ padding: '12px 16px', background: 'var(--success-bg)', border: '1px solid #86efac', borderRadius: '8px', marginBottom: '20px', color: 'var(--success-text)', fontSize: '13px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>{toastMessage}</div>
@@ -365,7 +375,7 @@ export function AqmmDeskPage() {
                         </span>
                         {q.isAutoEvaluated && (
                           <span style={{ fontSize: '10px', background: 'var(--success-bg)', color: 'var(--success-text)', padding: '2px 6px', borderRadius: '4px', fontWeight: 700 }}>
-                            ⚡ Auto-Evaluated by CA Desk
+                            Evidence from CaDesk
                           </span>
                         )}
                       </div>
@@ -439,15 +449,17 @@ export function AqmmDeskPage() {
                     </div>
                   </div>
 
-                  <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                    <button
-                      onClick={() => handleSaveQuestion(q.questionCode)}
-                      disabled={isSaving}
-                      style={{ padding: '6px 14px', background: '#0f172a', color: '#fff', border: 'none', borderRadius: '4px', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}
-                    >
-                      {isSaving ? 'Saving...' : 'Save Evaluation'}
-                    </button>
-                  </div>
+                  {canManage && (
+                    <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                      <button
+                        onClick={() => handleSaveQuestion(q.questionCode)}
+                        disabled={isSaving}
+                        style={{ padding: '6px 14px', background: '#0f172a', color: '#fff', border: 'none', borderRadius: '4px', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}
+                      >
+                        {isSaving ? 'Saving...' : 'Save Evaluation'}
+                      </button>
+                    </div>
+                  )}
                 </div>
               )
             })}
@@ -599,7 +611,7 @@ export function AqmmDeskPage() {
 
             <button
               type="submit"
-              disabled={certifying}
+              disabled={certifying || !canManage}
               style={{ width: '100%', padding: '10px', background: '#0f172a', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 700, fontSize: '14px', cursor: 'pointer' }}
             >
               {certifying ? 'Signing & Sealing Dossier...' : 'Lock & Certify AQMM Dossier'}

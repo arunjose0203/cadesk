@@ -224,40 +224,48 @@ public class AdvanceTaxService(IAppDbContext db) : IAdvanceTaxService
         if (parsed.TotalTds + parsed.TotalTcs > 0)
         {
             plan.EstimatedTdsTcs = parsed.TotalTds + parsed.TotalTcs;
-            plan.AssessedTax = Math.Max(0m, plan.EstimatedTaxBeforeCredits - plan.EstimatedTdsTcs);
+            plan.RecalculateAssessedTax();
         }
 
         var installments = plan.Installments.OrderBy(i => i.InstallmentNumber).ToList();
-        foreach (var payment in parsed.TaxPayments)
+        foreach (var inst in installments)
+            inst.CumulativeTargetAmount = Math.Round(plan.AssessedTax * (inst.TargetPercentage / 100m), 2);
+
+        var notes = new List<string>();
+        var yearStart = new DateOnly(AdvanceTaxInterestEngine.ParseYears(plan.FinancialYear).Item1, 4, 1);
+        var paid = new List<(AdvanceTaxInstallment Instalment, AisTaxPaymentEntry Payment, DateOnly On)>();
+        foreach (var payment in parsed.TaxPayments.Where(p => p.Amount > 0 && AnnualInformationStatementParser.IsAdvanceTax(p.ChallanType)))
         {
-            if (payment.Amount <= 0) continue;
-
             // the date decides the instalment, and so the interest: it can't be guessed
-            var paidOn = payment.TenderDate ?? throw new BusinessRuleException(
+            var on = payment.TenderDate ?? throw new BusinessRuleException(
                 $"A tax payment of Rs {payment.Amount:N0} in this AIS has no readable date, so its instalment can't be worked out. Correct the file or enter the payment by hand.", 400);
-            int instNum = 1;
-            if (paidOn.Month > 9 || paidOn.Month <= 3)
+            if (on < yearStart || on >= yearStart.AddYears(1))
             {
-                instNum = (paidOn.Month == 12 && paidOn.Day <= 15) ? 3 : 4;
+                notes.Add($"Rs {payment.Amount:N0} paid on {on:dd-MM-yyyy} is outside FY {plan.FinancialYear}, so it is not counted as advance tax.");
+                continue;
             }
-            else if (paidOn.Month > 6)
-            {
-                instNum = (paidOn.Month == 9 && paidOn.Day <= 15) ? 2 : 3;
-            }
-            else
-            {
-                instNum = 1;
-            }
-
-            var targetInst = installments.FirstOrDefault(i => i.InstallmentNumber == instNum) ?? installments.Last();
-            targetInst.AmountPaid += payment.Amount;
-            targetInst.ChallanBsrCode = payment.BsrCode;
-            targetInst.ChallanNumber = payment.ChallanNumber;
-            targetInst.ChallanDate = paidOn;
-            targetInst.IsPaid = targetInst.AmountPaid > 0;
-            targetInst.ShortfallAmount = Math.Max(0m, targetInst.CumulativeTargetAmount - targetInst.AmountPaid);
-            targetInst.UpdatedAt = DateTime.UtcNow;
+            paid.Add((installments.FirstOrDefault(i => on <= i.DueDate) ?? installments[^1], payment, on));
         }
+
+        // each instalment is set to what the AIS shows, never added to, so importing the same file again changes nothing
+        foreach (var group in paid.GroupBy(x => x.Instalment))
+        {
+            var inst = group.Key;
+            var last = group.MaxBy(x => x.On);
+            var total = group.Sum(x => x.Payment.Amount);
+            if (inst.AmountPaid > 0 && inst.AmountPaid != total)
+                notes.Add($"Instalment {inst.InstallmentNumber} was Rs {inst.AmountPaid:N0} and is now Rs {total:N0}, as the AIS shows.");
+            if (last.On > inst.DueDate && group.Any(x => x.On <= inst.DueDate))
+                notes.Add($"Part of instalment {inst.InstallmentNumber} was paid after {inst.DueDate:dd-MM-yyyy}. Section 234C interest is worked out as if all of it was late; check it by hand.");
+            inst.AmountPaid = total;
+            inst.ChallanBsrCode = last.Payment.BsrCode;
+            inst.ChallanNumber = last.Payment.ChallanNumber;
+            inst.ChallanDate = last.On;
+            inst.IsPaid = true;
+            inst.UpdatedAt = DateTime.UtcNow;
+        }
+        foreach (var note in notes.Where(n => plan.Notes?.Contains(n) != true))
+            plan.Notes = string.IsNullOrWhiteSpace(plan.Notes) ? note : $"{plan.Notes}\n{note}";
 
         AdvanceTaxInterestEngine.RecalculateSection234C(
             installments,

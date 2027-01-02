@@ -689,7 +689,7 @@ function Workspace() {
             {page === 'trial-balance' && can('trialbalance.read') && <TrialBalancePage can={can} />}
             {page === 'tax' && can('computations.run') && <TaxPage />}
             {page === 'audit-workspace' && can('audit.read') && <AuditWorkspacePage me={user} isFeatureEnabled={isFeatureEnabled} />}
-            {page === 'aqmm' && can('audit.read') && <AqmmDeskPage />}
+            {page === 'aqmm' && can('aqmm.read') && <AqmmDeskPage can={can} />}
             {page === 'gst-reconcile' && can('gst.read') && <GstReconciliationPage />}
             {page === 'tds' && can('tds.read') && <TdsPage />}
             {page === 'mca' && can('mca.read') && <McaCompliancePage />}

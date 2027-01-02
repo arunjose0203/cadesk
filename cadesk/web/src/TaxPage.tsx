@@ -146,7 +146,7 @@ export function TaxPage() {
       setImportingAis(true)
       setError(null)
       const res = await taxApi.importAis({ clientId: targetClient, aisJson: aisJsonPayload, financialYear: aisYear || undefined })
-      setSuccessMsg(`AIS successfully imported! AY ${res.assessmentYear} computed (Gross Salary: ${fmtInr(res.grossSalary)}, Other Sources: ${fmtInr(res.otherSourcesIncome)}).`)
+      setSuccessMsg(`AIS successfully imported! AY ${res.assessmentYear} computed (Gross Salary: ${fmtInr(res.grossSalary)}, Other Sources: ${fmtInr(res.otherSourcesIncome)}).${(res.notes ?? '').split('\n').slice(1).map((n) => ` ${n}`).join('')}`)
       setShowAisModal(false)
       setAisJsonPayload('')
       await loadComputations()

@@ -57,7 +57,7 @@ export function CostAuditPage() {
 
   // Head edit state
   const [selectedHead, setSelectedHead] = useState<CostRecordHeadDto | null>(null)
-  const [headStatus, setHeadStatus] = useState<string>('Compliant')
+  const [headStatus, setHeadStatus] = useState<string>('NotReviewed')
   const [headErp, setHeadErp] = useState<string>('SAP S/4HANA Material Ledger')
   const [headNotes, setHeadNotes] = useState<string>('')
   const [headDeficiency, setHeadDeficiency] = useState<string>('')
@@ -972,7 +972,7 @@ export function CostAuditPage() {
                                       : 'bg-gray-100 text-gray-600'
                                   }`}
                                 >
-                                  {h.status}
+                                  {h.status === 'NotReviewed' ? 'Not reviewed' : h.status}
                                 </span>
                               </td>
                               <td className="py-2.5 px-3 text-gray-600">{h.recordMaintenanceSystem}</td>
@@ -1649,6 +1649,7 @@ export function CostAuditPage() {
                   onChange={(e) => setHeadStatus(e.target.value)}
                   className="w-full border rounded px-3 py-1.5 bg-gray-50"
                 >
+                  <option value="NotReviewed">Not Reviewed</option>
                   <option value="Compliant">Compliant</option>
                   <option value="PartiallyCompliant">Partially Compliant</option>
                   <option value="NonCompliant">Non-Compliant</option>

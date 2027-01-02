@@ -38,11 +38,14 @@ public static class SecretarialAuditConstants
     public const string StatuteSebiIcdr = "SebiIcdr2018";
     public const string StatuteOtherLaws = "IndustrySpecificLaws";
 
-    // Compliance statuses
+    // Compliance statuses. Every item starts as not reviewed: only the auditor can say that a law was complied with.
+    public const string ComplianceNotReviewed = "NotReviewed";
     public const string ComplianceComplied = "Complied";
     public const string ComplianceNotComplied = "NotComplied";
     public const string CompliancePartiallyComplied = "PartiallyComplied";
     public const string ComplianceNotApplicable = "NotApplicable";
+    public static readonly string[] AllComplianceStatuses =
+        [ComplianceNotReviewed, ComplianceComplied, ComplianceNotComplied, CompliancePartiallyComplied, ComplianceNotApplicable];
 
     // Risk levels
     public const string RiskNone = "None";
@@ -111,6 +114,8 @@ public class SecretarialAuditEngagement : Entity, ITenantOwned
     public int PartiallyCompliedCount { get; set; }
     public int NotApplicableCount { get; set; }
     public int QualificationsCount { get; set; }
+    public int NotReviewedCount => TotalChecklistCount - CompliedCount - NotCompliedCount - PartiallyCompliedCount - NotApplicableCount;
+    public bool IsFullyReviewed => TotalChecklistCount > 0 && NotReviewedCount == 0;
     public decimal OverallComplianceScore { get; set; } // Percentage
 
     public int TotalFilingsAudited { get; set; }
@@ -140,7 +145,7 @@ public class SecretarialChecklistItem : Entity, ITenantOwned
     public string ClauseCode { get; set; } = "";
     public string SubjectArea { get; set; } = "";
     public string StatutoryRequirement { get; set; } = "";
-    public string ComplianceStatus { get; set; } = SecretarialAuditConstants.ComplianceComplied;
+    public string ComplianceStatus { get; set; } = SecretarialAuditConstants.ComplianceNotReviewed;
     public string AuditorRemarks { get; set; } = "";
     public bool IsQualification { get; set; }
     public string DeviationRisk { get; set; } = SecretarialAuditConstants.RiskNone;
@@ -335,8 +340,8 @@ public static class SecretarialAuditEngine
                 ClauseCode = "SEC-149",
                 SubjectArea = "Board Composition & Independent / Woman Directors",
                 StatutoryRequirement = "Company has optimum combination of executive and non-executive directors with at least one woman director (Sec 149(1)) and required independent directors (Sec 149(4)).",
-                ComplianceStatus = SecretarialAuditConstants.ComplianceComplied,
-                AuditorRemarks = "Verified MCA DIN records and Board Register.",
+                ComplianceStatus = SecretarialAuditConstants.ComplianceNotReviewed,
+                AuditorRemarks = "",
                 DeviationRisk = SecretarialAuditConstants.RiskNone
             },
             new()
@@ -347,8 +352,8 @@ public static class SecretarialAuditEngine
                 ClauseCode = "SEC-173",
                 SubjectArea = "Board Meetings & 120-Day Consecutive Gap Rule",
                 StatutoryRequirement = "Holding of minimum 4 board meetings in the financial year with no more than 120 days interval between consecutive meetings under Section 173(1).",
-                ComplianceStatus = SecretarialAuditConstants.ComplianceComplied,
-                AuditorRemarks = "Examined board minutes and attendance book.",
+                ComplianceStatus = SecretarialAuditConstants.ComplianceNotReviewed,
+                AuditorRemarks = "",
                 DeviationRisk = SecretarialAuditConstants.RiskNone
             },
             new()
@@ -359,8 +364,8 @@ public static class SecretarialAuditEngine
                 ClauseCode = "SEC-174",
                 SubjectArea = "Quorum of Board Meetings",
                 StatutoryRequirement = "Quorum of 1/3rd of total strength or two directors, whichever is higher, met at every meeting (Section 174).",
-                ComplianceStatus = SecretarialAuditConstants.ComplianceComplied,
-                AuditorRemarks = "Quorum verified against signed attendance rolls.",
+                ComplianceStatus = SecretarialAuditConstants.ComplianceNotReviewed,
+                AuditorRemarks = "",
                 DeviationRisk = SecretarialAuditConstants.RiskNone
             },
             new()
@@ -371,8 +376,8 @@ public static class SecretarialAuditEngine
                 ClauseCode = "SEC-177",
                 SubjectArea = "Audit Committee Constitution & Terms of Reference",
                 StatutoryRequirement = "Audit Committee properly constituted with minimum 3 directors, majority independent, with independent directors having financial literacy.",
-                ComplianceStatus = SecretarialAuditConstants.ComplianceComplied,
-                AuditorRemarks = "Charter and meeting minutes reviewed.",
+                ComplianceStatus = SecretarialAuditConstants.ComplianceNotReviewed,
+                AuditorRemarks = "",
                 DeviationRisk = SecretarialAuditConstants.RiskNone
             },
             new()
@@ -383,8 +388,8 @@ public static class SecretarialAuditEngine
                 ClauseCode = "SEC-178",
                 SubjectArea = "NRC & Stakeholders Relationship Committee",
                 StatutoryRequirement = "Nomination & Remuneration Committee and Stakeholders Relationship Committee constituted as per Section 178.",
-                ComplianceStatus = SecretarialAuditConstants.ComplianceComplied,
-                AuditorRemarks = "NRC policy on director appointment reviewed.",
+                ComplianceStatus = SecretarialAuditConstants.ComplianceNotReviewed,
+                AuditorRemarks = "",
                 DeviationRisk = SecretarialAuditConstants.RiskNone
             },
             new()
@@ -395,8 +400,8 @@ public static class SecretarialAuditEngine
                 ClauseCode = "SEC-180",
                 SubjectArea = "Restrictions on Board Powers & Borrowings Threshold",
                 StatutoryRequirement = "Borrowings within Section 180(1)(c) limits (paid-up capital + free reserves + securities premium) or covered by Special Resolution in General Meeting.",
-                ComplianceStatus = SecretarialAuditConstants.ComplianceComplied,
-                AuditorRemarks = "Inspected sanction letters and general meeting resolutions.",
+                ComplianceStatus = SecretarialAuditConstants.ComplianceNotReviewed,
+                AuditorRemarks = "",
                 DeviationRisk = SecretarialAuditConstants.RiskNone
             },
             new()
@@ -407,8 +412,8 @@ public static class SecretarialAuditEngine
                 ClauseCode = "SEC-185-186",
                 SubjectArea = "Loans to Directors & Corporate Investments/Guarantees",
                 StatutoryRequirement = "Compliance with Section 185 (prohibition on loans to directors) and Section 186 (60% paid-up capital/free reserves or 100% free reserves limits) and Form MBP-2 register.",
-                ComplianceStatus = SecretarialAuditConstants.ComplianceComplied,
-                AuditorRemarks = "MBP-2 register inspected and cross-verified with audited financials.",
+                ComplianceStatus = SecretarialAuditConstants.ComplianceNotReviewed,
+                AuditorRemarks = "",
                 DeviationRisk = SecretarialAuditConstants.RiskNone
             },
             new()
@@ -419,8 +424,8 @@ public static class SecretarialAuditEngine
                 ClauseCode = "SEC-188",
                 SubjectArea = "Related Party Transactions & Audit Committee Approvals",
                 StatutoryRequirement = "RPTs in ordinary course of business at arm's length or approved by Audit Committee / Board / General Meeting as applicable.",
-                ComplianceStatus = SecretarialAuditConstants.ComplianceComplied,
-                AuditorRemarks = "Form MBP-4 register and omnibus approvals checked.",
+                ComplianceStatus = SecretarialAuditConstants.ComplianceNotReviewed,
+                AuditorRemarks = "",
                 DeviationRisk = SecretarialAuditConstants.RiskNone
             },
             new()
@@ -431,8 +436,8 @@ public static class SecretarialAuditEngine
                 ClauseCode = "SEC-135",
                 SubjectArea = "Corporate Social Responsibility (CSR) 2% Obligation",
                 StatutoryRequirement = "CSR Committee constitution, annual action plan approval, and 2% average net profit expenditure or transfer to Schedule VII fund.",
-                ComplianceStatus = SecretarialAuditConstants.ComplianceComplied,
-                AuditorRemarks = "CSR report annexed to Board report verified.",
+                ComplianceStatus = SecretarialAuditConstants.ComplianceNotReviewed,
+                AuditorRemarks = "",
                 DeviationRisk = SecretarialAuditConstants.RiskNone
             },
             new()
@@ -443,8 +448,8 @@ public static class SecretarialAuditEngine
                 ClauseCode = "SEC-134",
                 SubjectArea = "Board's Report Mandatory Disclosures",
                 StatutoryRequirement = "Directors' Responsibility Statement, secretarial audit report annexure, IFC statements, and related party disclosures included in Board Report.",
-                ComplianceStatus = SecretarialAuditConstants.ComplianceComplied,
-                AuditorRemarks = "Draft Board's report reviewed for compliance.",
+                ComplianceStatus = SecretarialAuditConstants.ComplianceNotReviewed,
+                AuditorRemarks = "",
                 DeviationRisk = SecretarialAuditConstants.RiskNone
             },
 
@@ -457,8 +462,8 @@ public static class SecretarialAuditEngine
                 ClauseCode = "DEP-RULE-9A-9B",
                 SubjectArea = "Mandatory Dematerialization of Securities (PAS Rules)",
                 StatutoryRequirement = "All securities of the company held by promoters, directors, and KMPs are in dematerialized form as per Rule 9A/9B of Companies (Prospectus and Allotment) Rules.",
-                ComplianceStatus = SecretarialAuditConstants.ComplianceComplied,
-                AuditorRemarks = "ISIN allotment confirmed with NSDL/CDSL.",
+                ComplianceStatus = SecretarialAuditConstants.ComplianceNotReviewed,
+                AuditorRemarks = "",
                 DeviationRisk = SecretarialAuditConstants.RiskNone
             },
 
@@ -471,8 +476,8 @@ public static class SecretarialAuditEngine
                 ClauseCode = "FEMA-FCGPR",
                 SubjectArea = "Foreign Direct Investment (FDI) & Form FC-GPR Reporting",
                 StatutoryRequirement = "Reporting of FDI share allotments to RBI within 30 days of allotment via FIRMS portal (Form FC-GPR).",
-                ComplianceStatus = SecretarialAuditConstants.ComplianceComplied,
-                AuditorRemarks = "FDI reporting acknowledgments on FIRMS portal examined.",
+                ComplianceStatus = SecretarialAuditConstants.ComplianceNotReviewed,
+                AuditorRemarks = "",
                 DeviationRisk = SecretarialAuditConstants.RiskNone
             },
             new()
@@ -483,8 +488,8 @@ public static class SecretarialAuditEngine
                 ClauseCode = "FEMA-FLA",
                 SubjectArea = "Annual Return on Foreign Liabilities and Assets (FLA)",
                 StatutoryRequirement = "Filing of annual return on Foreign Liabilities and Assets (FLA) on or before 15th July with Reserve Bank of India.",
-                ComplianceStatus = SecretarialAuditConstants.ComplianceComplied,
-                AuditorRemarks = "FLIRMS acknowledgment checked.",
+                ComplianceStatus = SecretarialAuditConstants.ComplianceNotReviewed,
+                AuditorRemarks = "",
                 DeviationRisk = SecretarialAuditConstants.RiskNone
             },
             new()
@@ -509,8 +514,8 @@ public static class SecretarialAuditEngine
                 ClauseCode = "IND-LABOR-01",
                 SubjectArea = "Labor & Social Security Statutes (EPF, ESI, Gratuity)",
                 StatutoryRequirement = "Timely monthly deposit of statutory contributions under EPF Act, ESI Act, and Payment of Gratuity Act.",
-                ComplianceStatus = SecretarialAuditConstants.ComplianceComplied,
-                AuditorRemarks = "Challan proofs and compliance certificates reviewed.",
+                ComplianceStatus = SecretarialAuditConstants.ComplianceNotReviewed,
+                AuditorRemarks = "",
                 DeviationRisk = SecretarialAuditConstants.RiskNone
             },
             new()
@@ -521,8 +526,8 @@ public static class SecretarialAuditEngine
                 ClauseCode = "IND-ENV-01",
                 SubjectArea = "Environmental Protection & Pollution Control Consents",
                 StatutoryRequirement = "Valid Consent to Operate (CTO) / Consent to Establish (CTE) from State Pollution Control Board where applicable.",
-                ComplianceStatus = SecretarialAuditConstants.ComplianceComplied,
-                AuditorRemarks = "Pollution control board consent valid through 2026.",
+                ComplianceStatus = SecretarialAuditConstants.ComplianceNotReviewed,
+                AuditorRemarks = "",
                 DeviationRisk = SecretarialAuditConstants.RiskNone
             }
         };
@@ -540,8 +545,8 @@ public static class SecretarialAuditEngine
                     ClauseCode = "SEBI-LODR-17",
                     SubjectArea = "LODR Regulation 17 - Board Structure & Minimum Independent Directors",
                     StatutoryRequirement = "At least 50% of the Board consists of Non-Executive Directors and at least 1/3rd (or 50% if Chairman is Executive) are Independent Directors.",
-                    ComplianceStatus = SecretarialAuditConstants.ComplianceComplied,
-                    AuditorRemarks = "Board composition verified against SEBI LODR Regulation 17 criteria.",
+                    ComplianceStatus = SecretarialAuditConstants.ComplianceNotReviewed,
+                    AuditorRemarks = "",
                     DeviationRisk = SecretarialAuditConstants.RiskNone
                 },
                 new SecretarialChecklistItem
@@ -552,8 +557,8 @@ public static class SecretarialAuditEngine
                     ClauseCode = "SEBI-LODR-30",
                     SubjectArea = "LODR Regulation 30 - Material Event Disclosures to Stock Exchanges",
                     StatutoryRequirement = "Disclosure of events/information to stock exchanges within 30 minutes of board meeting closure or 24 hours of occurrence.",
-                    ComplianceStatus = SecretarialAuditConstants.ComplianceComplied,
-                    AuditorRemarks = "BSE/NSE announcements verified for prompt disclosure.",
+                    ComplianceStatus = SecretarialAuditConstants.ComplianceNotReviewed,
+                    AuditorRemarks = "",
                     DeviationRisk = SecretarialAuditConstants.RiskNone
                 },
                 new SecretarialChecklistItem
@@ -564,8 +569,8 @@ public static class SecretarialAuditEngine
                     ClauseCode = "SEBI-PIT-3-5",
                     SubjectArea = "SEBI Insider Trading - Structured Digital Database (SDD)",
                     StatutoryRequirement = "Maintenance of digital database (SDD) with timestamps and audit trail containing details of Unpublished Price Sensitive Information (UPSI).",
-                    ComplianceStatus = SecretarialAuditConstants.ComplianceComplied,
-                    AuditorRemarks = "Inspected automated SDD software logs and quarterly audit certificate.",
+                    ComplianceStatus = SecretarialAuditConstants.ComplianceNotReviewed,
+                    AuditorRemarks = "",
                     DeviationRisk = SecretarialAuditConstants.RiskNone
                 },
                 new SecretarialChecklistItem
@@ -576,8 +581,8 @@ public static class SecretarialAuditEngine
                     ClauseCode = "SEBI-SAST-29-30",
                     SubjectArea = "SEBI Takeover Regulations - Continual & Event Disclosures",
                     StatutoryRequirement = "Disclosures under Regulation 29 and Regulation 30/31 regarding acquisition/pledge of shares by promoters within statutory 2 days.",
-                    ComplianceStatus = SecretarialAuditConstants.ComplianceComplied,
-                    AuditorRemarks = "Cross-checked with depository data and exchange filings.",
+                    ComplianceStatus = SecretarialAuditConstants.ComplianceNotReviewed,
+                    AuditorRemarks = "",
                     DeviationRisk = SecretarialAuditConstants.RiskNone
                 }
             });
@@ -605,7 +610,7 @@ public static class SecretarialAuditEngine
         }
         else
         {
-            eng.OverallComplianceScore = 100m;
+            eng.OverallComplianceScore = 0m; // nothing applicable to score; shown as a dash
         }
 
         eng.TotalFilingsAudited = eng.McaFilings.Count;
@@ -628,10 +633,16 @@ public static class SecretarialAuditEngine
             .Where(c => c.IsQualification || c.ComplianceStatus == SecretarialAuditConstants.ComplianceNotComplied || c.ComplianceStatus == SecretarialAuditConstants.CompliancePartiallyComplied)
             .ToList();
 
+        if (!eng.IsFullyReviewed)
+        {
+            sb.AppendLine("*** DRAFT - NOT FOR SIGNING ***");
+            sb.AppendLine($"{eng.NotReviewedCount} of {eng.TotalChecklistCount} checklist items are not reviewed yet.");
+            sb.AppendLine();
+        }
         sb.AppendLine("================================================================================");
         sb.AppendLine("                               FORM NO. MR-3");
         sb.AppendLine("                         SECRETARIAL AUDIT REPORT");
-        sb.AppendLine("   FOR THE FINANCIAL YEAR ENDED 31ST MARCH, " + (eng.FinancialYear.Split('-').LastOrDefault() ?? "2025"));
+        sb.AppendLine("   FOR THE FINANCIAL YEAR ENDED 31ST MARCH, " + (CaDesk.Domain.Common.FinancialYearText.EndYear(eng.FinancialYear)));
         sb.AppendLine(" [Pursuant to Section 204(1) of the Companies Act, 2013 and Rule No. 9 of the");
         sb.AppendLine("  Companies (Appointment and Remuneration of Managerial Personnel) Rules, 2014]");
         sb.AppendLine("================================================================================");
@@ -651,7 +662,7 @@ public static class SecretarialAuditEngine
         sb.AppendLine($"and other records maintained by the Company and also the information provided by the Company, its");
         sb.AppendLine($"officers, agents and authorized representatives during the conduct of secretarial audit, I/We hereby");
         sb.AppendLine($"report that in my/our opinion, the company has, during the audit period covering the financial year");
-        sb.AppendLine($"ended on 31st March, {eng.FinancialYear.Split('-').LastOrDefault() ?? "2025"} complied with the statutory provisions listed hereunder:");
+        sb.AppendLine($"ended on 31st March, {CaDesk.Domain.Common.FinancialYearText.EndYear(eng.FinancialYear)} complied with the statutory provisions listed hereunder:");
         sb.AppendLine();
         sb.AppendLine("--------------------------------------------------------------------------------");
         sb.AppendLine("I. SPECIFIC STATUTES EXAMINED & REPORTED:");
@@ -681,7 +692,16 @@ public static class SecretarialAuditEngine
         sb.AppendLine("II. OBSERVATIONS, RESERVATIONS, ADVERSE REMARKS & QUALIFICATIONS:");
         sb.AppendLine("--------------------------------------------------------------------------------");
 
-        if (qualifications.Count == 0 && eng.FilingsDelayedCount == 0 && eng.MeetingDeficienciesCount == 0)
+        if (!eng.IsFullyReviewed)
+        {
+            sb.AppendLine("No opinion is given yet: the checklist has not been fully reviewed.");
+            sb.AppendLine();
+        }
+        if (!eng.IsFullyReviewed && qualifications.Count == 0 && eng.FilingsDelayedCount == 0 && eng.MeetingDeficienciesCount == 0)
+        {
+            // nothing noted so far, which is not the same as nothing found
+        }
+        else if (qualifications.Count == 0 && eng.FilingsDelayedCount == 0 && eng.MeetingDeficienciesCount == 0)
         {
             sb.AppendLine("During the period under review, the Company has complied with the provisions of the Act, Rules,");
             sb.AppendLine("Regulations, Guidelines, Standards, etc. mentioned above and no qualifications, reservations,");
@@ -749,7 +769,7 @@ public static class SecretarialAuditEngine
         sb.AppendLine($"Peer Review Cert No.: {eng.PeerReviewCertificateNumber}");
         sb.AppendLine($"UDIN: {eng.Udin ?? "UNASSIGNED - PENDING CERTIFICATION"}");
         sb.AppendLine($"Date: {(eng.CertifiedAt.HasValue ? eng.CertifiedAt.Value.ToString("dd-MM-yyyy") : DateTime.UtcNow.ToString("dd-MM-yyyy"))}");
-        sb.AppendLine($"Place: New Delhi");
+        sb.AppendLine("Place: ____________________");
         sb.AppendLine("================================================================================");
 
         return sb.ToString();

@@ -127,6 +127,7 @@ public partial class TaxComputationService(IAppDbContext db, ITenantContext tena
             AdvanceTaxPaid: parsed.TotalAdvanceTaxPaid,
             SelfAssessmentTaxPaid: parsed.TotalSelfAssessmentTaxPaid,
             Notes: $"Auto-imported from AIS JSON for PAN {parsed.Pan} (FY {parsed.FinancialYear})"
+                + string.Concat(parsed.Warnings.Distinct().Select(w => "\nCheck: " + w))
         );
 
         return await SaveComputationAsync(req, currentUserId, ct);

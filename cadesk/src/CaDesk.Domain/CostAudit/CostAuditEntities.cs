@@ -67,10 +67,12 @@ public static class CostAuditConstants
     public const string FilingStatusOverdue = "Overdue";
 
     // Cost Record Head Statuses
+    public const string HeadNotReviewed = "NotReviewed";
     public const string HeadCompliant = "Compliant";
     public const string HeadPartiallyCompliant = "PartiallyCompliant";
     public const string HeadNonCompliant = "NonCompliant";
     public const string HeadNotApplicable = "NotApplicable";
+    public static readonly string[] AllHeadStatuses = [HeadNotReviewed, HeadCompliant, HeadPartiallyCompliant, HeadNonCompliant, HeadNotApplicable];
 
     // Reconciliation Item Types
     public const string RecAddIncomeNotCosted = "Add_IncomeNotCosted";
@@ -148,13 +150,15 @@ public class CostAuditEngagement : Entity, ITenantOwned
     public decimal AuditedFinancialProfitInr { get; set; }
     public decimal ReconciledFinancialProfitInr { get; set; }
     public decimal NetReconciliationDifferenceInr { get; set; } // Reconciled - Audited (ideal: 0)
-    public decimal RecordsComplianceScorePct { get; set; } = 100m;
+    public decimal RecordsComplianceScorePct { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? UpdatedAt { get; set; }
 
     // Navigation collections
     public List<CostRecordHead> RecordHeads { get; set; } = [];
+    public int NotReviewedHeads => RecordHeads.Count(h => h.Status == CostAuditConstants.HeadNotReviewed);
+    public bool IsFullyReviewed => RecordHeads.Count > 0 && NotReviewedHeads == 0;
     public List<ProductCostStatement> ProductStatements { get; set; } = [];
     public List<CostAuditReconciliationItem> ReconciliationItems { get; set; } = [];
 }
@@ -168,8 +172,8 @@ public class CostRecordHead : Entity, ITenantOwned
     public string HeadCode { get; set; } = ""; // e.g. "REC_01_MATERIALS"
     public string HeadName { get; set; } = "";
     public string RuleReference { get; set; } = "CRA-1 Clause";
-    public string Status { get; set; } = CostAuditConstants.HeadCompliant;
-    public string RecordMaintenanceSystem { get; set; } = "ERP Cost Ledger";
+    public string Status { get; set; } = CostAuditConstants.HeadNotReviewed;
+    public string RecordMaintenanceSystem { get; set; } = "";
     public string? VerificationNotes { get; set; }
     public string? DeficiencyOrAnomaly { get; set; }
     public string? CorrectiveActionRequired { get; set; }
@@ -536,7 +540,7 @@ public static class CostAuditEngine
             }
             else
             {
-                engagement.RecordsComplianceScorePct = 100m;
+                engagement.RecordsComplianceScorePct = 0m; // nothing applicable to score; shown as a dash
             }
         }
 
@@ -623,8 +627,6 @@ public static class CostAuditEngine
                 HeadCode = h.Code,
                 HeadName = h.Name,
                 RuleReference = h.RuleRef,
-                Status = CostAuditConstants.HeadCompliant,
-                RecordMaintenanceSystem = "ERP Cost Ledger / Cost Centers",
                 CreatedAt = DateTime.UtcNow
             });
         }
@@ -642,6 +644,11 @@ public static class CostAuditEngine
             ? cVal
             : (client != null && client.TaxIds.TryGetValue("PAN", out var pVal) && !string.IsNullOrWhiteSpace(pVal) ? pVal : "Not entered");
 
+        if (!engagement.IsFullyReviewed)
+        {
+            sb.AppendLine("**DRAFT - NOT FOR SIGNING**");
+            sb.AppendLine();
+        }
         sb.AppendLine("# FORM NO. CRA-3");
         sb.AppendLine("### [Pursuant to Section 148(6) of the Companies Act, 2013 and Rule 6(4) of the Companies (Cost Records and Audit) Rules, 2014]");
         sb.AppendLine("## COST AUDIT REPORT");
@@ -653,7 +660,13 @@ public static class CostAuditEngine
         sb.AppendLine();
 
         sb.AppendLine("### 2. Opinion");
-        if (engagement.AuditorOpinion == CostAuditConstants.OpinionUnmodified)
+        if (!engagement.IsFullyReviewed)
+        {
+            sb.AppendLine(engagement.RecordHeads.Count == 0
+                ? "No opinion is given yet: no cost records have been listed for review."
+                : $"No opinion is given yet: {engagement.NotReviewedHeads} of {engagement.RecordHeads.Count} cost records are not reviewed.");
+        }
+        else if (engagement.AuditorOpinion == CostAuditConstants.OpinionUnmodified)
         {
             sb.AppendLine("In our opinion and to the best of our information and according to the explanations given to us, the said cost records and statements give a true and fair view of the cost of production, cost of sales, and margin for the products under audit in accordance with the Cost Accounting Standards (CAS) issued by the Institute of Cost Accountants of India.");
         }
@@ -690,8 +703,8 @@ public static class CostAuditEngine
         sb.AppendLine($"3. **Sector Classification**: {engagement.SectorType} ({engagement.SectorCategory})");
         sb.AppendLine($"4. **Total Company Turnover**: ₹{engagement.OverallTurnoverInr:N2}");
         sb.AppendLine($"5. **Audited Product Turnover**: ₹{engagement.ProductTurnoverInr:N2}");
-        sb.AppendLine($"6. **Form CRA-2 Filing SRN**: `{engagement.Cra2Srn ?? "Pending / Filed"}` (Filed on: {engagement.Cra2FiledDate?.ToString("dd-MM-yyyy") ?? "N/A"})");
-        sb.AppendLine($"7. **Form CRA-1 Records Compliance Score**: {engagement.RecordsComplianceScorePct:F1}%");
+        sb.AppendLine($"6. **Form CRA-2 Filing SRN**: `{engagement.Cra2Srn ?? "Not filed"}` (Filed on: {engagement.Cra2FiledDate?.ToString("dd-MM-yyyy") ?? "N/A"})");
+        sb.AppendLine($"7. **Form CRA-1 Records Compliance Score**: {(engagement.IsFullyReviewed ? $"{engagement.RecordsComplianceScorePct:F1}%" : "Not reviewed")}");
         sb.AppendLine();
 
         sb.AppendLine("### PART B: MANUFACTURING SECTOR - PRODUCT-WISE COST STATEMENTS");

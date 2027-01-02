@@ -593,6 +593,9 @@ public class ForeignRemittanceService
     public async Task<FemaFirmsFilingDto> SaveFirmsFilingAsync(SaveFemaFirmsFilingRequest req, CancellationToken ct = default)
     {
         var firmId = _tenantContext.FirmId;
+        // a zero fair value would let any price pass the FEMA pricing rule; only a deal between two non-residents is free of it
+        if (req.FairValuePerInstrument <= 0m && !(req.FilingType == FirmsFilingType.FcTrs && req.TransferDirection == TransferDirectionType.NonResidentToNonResident))
+            throw new RequestValidationException("fairValuePerInstrument", "Enter the certified fair value per share. The price can't be checked without it.");
         FemaFirmsFiling filing;
 
         if (req.Id.HasValue && req.Id.Value != Guid.Empty)

@@ -258,7 +258,7 @@ public static class CaroEngine
         var clientName = assessment.Client?.Name ?? "The Company";
 
         sb.AppendLine($"ANNEXURE 'A' TO THE INDEPENDENT AUDITOR'S REPORT");
-        sb.AppendLine($"Referred to in Paragraph 1 under 'Report on Other Legal and Regulatory Requirements' of our report of even date to the members of {clientName} on the financial statements for the year ended 31st March, {assessment.FinancialYear.Split('-').LastOrDefault() ?? "2025"}:");
+        sb.AppendLine($"Referred to in Paragraph 1 under 'Report on Other Legal and Regulatory Requirements' of our report of even date to the members of {clientName} on the financial statements for the year ended 31st March, {CaDesk.Domain.Common.FinancialYearText.EndYear(assessment.FinancialYear)}:");
         sb.AppendLine();
 
         if (!assessment.IsCaroApplicable)

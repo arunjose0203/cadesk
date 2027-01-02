@@ -1,5 +1,7 @@
 using System.Text.Json;
 using CaDesk.Application.Abstractions;
+using CaDesk.Application.Configuration;
+using CaDesk.Domain.Billing;
 using CaDesk.Domain.PracticeHealth;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,36 +22,45 @@ public class PracticeHealthService : IPracticeHealthService
     {
         var oneYearAgo = DateTime.UtcNow.AddYears(-1);
 
-        // Actual Invoices
-        var invoices = await _db.Invoices
-            .Where(x => x.CreatedAt >= oneYearAgo)
+        // Actual Invoices (exclude drafts & cancelled)
+        var invoices = await _db.Invoices.AsNoTracking()
+            .Where(x => x.FirmId == _tenant.FirmId
+                && x.Status != InvoiceStatus.Draft
+                && x.Status != InvoiceStatus.Cancelled
+                && x.CreatedAt >= oneYearAgo)
             .ToListAsync(ct);
 
         decimal totalBillings = invoices.Sum(x => x.TotalAmount);
         if (totalBillings == 0)
         {
-            // Fallback to all invoices if none in the last 1 year
-            totalBillings = await _db.Invoices.SumAsync(x => x.TotalAmount, ct);
+            // Fallback to all issued invoices if none in the last 1 year
+            totalBillings = await _db.Invoices.AsNoTracking()
+                .Where(x => x.FirmId == _tenant.FirmId
+                    && x.Status != InvoiceStatus.Draft
+                    && x.Status != InvoiceStatus.Cancelled)
+                .SumAsync(x => x.TotalAmount, ct);
         }
 
         // Payments / Collections
-        var payments = await _db.Payments
-            .Where(x => x.CreatedAt >= oneYearAgo)
+        var payments = await _db.Payments.AsNoTracking()
+            .Where(x => x.FirmId == _tenant.FirmId && x.CreatedAt >= oneYearAgo)
             .ToListAsync(ct);
 
         decimal totalCollections = payments.Sum(x => x.Amount);
         if (totalCollections == 0)
         {
-            totalCollections = await _db.Payments.SumAsync(x => x.Amount, ct);
+            totalCollections = await _db.Payments.AsNoTracking()
+                .Where(x => x.FirmId == _tenant.FirmId)
+                .SumAsync(x => x.Amount, ct);
         }
 
         // Clients count
-        int activeClients = await _db.Clients.CountAsync(x => x.IsActive, ct);
+        int activeClients = await _db.Clients.AsNoTracking().CountAsync(x => x.FirmId == _tenant.FirmId && x.IsActive, ct);
 
         // Staff & Partners
-        var users = await _db.Users.AsNoTracking().ToListAsync(ct);
+        var users = await _db.Users.AsNoTracking().Where(u => u.FirmId == _tenant.FirmId && u.IsActive).ToListAsync(ct);
         int totalStaff = users.Count;
-        int partnersCount = await _db.PartnerEquities.CountAsync(x => x.IsActive, ct);
+        int partnersCount = await _db.PartnerEquities.AsNoTracking().CountAsync(x => x.FirmId == _tenant.FirmId && x.IsActive, ct);
         if (partnersCount == 0)
         {
             partnersCount = users.Count(u =>
@@ -57,9 +68,11 @@ public class PracticeHealthService : IPracticeHealthService
                 || u.Name.Contains("Partner", StringComparison.OrdinalIgnoreCase));
         }
 
-        // Outstanding Receivables
-        decimal outstandingReceivables = await _db.Invoices
-            .Where(x => x.Status == "Sent" || x.Status == "PartiallyPaid" || x.Status == "Overdue")
+        // Outstanding Receivables (exact lowercase DB InvoiceStatus constants: "sent", "partially_paid")
+        decimal outstandingReceivables = await _db.Invoices.AsNoTracking()
+            .Where(x => x.FirmId == _tenant.FirmId
+                && (x.Status == InvoiceStatus.Sent || x.Status == InvoiceStatus.PartiallyPaid)
+                && x.TotalAmount > x.PaidAmount)
             .SumAsync(x => x.TotalAmount - x.PaidAmount, ct);
 
         // DSO Calculation
@@ -88,6 +101,9 @@ public class PracticeHealthService : IPracticeHealthService
 
     public PracticeValuationEngine.ValuationResult CalculateValuation(CalculateValuationRequest req)
     {
+        ValidateValuationInputs(req.AnnualGrossRevenue, req.RecurringComplianceRevenue, req.AdvisoryAndOneOffRevenue,
+            req.PartnerNormalizedCompensation, req.NetTangibleAssets, req.DiscountRateWacc, req.TerminalGrowthRate, req.ForecastYears);
+
         return PracticeValuationEngine.ComputeValuation(
             grossRevenue: req.AnnualGrossRevenue,
             recurringRevenue: req.RecurringComplianceRevenue,
@@ -110,6 +126,11 @@ public class PracticeHealthService : IPracticeHealthService
 
     public async Task<PracticeValuationDto> SaveValuationAsync(SaveValuationRequest req, CancellationToken ct = default)
     {
+        if (string.IsNullOrWhiteSpace(req.ValuationName))
+            throw new RequestValidationException("valuationName", "Enter a name for this valuation scenario.");
+        ValidateValuationInputs(req.AnnualGrossRevenue, req.RecurringComplianceRevenue, req.AdvisoryAndOneOffRevenue,
+            req.PartnerNormalizedCompensation, req.NetTangibleAssets, req.DiscountRateWacc, req.TerminalGrowthRate, req.ForecastYears);
+
         var result = PracticeValuationEngine.ComputeValuation(
             grossRevenue: req.AnnualGrossRevenue,
             recurringRevenue: req.RecurringComplianceRevenue,
@@ -263,6 +284,20 @@ public class PracticeHealthService : IPracticeHealthService
 
     public async Task<PartnerEquityDto> SavePartnerEquityAsync(SavePartnerEquityRequest req, CancellationToken ct = default)
     {
+        if (string.IsNullOrWhiteSpace(req.PartnerName))
+            throw new RequestValidationException("partnerName", "Enter the partner's name.");
+        if (req.EquityPercentage <= 0m || req.EquityPercentage > 100m)
+            throw new RequestValidationException("equityPercentage", "Equity percentage must be greater than 0 and up to 100%.");
+        if (req.VestedPercentage < 0m || req.VestedPercentage > 100m)
+            throw new RequestValidationException("vestedPercentage", "Vested percentage must be between 0% and 100%.");
+        if (req.CapitalAccountBalance < 0m || req.AnnualDrawShare < 0m)
+            throw new RequestValidationException("capitalAccountBalance", "Capital account and annual draw cannot be negative.");
+        if (req.UserId.HasValue && req.UserId.Value != Guid.Empty)
+        {
+            var userExists = await _db.Users.AsNoTracking().AnyAsync(u => u.FirmId == _tenant.FirmId && u.Id == req.UserId.Value, ct);
+            if (!userExists) throw new KeyNotFoundException("Selected user was not found in this firm.");
+        }
+
         PartnerEquity entity;
         if (req.Id.HasValue && req.Id.Value != Guid.Empty)
         {
@@ -364,7 +399,14 @@ public class PracticeHealthService : IPracticeHealthService
 
     public async Task<PartnerRetirementPlanDto> CreateRetirementPlanAsync(CreateRetirementPlanRequest req, CancellationToken ct = default)
     {
-        var equity = await _db.PartnerEquities.FirstOrDefaultAsync(x => x.Id == req.PartnerEquityId, ct)
+        if (req.PayoutPeriodYears <= 0 || req.PayoutPeriodYears > 30)
+            throw new RequestValidationException("payoutPeriodYears", "Payout period must be between 1 and 30 years.");
+        if (req.AgreedFirmValuationAtRetirement < 0m || req.CapitalAccountRefundAmount < 0m)
+            throw new RequestValidationException("agreedFirmValuationAtRetirement", "Valuation and capital refund amounts cannot be negative.");
+        if (req.AnnualInterestRatePct < 0m || req.AnnualInterestRatePct > 50m)
+            throw new RequestValidationException("annualInterestRatePct", "Interest rate must be between 0% and 50%.");
+
+        var equity = await _db.PartnerEquities.FirstOrDefaultAsync(x => x.FirmId == _tenant.FirmId && x.Id == req.PartnerEquityId, ct)
             ?? throw new KeyNotFoundException("Partner equity not found");
 
         decimal grossEquityValue = Math.Round(req.AgreedFirmValuationAtRetirement * (equity.EquityPercentage / 100m), 2);
@@ -486,16 +528,23 @@ public class PracticeHealthService : IPracticeHealthService
 
     public async Task<ClientSuccessionTransitionDto> SaveClientTransitionAsync(SaveClientTransitionRequest req, CancellationToken ct = default)
     {
-        var client = await _db.Clients.FirstOrDefaultAsync(x => x.Id == req.ClientId, ct)
+        if (req.AnnualClientFees < 0m)
+            throw new RequestValidationException("annualClientFees", "Annual client fee cannot be negative.");
+        if (req.RetiringPartnerId == req.SuccessorPartnerId)
+            throw new RequestValidationException("successorPartnerId", "Choose a different successor partner from the retiring partner.");
+
+        var client = await _db.Clients.AsNoTracking().FirstOrDefaultAsync(x => x.FirmId == _tenant.FirmId && x.Id == req.ClientId, ct)
             ?? throw new KeyNotFoundException("Client not found");
 
-        var retiringUser = await _db.Users.FirstOrDefaultAsync(x => x.Id == req.RetiringPartnerId, ct);
-        var successorUser = await _db.Users.FirstOrDefaultAsync(x => x.Id == req.SuccessorPartnerId, ct);
+        var retiringUser = await _db.Users.AsNoTracking().FirstOrDefaultAsync(x => x.FirmId == _tenant.FirmId && x.Id == req.RetiringPartnerId, ct)
+            ?? throw new KeyNotFoundException("Retiring partner not found in this firm.");
+        var successorUser = await _db.Users.AsNoTracking().FirstOrDefaultAsync(x => x.FirmId == _tenant.FirmId && x.Id == req.SuccessorPartnerId, ct)
+            ?? throw new KeyNotFoundException("Successor partner not found in this firm.");
 
         ClientSuccessionTransition entity;
         if (req.Id.HasValue && req.Id.Value != Guid.Empty)
         {
-            entity = await _db.ClientSuccessionTransitions.FirstOrDefaultAsync(x => x.Id == req.Id.Value, ct)
+            entity = await _db.ClientSuccessionTransitions.FirstOrDefaultAsync(x => x.FirmId == _tenant.FirmId && x.Id == req.Id.Value, ct)
                 ?? throw new KeyNotFoundException("Transition record not found");
         }
         else
@@ -509,9 +558,9 @@ public class PracticeHealthService : IPracticeHealthService
         }
 
         entity.RetiringPartnerId = req.RetiringPartnerId;
-        entity.RetiringPartnerName = retiringUser?.Name ?? "Senior Partner";
+        entity.RetiringPartnerName = retiringUser.Name;
         entity.SuccessorPartnerId = req.SuccessorPartnerId;
-        entity.SuccessorPartnerName = successorUser?.Name ?? "Successor Partner";
+        entity.SuccessorPartnerName = successorUser.Name;
         entity.ClientId = req.ClientId;
         entity.ClientName = client.Name;
         entity.AnnualClientFees = req.AnnualClientFees;
@@ -552,6 +601,9 @@ public class PracticeHealthService : IPracticeHealthService
 
     public async Task<PracticeBenchmarkDto> GenerateBenchmarkAsync(GenerateBenchmarkRequest req, CancellationToken ct = default)
     {
+        if (req.BenchmarkYear < 2000 || req.BenchmarkYear > 2100)
+            throw new RequestValidationException("benchmarkYear", "Enter a valid four-digit benchmark year.");
+
         var tele = await GetFirmTelemetryAsync(ct);
 
         decimal actualRevPerPartner = req.OverrideActualRevenuePerPartner ??
@@ -561,7 +613,13 @@ public class PracticeHealthService : IPracticeHealthService
         decimal actualDso = req.OverrideActualDsoDays ?? tele.EstimatedDsoDays;
         decimal actualLeverage = req.OverrideActualStaffLeverage ?? tele.StaffLeverageRatio;
         decimal actualMargin = req.OverrideActualEbitdaMargin ?? 0m;
-        decimal actualWipLockup = actualDso > 0 ? actualDso + 25m : 0m; // Debtors DSO + WIP days
+        decimal unbilledWip = await _db.TimeEntries.AsNoTracking()
+            .Where(t => t.FirmId == _tenant.FirmId && t.Billable && !t.IsBilled)
+            .SumAsync(t => (decimal?)(t.Hours * t.HourlyRate), ct) ?? 0m;
+        decimal wipDays = tele.AnnualGrossBillings > 0 && unbilledWip > 0
+            ? Math.Round((unbilledWip / tele.AnnualGrossBillings) * 365m, 1)
+            : 0m;
+        decimal actualWipLockup = actualDso + wipDays;
 
         // ICAI Norms by Tier
         (decimal bRevPartner, decimal bRevEmp, decimal bReal, decimal bDso, decimal bLev, decimal bLockup, decimal bMargin) = req.FirmTier switch
@@ -702,6 +760,26 @@ public class PracticeHealthService : IPracticeHealthService
                 CreatedAt: bm.CreatedAt
             );
         }).ToList();
+    }
+
+    private static void ValidateValuationInputs(
+        decimal grossRevenue,
+        decimal recurringRevenue,
+        decimal advisoryRevenue,
+        decimal partnerComp,
+        decimal netTangibleAssets,
+        decimal wacc,
+        decimal terminalGrowth,
+        int forecastYears)
+    {
+        if (grossRevenue < 0m || recurringRevenue < 0m || advisoryRevenue < 0m || partnerComp < 0m || netTangibleAssets < 0m)
+            throw new RequestValidationException("annualGrossRevenue", "Revenue, compensation, and asset figures cannot be negative.");
+        if (forecastYears is < 1 or > 30)
+            throw new RequestValidationException("forecastYears", "Forecast period must be between 1 and 30 years.");
+        if (wacc <= 0m)
+            throw new RequestValidationException("discountRateWacc", "Discount rate (WACC) must be positive.");
+        if (terminalGrowth < 0m)
+            throw new RequestValidationException("terminalGrowthRate", "Terminal growth rate cannot be negative.");
     }
 
     private Task<string?> CurrentUserNameAsync(CancellationToken ct) =>

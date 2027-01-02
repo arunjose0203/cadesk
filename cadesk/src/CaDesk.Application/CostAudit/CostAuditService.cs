@@ -58,9 +58,27 @@ public class CostAuditService
             avgCompliance);
     }
 
-    /// <summary>The CRA-1 score, or null while no applicable cost record is listed: nothing has been scored yet.</summary>
+    /// <summary>The CRA-1 score, or null until every listed cost record is reviewed: a part-done review has no score.</summary>
     private static decimal? RecordsScore(CostAuditEngagement e) =>
-        e.RecordHeads.Any(h => h.Status != CostAuditConstants.HeadNotApplicable) ? e.RecordsComplianceScorePct : null;
+        e.IsFullyReviewed && e.RecordHeads.Any(h => h.Status != CostAuditConstants.HeadNotApplicable) ? e.RecordsComplianceScorePct : null;
+
+    private static void RequireAuditor(string name, string firmName, string membershipNo, string firmRegNo)
+    {
+        foreach (var (field, value, label) in new[]
+                 {
+                     ("costAuditorName", name, "cost auditor's name"), ("costAuditorFirmName", firmName, "cost auditor's firm name"),
+                     ("costAuditorMembershipNo", membershipNo, "cost auditor's membership number"), ("costAuditorFirmRegNo", firmRegNo, "cost auditor's firm registration number"),
+                 })
+            if (string.IsNullOrWhiteSpace(value)) throw new RequestValidationException(field, $"Enter the {label}.");
+    }
+
+    private static void RequireFullReview(CostAuditEngagement e)
+    {
+        if (!e.IsFullyReviewed)
+            throw new BusinessRuleException(e.RecordHeads.Count == 0
+                ? "No cost records are listed, so they are not reviewed. Add and review them before certifying."
+                : $"{e.NotReviewedHeads} of {e.RecordHeads.Count} cost records are not reviewed. Review every record before certifying.");
+    }
 
     public ApplicabilityCheckResult CheckApplicability(ApplicabilityCheckRequest req)
     {
@@ -125,6 +143,7 @@ public class CostAuditService
         CreateCostAuditEngagementRequest req,
         CancellationToken ct = default)
     {
+        RequireAuditor(req.CostAuditorName, req.CostAuditorFirmName, req.CostAuditorMembershipNo, req.CostAuditorFirmRegNo);
         var firmId = _tenantContext.FirmId;
 
         var (recordsApp, auditApp, exportExempt, reasoning) = CostAuditEngine.EvaluateApplicability(
@@ -202,6 +221,11 @@ public class CostAuditService
             .FirstOrDefaultAsync(x => x.Id == id && x.FirmId == firmId, ct);
 
         if (engagement == null) return null;
+
+        RequireAuditor(req.CostAuditorName, req.CostAuditorFirmName, req.CostAuditorMembershipNo, req.CostAuditorFirmRegNo);
+        if (req.AuditStatus != engagement.AuditStatus
+            && req.AuditStatus is (CostAuditConstants.StatusCertified or CostAuditConstants.StatusFiledCra4))
+            throw new BusinessRuleException("Use Certify (with the UDIN) and Record CRA-4 Filing to move to this status.");
 
         var (recordsApp, auditApp, exportExempt, reasoning) = CostAuditEngine.EvaluateApplicability(
             req.SectorType,
@@ -306,6 +330,8 @@ public class CostAuditService
         var head = engagement.RecordHeads.FirstOrDefault(h => h.Id == headId);
         if (head == null) return null;
 
+        if (!CostAuditConstants.AllHeadStatuses.Contains(req.Status))
+            throw new RequestValidationException("status", $"'{req.Status}' is not a cost record status.");
         head.Status = req.Status;
         head.RecordMaintenanceSystem = req.RecordMaintenanceSystem;
         head.VerificationNotes = req.VerificationNotes;
@@ -577,6 +603,9 @@ public class CostAuditService
 
         if (engagement == null) return null;
 
+        if (engagement.AuditStatus is not (CostAuditConstants.StatusCertified or CostAuditConstants.StatusFiledCra4))
+            throw new BusinessRuleException("Certify the cost audit report (CRA-3) before recording its CRA-4 filing.");
+
         engagement.Cra4Srn = req.Cra4Srn;
         engagement.Cra4FiledDate = req.Cra4FiledDate;
         engagement.Cra4FilingStatus = req.Cra4FilingStatus;
@@ -632,6 +661,7 @@ public class CostAuditService
             throw new ArgumentException("A valid 18-character ICMAI / ICAI UDIN is mandatory for certifying the Cost Audit Report (Form CRA-3).");
         }
 
+        RequireFullReview(engagement);
         engagement.Udin = req.Udin.Trim().ToUpperInvariant();
         engagement.CertifiedBy = req.CertifiedBy;
         engagement.CertifiedAt = DateTime.UtcNow;

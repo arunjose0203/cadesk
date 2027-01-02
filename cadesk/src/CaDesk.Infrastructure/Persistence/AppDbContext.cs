@@ -1633,10 +1633,35 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
 
     // ---- stamping on save ----
 
-    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken ct = default)
+    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken ct = default)
     {
         Stamp();
-        return base.SaveChangesAsync(acceptAllChangesOnSuccess, ct);
+        await EnsureClientsAreOursAsync(ct);
+        return await base.SaveChangesAsync(acceptAllChangesOnSuccess, ct);
+    }
+
+    private readonly HashSet<Guid> _ourClients = [];
+
+    /// <summary>
+    /// A foreign key only proves that a client exists, not that it is this firm's. Checked here, once for every screen,
+    /// so that no record can ever be filed under another firm's client.
+    /// </summary>
+    private async Task EnsureClientsAreOursAsync(CancellationToken ct)
+    {
+        if (CurrentFirmId == Guid.Empty) return;
+        var used = new HashSet<Guid>();
+        foreach (var entry in ChangeTracker.Entries().Where(e => e.State is EntityState.Added or EntityState.Modified && e.Entity is ITenantOwned))
+        {
+            if (entry.Entity is Client c) { if (entry.State == EntityState.Added) _ourClients.Add(c.Id); continue; }
+            if (entry.Metadata.FindProperty("ClientId") is not { } prop || (Nullable.GetUnderlyingType(prop.ClrType) ?? prop.ClrType) != typeof(Guid)) continue;
+            var value = entry.Property("ClientId");
+            if ((entry.State == EntityState.Added || value.IsModified) && value.CurrentValue is Guid id) used.Add(id);
+        }
+        used.ExceptWith(_ourClients);
+        if (used.Count == 0) return;
+        var found = await Clients.IgnoreQueryFilters().Where(c => c.FirmId == CurrentFirmId && used.Contains(c.Id)).Select(c => c.Id).ToListAsync(ct);
+        _ourClients.UnionWith(found);
+        if (found.Count != used.Count) throw new BusinessRuleException("Client not found.", 404);
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)

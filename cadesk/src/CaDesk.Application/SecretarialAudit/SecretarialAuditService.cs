@@ -55,9 +55,19 @@ public class SecretarialAuditService
             avgScore);
     }
 
-    /// <summary>The checklist score, or null while the checklist has no applicable item: nothing has been scored yet.</summary>
+    /// <summary>The checklist score, or null until every item is reviewed: a part-done checklist has no score.</summary>
     private static decimal? ChecklistScore(SecretarialAuditEngagement e) =>
-        e.TotalChecklistCount > e.NotApplicableCount ? e.OverallComplianceScore : null;
+        e.IsFullyReviewed && e.TotalChecklistCount > e.NotApplicableCount ? e.OverallComplianceScore : null;
+
+    private async Task<string> RegisteredOfficeAsync(SecretarialAuditEngagement e, CancellationToken ct) =>
+        await _db.Companies.Where(c => c.ClientId == e.ClientId && c.RegisteredOfficeAddress != "")
+            .Select(c => c.RegisteredOfficeAddress).FirstOrDefaultAsync(ct) ?? "Not entered (add it in MCA Compliance)";
+
+    private static void CheckStatus(string status)
+    {
+        if (!SecretarialAuditConstants.AllComplianceStatuses.Contains(status))
+            throw new RequestValidationException("complianceStatus", $"'{status}' is not a compliance status.");
+    }
 
     public ApplicabilityCheckResult CheckApplicability(ApplicabilityCheckRequest req)
     {
@@ -179,7 +189,7 @@ public class SecretarialAuditService
         }
 
         SecretarialAuditEngine.RecalculateSummary(eng);
-        eng.FormMR3ReportText = SecretarialAuditEngine.GenerateFormMR3(eng, client.LegalName ?? client.Name, "Registered Office Address");
+        eng.FormMR3ReportText = SecretarialAuditEngine.GenerateFormMR3(eng, client.LegalName ?? client.Name, await RegisteredOfficeAsync(eng, ct));
 
         await _db.SaveChangesAsync(ct);
         eng.Client = client;
@@ -219,6 +229,11 @@ public class SecretarialAuditService
             throw new ArgumentException("A valid ICSI/ICAI UDIN of at least 17 characters is required for certification.");
         }
 
+        SecretarialAuditEngine.RecalculateSummary(eng);
+        if (!eng.IsFullyReviewed)
+            throw new BusinessRuleException(
+                $"{eng.NotReviewedCount} of {eng.TotalChecklistCount} checklist items are not reviewed. Review every item before certifying.");
+
         eng.Udin = req.Udin.Trim().ToUpperInvariant();
         eng.CertifiedAt = DateTime.UtcNow;
         eng.CertifiedBy = req.CertifiedBy;
@@ -229,7 +244,7 @@ public class SecretarialAuditService
         eng.FormMR3ReportText = SecretarialAuditEngine.GenerateFormMR3(
             eng,
             eng.Client?.LegalName ?? eng.Client?.Name ?? "The Company",
-            "Registered Office Address");
+            await RegisteredOfficeAsync(eng, ct));
 
         await _db.SaveChangesAsync(ct);
         return ToEngagementDto(eng);
@@ -250,7 +265,7 @@ public class SecretarialAuditService
         var report = SecretarialAuditEngine.GenerateFormMR3(
             eng,
             eng.Client?.LegalName ?? eng.Client?.Name ?? "The Company",
-            "Registered Office Address");
+            await RegisteredOfficeAsync(eng, ct));
 
         eng.FormMR3ReportText = report;
         eng.UpdatedAt = DateTime.UtcNow;
@@ -294,6 +309,7 @@ public class SecretarialAuditService
             .FirstOrDefaultAsync(x => x.Id == engagementId && x.FirmId == firmId, ct)
             ?? throw new InvalidOperationException("Engagement not found.");
 
+        CheckStatus(req.ComplianceStatus);
         SecretarialChecklistItem item;
         if (!itemId.HasValue)
         {
@@ -328,7 +344,7 @@ public class SecretarialAuditService
         eng.FormMR3ReportText = SecretarialAuditEngine.GenerateFormMR3(
             eng,
             eng.Client?.Name ?? "The Company",
-            "Registered Office Address");
+            await RegisteredOfficeAsync(eng, ct));
 
         await _db.SaveChangesAsync(ct);
         return ToChecklistItemDto(item);
@@ -356,7 +372,7 @@ public class SecretarialAuditService
         eng.FormMR3ReportText = SecretarialAuditEngine.GenerateFormMR3(
             eng,
             eng.Client?.Name ?? "The Company",
-            "Registered Office Address");
+            await RegisteredOfficeAsync(eng, ct));
 
         await _db.SaveChangesAsync(ct);
         return true;
@@ -382,6 +398,7 @@ public class SecretarialAuditService
             var item = eng.ChecklistItems.FirstOrDefault(x => x.Id == patch.Id);
             if (item != null)
             {
+                CheckStatus(patch.ComplianceStatus);
                 item.ComplianceStatus = patch.ComplianceStatus;
                 item.AuditorRemarks = patch.AuditorRemarks;
                 item.IsQualification = patch.IsQualification;
@@ -395,7 +412,7 @@ public class SecretarialAuditService
         eng.FormMR3ReportText = SecretarialAuditEngine.GenerateFormMR3(
             eng,
             eng.Client?.Name ?? "The Company",
-            "Registered Office Address");
+            await RegisteredOfficeAsync(eng, ct));
 
         await _db.SaveChangesAsync(ct);
         return updated;
@@ -462,7 +479,7 @@ public class SecretarialAuditService
         eng.FormMR3ReportText = SecretarialAuditEngine.GenerateFormMR3(
             eng,
             eng.Client?.Name ?? "The Company",
-            "Registered Office Address");
+            await RegisteredOfficeAsync(eng, ct));
 
         await _db.SaveChangesAsync(ct);
         return ToMcaFilingDto(item);
@@ -490,7 +507,7 @@ public class SecretarialAuditService
         eng.FormMR3ReportText = SecretarialAuditEngine.GenerateFormMR3(
             eng,
             eng.Client?.Name ?? "The Company",
-            "Registered Office Address");
+            await RegisteredOfficeAsync(eng, ct));
 
         await _db.SaveChangesAsync(ct);
         return true;
@@ -558,7 +575,7 @@ public class SecretarialAuditService
         eng.FormMR3ReportText = SecretarialAuditEngine.GenerateFormMR3(
             eng,
             eng.Client?.Name ?? "The Company",
-            "Registered Office Address");
+            await RegisteredOfficeAsync(eng, ct));
 
         await _db.SaveChangesAsync(ct);
         return ToMeetingAuditDto(item);
@@ -586,7 +603,7 @@ public class SecretarialAuditService
         eng.FormMR3ReportText = SecretarialAuditEngine.GenerateFormMR3(
             eng,
             eng.Client?.Name ?? "The Company",
-            "Registered Office Address");
+            await RegisteredOfficeAsync(eng, ct));
 
         await _db.SaveChangesAsync(ct);
         return true;

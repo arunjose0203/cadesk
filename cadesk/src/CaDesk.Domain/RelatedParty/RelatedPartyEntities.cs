@@ -48,13 +48,14 @@ public class RelatedPartyTransaction : TenantEntity
 
     // Arm's length & Ordinary Course of Business (Section 188(1) 4th Proviso)
     public bool IsOrdinaryCourseOfBusiness { get; set; } = true;
-    public bool IsArmLength { get; set; } = true;
+    public bool IsArmLength { get; set; } // true only when tested against a benchmark
+    public bool IsBenchmarked => BenchmarkArmLengthPrice > 0;
     public string ArmLengthMethod { get; set; } = "CUP"; // CUP, ResalePriceMethod, CostPlusMethod, TNMM, IndependentValuation, NotApplicable
     public decimal BenchmarkArmLengthPrice { get; set; }
     public decimal PriceVariancePercentage { get; set; }
 
     // Approvals (Section 177 / 188)
-    public string AuditCommitteeApprovalStatus { get; set; } = "Approved"; // Pending, Approved, OmnibusApproved, Exempt
+    public string AuditCommitteeApprovalStatus { get; set; } = "Pending"; // Pending, Approved, OmnibusApproved, Exempt
     public DateTime? AuditCommitteeMeetingDate { get; set; }
     public Guid? OmnibusApprovalId { get; set; }
     public DateTime? BoardResolutionDate { get; set; }
@@ -129,8 +130,10 @@ public static class RelatedPartyEngine
                 break;
         }
 
-        // Arm's Length Price evaluation
-        if (tx.BenchmarkArmLengthPrice > 0)
+        // Arm's Length Price evaluation: with no benchmark nothing has been tested, so the exemption can't be claimed
+        tx.IsArmLength = false;
+        tx.PriceVariancePercentage = 0m;
+        if (tx.IsBenchmarked)
         {
             decimal diff = tx.TransactionAmount - tx.BenchmarkArmLengthPrice;
             tx.PriceVariancePercentage = Math.Round((diff / tx.BenchmarkArmLengthPrice) * 100m, 2);
@@ -154,7 +157,7 @@ public static class RelatedPartyEngine
         }
 
         // Section 40A(2)(b) excessive expenditure risk
-        if (!tx.IsArmLength && (tx.TransactionType.StartsWith("Purchase") || tx.TransactionType.StartsWith("Availing") || tx.TransactionType == "RemunerationOfficeOfProfit"))
+        if (tx.IsBenchmarked && !tx.IsArmLength && (tx.TransactionType.StartsWith("Purchase") || tx.TransactionType.StartsWith("Availing") || tx.TransactionType == "RemunerationOfficeOfProfit"))
         {
             tx.Section40A2bRisk = true;
         }
@@ -215,7 +218,7 @@ public static class RelatedPartyEngine
                 relType,
                 t.TransactionType,
                 t.TransactionAmount,
-                t.IsArmLength ? "YES" : "NO",
+                !t.IsBenchmarked ? "NOT TESTED" : t.IsArmLength ? "YES" : "NO",
                 t.AuditCommitteeApprovalStatus));
         }
 
@@ -223,7 +226,10 @@ public static class RelatedPartyEngine
         sb.AppendLine();
         sb.AppendLine("STATUTORY DECLARATION & NOTES:");
         sb.AppendLine("1. This register has been maintained in accordance with the provisions of Section 189 of Companies Act, 2013.");
-        sb.AppendLine("2. All transactions entered in ordinary course of business and on arm's length basis have been verified.");
+        var untested = transactions.Count(t => !t.IsBenchmarked);
+        sb.AppendLine(untested == 0
+            ? "2. The arm's length test above compares each transaction with the benchmark price entered for it."
+            : $"2. {untested} of {transactions.Count} transactions have no benchmark price, so their arm's length basis has not been tested.");
         sb.AppendLine("3. Entries in this register were authenticated by the Company Secretary / Director at the subsequent Board meeting.");
         sb.AppendLine("====================================================================================================");
 
@@ -291,8 +297,18 @@ public static class RelatedPartyEngine
         sb.AppendLine("----------------------------------------------------------------------------------------------------");
         sb.AppendLine();
         sb.AppendLine("(C) TERMS AND CONDITIONS OF TRANSACTIONS WITH RELATED PARTIES:");
-        sb.AppendLine("All transactions with related parties were made on terms equivalent to those that prevail in arm's length");
-        sb.AppendLine("transactions, in the ordinary course of business. Outstanding balances at the year-end are unsecured and");
+        var notShown = transactions.Count(t => !(t.IsArmLength && t.IsOrdinaryCourseOfBusiness));
+        if (notShown == 0)
+        {
+            sb.AppendLine("All transactions with related parties were made on terms equivalent to those that prevail in arm's length");
+            sb.AppendLine("transactions, in the ordinary course of business.");
+        }
+        else
+        {
+            sb.AppendLine($"DRAFT: {notShown} of {transactions.Count} transactions are not shown to be at arm's length and in the ordinary course of");
+            sb.AppendLine("business. State their terms here before this note is used.");
+        }
+        sb.AppendLine("Confirm before use: outstanding balances at the year-end are unsecured and");
         sb.AppendLine("interest-free (except loans where statutory interest under Section 186 has been stipulated) and settlement");
         sb.AppendLine("occurs in cash. No expense has been recognized in the current year or prior years in respect of bad or");
         sb.AppendLine("doubtful debts due from related parties.");

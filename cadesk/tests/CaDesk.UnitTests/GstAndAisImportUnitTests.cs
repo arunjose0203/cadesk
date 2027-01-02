@@ -71,7 +71,7 @@ public class GstAndAisImportUnitTests
     }
 
     private static ParsedAisResult Ais(string pan, string fy) =>
-        new(pan, "Test", fy, "2026-27", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, [], [], []);
+        new(pan, "Test", fy, "2026-27", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, [], [], [], []);
 
     [Fact]
     public void Ais_for_another_pan_or_year_is_refused()

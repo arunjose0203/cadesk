@@ -45,7 +45,7 @@ public static class Itr2JsonBuilder
 
         var schedS = BuildScheduleS(input, active, issues, "$.ITR.ITR2.ScheduleS");
         var schedHp = BuildScheduleHp(input, active, client, req, issues);
-        var (schedCg, sched112A, schedVda) = BuildCapitalGainsAndVda(input, active, isItr3: false);
+        var (schedCg, sched112A, schedVda) = BuildCapitalGainsAndVda(input, active, isItr3: false, issues);
         var schedOs = BuildScheduleOs(input, active, isItr3: false);
         var (cyla, bfla) = BuildCylaAndBfla(active, isItr3: false);
         var schedVia = BuildPersonalScheduleVia(input, active);
@@ -218,7 +218,7 @@ public static class Itr2JsonBuilder
                 ClientId: comp.ClientId,
                 AdvanceTaxPaid: input.AdvanceTaxPaid,
                 SelfAssessmentTaxPaid: input.SelfAssessmentTaxPaid,
-                AdvanceTaxChallans: input.AdvanceTaxChallans));
+                AdvanceTaxChallans: input.AdvanceTaxChallans), issues);
         }
 
         var tds1 = BuildScheduleTds1(input, active, issues, "ITR.ITR2.ScheduleTDS1");

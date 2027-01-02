@@ -148,7 +148,7 @@ export function buildNav(can: (perm: string) => boolean, isFeatureEnabled: (key:
           id: 'aqmm',
           label: 'AQMM Desk (ICAI)',
           icon: createElement(NavIcon, { id: 'aqmm' }),
-          visible: can('audit.read')
+          visible: can('aqmm.read')
         },
         {
           id: 'caro',

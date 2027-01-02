@@ -838,7 +838,7 @@ internal static partial class BusinessItrJsonHelper
         };
     }
 
-    public static JsonObject BuildScheduleIt(CalculateBusinessTaxRequest input)
+    public static JsonObject BuildScheduleIt(CalculateBusinessTaxRequest input, List<IncomeTaxJsonExportIssue> issues)
     {
         var arr = new JsonArray();
         long tot = 0;
@@ -862,6 +862,8 @@ internal static partial class BusinessItrJsonHelper
         if (arr.Count == 0 && (input.AdvanceTaxPaid + input.SelfAssessmentTaxPaid) > 0m)
         {
             tot = ToRupees(input.AdvanceTaxPaid + input.SelfAssessmentTaxPaid);
+            issues.Add(new("warning", "ScheduleIT.TaxPayment", "CBDT-CHALLAN",
+                $"Tax of Rs {tot:N0} was paid but no challan is entered. A placeholder BSR code, date and serial number are used; enter the real challans before upload."));
             arr.Add(new JsonObject
             {
                 ["BSRCode"] = "0002430",

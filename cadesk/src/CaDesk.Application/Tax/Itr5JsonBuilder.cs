@@ -342,7 +342,7 @@ public static class Itr5JsonBuilder
 
         itr5["PartB-TI"] = partBTi;
         itr5["PartB_TTI"] = partBTti;
-        itr5["ScheduleIT"] = BuildScheduleIt(input);
+        itr5["ScheduleIT"] = BuildScheduleIt(input, issues);
         var tds2 = BuildScheduleTds2(input, issues, "ITR.ITR5.ScheduleTDS2");
         if (tds2 is not null) itr5["ScheduleTDS2"] = tds2;
         itr5["Verification"] = BuildBusinessVerification(client, req, isItr6: false, issues, "ITR.ITR5");

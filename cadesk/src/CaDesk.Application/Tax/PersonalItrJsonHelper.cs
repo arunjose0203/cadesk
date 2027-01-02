@@ -225,6 +225,9 @@ internal static class PersonalItrJsonHelper
                 ? (active.Regime == "old" ? -Math.Min(200_000L, loanInt) : 0L)
                 : (balAlv - totDed);
 
+            if (loanInt > 0)
+                issues.Add(new("warning", "ScheduleHP.Section24B", "CBDT-LOAN",
+                    $"House property {idx}: the home loan's lender, account number, date and amounts are not held in CaDesk. Placeholders are used; enter the real ones before upload."));
             arr.Add(new JsonObject
             {
                 ["HPSNo"] = idx++,
@@ -284,7 +287,8 @@ internal static class PersonalItrJsonHelper
     public static (JsonObject? ScheduleCg, JsonObject? Schedule112A, JsonObject? ScheduleVda) BuildCapitalGainsAndVda(
         CalculatePersonalExtendedTaxRequest input,
         PersonalRegimeBreakdownDto active,
-        bool isItr3)
+        bool isItr3,
+        List<IncomeTaxJsonExportIssue> issues)
     {
         long st111a = ToRupees(active.Stcg111A);
         long stNorm = ToRupees(active.StcgNormal);
@@ -545,6 +549,9 @@ internal static class PersonalItrJsonHelper
         if (vda > 0 || vdaTrades.Count > 0)
         {
             var vdaDtls = new JsonArray();
+            if (vdaTrades.Count == 0 || vdaTrades.Any(t => !DateOnly.TryParse(t.BuyDate, out _) || !DateOnly.TryParse(t.SellDate, out _)))
+                issues.Add(new("warning", $"$.ITR.{(isItr3 ? "ITR3" : "ITR2")}.ScheduleVDA", "CBDT-DATE",
+                    "The buying or selling date of a virtual digital asset is missing. Placeholder dates are used; enter the real ones before upload."));
             long totVda = 0;
             if (vdaTrades.Count > 0)
             {

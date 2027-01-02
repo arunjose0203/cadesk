@@ -15,7 +15,7 @@ public record AisTdsEntry(
 );
 
 public record AisSftEntry(
-    string InfoCode, // SFT-005 (Savings), SFT-006 (FD), SFT-018 (Dividend), SFT-017 (Securities)
+    string InfoCode, // Form 61A code, such as SFT-015 (dividend) or SFT-017 (sale of securities)
     string Description,
     string ReportingEntity,
     decimal Amount,
@@ -47,7 +47,8 @@ public record ParsedAisResult(
     decimal TotalSelfAssessmentTaxPaid,
     List<AisTdsEntry> TdsEntries,
     List<AisSftEntry> SftEntries,
-    List<AisTaxPaymentEntry> TaxPayments
+    List<AisTaxPaymentEntry> TaxPayments,
+    IReadOnlyList<string> Warnings // what the file does not say, for a person to complete
 );
 
 public static class AnnualInformationStatementParser
@@ -82,6 +83,7 @@ public static class AnnualInformationStatementParser
             using var doc = JsonDocument.Parse(jsonContent);
             var root = doc.RootElement;
 
+            var warnings = new List<string>();
             string pan = GetStringProp(root, "pan", "PAN", "panNumber") ?? "";
             string? name = GetStringProp(root, "taxpayerName", "name", "assesseeName");
             string? fileFy = NullIfBlank(GetStringProp(root, "financialYear", "fy", "financial_year"));
@@ -92,6 +94,11 @@ public static class AnnualInformationStatementParser
             string ay = fileAy ?? ShiftYear(fy, 1)
                 ?? throw new CaDesk.Application.Abstractions.RequestValidationException("financialYear",
                     $"'{fy}' is not a financial year. Write it like 2026-27.");
+            if (fy != ShiftYear(fy, 0))
+                throw new CaDesk.Application.Abstractions.RequestValidationException("financialYear", $"'{fy}' is not a financial year. Write it like 2026-27.");
+            if (ay != ShiftYear(fy, 1))
+                throw new CaDesk.Application.Abstractions.RequestValidationException("financialYear",
+                    $"This file gives financial year {fy} but assessment year {ay}, which don't belong together. Check the file.");
 
             var tdsList = new List<AisTdsEntry>();
             var sftList = new List<AisSftEntry>();
@@ -196,7 +203,11 @@ public static class AnnualInformationStatementParser
                 foreach (var el in secArray.EnumerateArray())
                 {
                     var sale = GetDecimalProp(el, "saleValue", "amount", "consideration");
-                    var buy = GetDecimalProp(el, "purchaseValue", "cost", "costOfAcquisition");
+                    if (GetOptionalDecimalProp(el, "purchaseValue", "cost", "costOfAcquisition") is not { } buy)
+                    {
+                        warnings.Add(NoCost(sale));
+                        continue;
+                    }
                     var isLt = GetStringProp(el, "isLongTerm", "type")?.Equals("true", StringComparison.OrdinalIgnoreCase) == true
                                || (el.TryGetProperty("isLongTerm", out var ltProp) && ltProp.ValueKind == JsonValueKind.True);
                     decimal gain = sale - buy;
@@ -205,6 +216,7 @@ public static class AnnualInformationStatementParser
                         if (isLt) ltcg += gain;
                         else stcg += gain;
                     }
+                    else if (gain < 0) warnings.Add(Loss(-gain));
                 }
             }
 
@@ -219,31 +231,17 @@ public static class AnnualInformationStatementParser
                     var amt = GetDecimalProp(el, "amount", "transactionValue", "aggregateAmount");
                     var cost = GetOptionalDecimalProp(el, "costOfAcquisition", "cost");
 
-                    // Heuristics based on SFT codes:
-                    // SFT-005 / interest savings
-                    if (code.Contains("005") || desc.Contains("savings", StringComparison.OrdinalIgnoreCase))
+                    switch (KindOf(code, desc))
                     {
-                        savingsInterest += amt;
-                    }
-                    // SFT-006 / time deposit / fixed deposit
-                    else if (code.Contains("006") || desc.Contains("time deposit", StringComparison.OrdinalIgnoreCase) || desc.Contains("fixed deposit", StringComparison.OrdinalIgnoreCase) || desc.Contains("term deposit", StringComparison.OrdinalIgnoreCase))
-                    {
-                        fdInterest += amt;
-                    }
-                    // SFT-018 / dividend
-                    else if (code.Contains("018") || desc.Contains("dividend", StringComparison.OrdinalIgnoreCase))
-                    {
-                        dividendIncome += amt;
-                    }
-                    // SFT-017 / sale of securities / mutual funds
-                    else if (code.Contains("017") || desc.Contains("share", StringComparison.OrdinalIgnoreCase) || desc.Contains("mutual fund", StringComparison.OrdinalIgnoreCase))
-                    {
-                        decimal costVal = cost ?? Math.Round(amt * 0.70m, 2);
-                        decimal gain = amt - costVal;
-                        if (gain > 0)
-                        {
-                            stcg += gain; // conservative default to STCG unless holding period specified
-                        }
+                        case SftKind.SavingsInterest: savingsInterest += amt; break;
+                        case SftKind.DepositInterest: fdInterest += amt; break;
+                        case SftKind.Dividend: dividendIncome += amt; break;
+                        case SftKind.Sale when cost is null: warnings.Add(NoCost(amt)); break;
+                        case SftKind.Sale when amt < cost: warnings.Add(Loss(cost.Value - amt)); break;
+                        case SftKind.Sale:
+                            stcg += amt - cost!.Value;
+                            warnings.Add($"A sale of Rs {amt:N0} is taken as short-term, because the AIS does not say how long it was held. Correct it if it was long-term.");
+                            break;
                     }
 
                     sftList.Add(new AisSftEntry(code, desc, entity, amt, cost));
@@ -263,7 +261,7 @@ public static class AnnualInformationStatementParser
 
                     var tenderDate = ParseIndianDate(dateStr);
 
-                    if (typ.Contains("Self", StringComparison.OrdinalIgnoreCase) || typ.Contains("300"))
+                    if (!IsAdvanceTax(typ))
                     {
                         satPaid += amt;
                     }
@@ -293,13 +291,52 @@ public static class AnnualInformationStatementParser
                 satPaid,
                 tdsList,
                 sftList,
-                paymentsList
+                paymentsList,
+                warnings
             );
         }
         catch (Exception ex) when (ex is not CaDesk.Application.Abstractions.RequestValidationException)
         {
             throw new ArgumentException($"Failed to parse AIS JSON: {ex.Message}", ex);
         }
+    }
+
+    /// <summary>Only minor head 100 is advance tax; self-assessment (300) and regular assessment tax (400) are not.</summary>
+    public static bool IsAdvanceTax(string challanType) =>
+        !(challanType.Contains("Self", StringComparison.OrdinalIgnoreCase) || challanType.Contains("Regular", StringComparison.OrdinalIgnoreCase)
+          || challanType.Contains("300") || challanType.Contains("400"));
+
+    private static string NoCost(decimal sale) =>
+        $"The AIS gives no cost for a sale of Rs {sale.ToString("N0", CultureInfo.InvariantCulture)}, so no capital gain is included for it. Enter the cost by hand.";
+
+    private static string Loss(decimal loss) =>
+        $"A loss of Rs {loss.ToString("N0", CultureInfo.InvariantCulture)} on a sale is not set off. Enter it by hand if it can be claimed.";
+
+    private enum SftKind { NotIncome, SavingsInterest, DepositInterest, Dividend, Sale }
+
+    /// <summary>
+    /// Form 61A codes. Only 015 (dividend), 016 (interest), 017 (securities) and 018 (fund units) report income or a sale.
+    /// The others report money moved, such as 005 (deposit made) and 006 (card bill paid), and are never income.
+    /// The description decides only when there is no code.
+    /// </summary>
+    private static SftKind KindOf(string code, string description)
+    {
+        bool Says(string word) => description.Contains(word, StringComparison.OrdinalIgnoreCase);
+        var number = System.Text.RegularExpressions.Regex.Match(code, @"SFT\s*-?\s*0*(\d+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase) is { Success: true } m
+            ? int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) : 0;
+        var interest = code.Contains("SB", StringComparison.OrdinalIgnoreCase) || Says("saving") ? SftKind.SavingsInterest : SftKind.DepositInterest;
+        var purchase = code.Contains("Pur", StringComparison.OrdinalIgnoreCase) || Says("purchase");
+        return number switch
+        {
+            15 => SftKind.Dividend,
+            16 => interest,
+            17 or 18 => purchase ? SftKind.NotIncome : SftKind.Sale,
+            > 0 => SftKind.NotIncome,
+            _ when Says("dividend") => SftKind.Dividend,
+            _ when Says("interest") => interest,
+            _ when Says("sale") && (Says("share") || Says("securities") || Says("mutual fund")) => SftKind.Sale,
+            _ => SftKind.NotIncome,
+        };
     }
 
     private static string? NullIfBlank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();

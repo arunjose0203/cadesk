@@ -91,7 +91,7 @@ export function RelatedPartyPage() {
     netWorthBenchmark: 0,
     isOrdinaryCourseOfBusiness: true,
     armLengthMethod: 'CUP',
-    auditCommitteeApprovalStatus: 'Approved',
+    auditCommitteeApprovalStatus: 'Pending',
     balanceType: 'Debit',
     outstandingBalanceAtYearEnd: 0
   })
@@ -568,7 +568,9 @@ export function RelatedPartyPage() {
                       </td>
                       <td className="py-3 px-4">
                         <div className="space-y-0.5">
-                          {t.isArmLength ? (
+                          {!(t.benchmarkArmLengthPrice > 0) ? (
+                            <span className="text-[10px] font-bold px-2 py-0.5 bg-gray-100 text-gray-700 rounded-full">Not tested: no benchmark price</span>
+                          ) : t.isArmLength ? (
                             <span className="text-[10px] font-bold px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-full">
                               ✓ Arm's Length ({t.armLengthMethod})
                             </span>

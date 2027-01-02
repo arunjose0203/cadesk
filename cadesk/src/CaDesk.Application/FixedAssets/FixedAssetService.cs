@@ -44,7 +44,7 @@ public class FixedAssetService(IAppDbContext db) : IFixedAssetService
         var cutoff = !string.IsNullOrWhiteSpace(financialYear) && int.TryParse(financialYear.Split('-')[0], out var fyStart)
             ? new DateOnly(fyStart, 4, 1)
             : DateOnly.FromDateTime(DateTime.UtcNow.AddYears(-3));
-        var verifiedRecent = verifications.Count(v => v.VerificationDate >= cutoff);
+        var verifiedRecent = verifications.Where(v => v.VerificationDate >= cutoff).Select(v => v.FixedAssetId).Distinct().Count(); // one asset checked twice counts once
         var compliancePct = totalAssets > 0 ? Math.Min(100m, Math.Round((decimal)verifiedRecent / totalAssets * 100m, 1)) : (decimal?)null;
 
         return new FixedAssetSummaryDto(
@@ -93,6 +93,8 @@ public class FixedAssetService(IAppDbContext db) : IFixedAssetService
 
     public async Task<string> GetNextAssetTagAsync(Guid clientId, int year, CancellationToken ct = default)
     {
+        if (year is < 1950 or > 2200) throw new RequestValidationException("year", "Enter a real year.");
+        if (!await db.Clients.AnyAsync(c => c.Id == clientId, ct)) throw new KeyNotFoundException("Client not found.");
         var prefix = $"FA-{year}-";
         var tags = await db.FixedAssets.Where(a => a.ClientId == clientId && a.AssetTag.StartsWith(prefix))
             .Select(a => a.AssetTag).ToListAsync(ct);
@@ -106,8 +108,19 @@ public class FixedAssetService(IAppDbContext db) : IFixedAssetService
             throw new BusinessRuleException($"Asset number {tag} is already used for this client. Choose another number.");
     }
 
+    private static void Validate(SaveFixedAssetRequest req)
+    {
+        static void Require(bool ok, string field, string message) { if (!ok) throw new RequestValidationException(field, message); }
+        Require(!string.IsNullOrWhiteSpace(req.AssetTag), "assetTag", "Enter the asset number.");
+        Require(!string.IsNullOrWhiteSpace(req.Name), "name", "Enter the asset name.");
+        Require(req.PurchaseCost >= 0 && req.InwardFreight >= 0 && req.InstallationCost >= 0 && req.PreOperatingCost >= 0 && req.GstItcClaimed >= 0,
+            "purchaseCost", "Costs can't be negative.");
+        Require(req.CapitalizationDate >= req.PurchaseDate, "capitalizationDate", "The date put to use can't be before the purchase date.");
+    }
+
     public async Task<FixedAssetDto> CreateAssetAsync(SaveFixedAssetRequest req, CancellationToken ct = default)
     {
+        Validate(req);
         await EnsureTagIsFreeAsync(req.ClientId, req.AssetTag.Trim(), null, ct);
         var asset = new FixedAsset
         {
@@ -149,6 +162,7 @@ public class FixedAssetService(IAppDbContext db) : IFixedAssetService
 
     public async Task<FixedAssetDto> UpdateAssetAsync(Guid id, SaveFixedAssetRequest req, CancellationToken ct = default)
     {
+        Validate(req);
         var asset = await db.FixedAssets.FirstOrDefaultAsync(a => a.Id == id, ct)
             ?? throw new KeyNotFoundException($"Fixed asset {id} not found.");
 

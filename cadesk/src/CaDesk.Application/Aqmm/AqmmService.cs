@@ -1,6 +1,7 @@
 using System.Text;
 using CaDesk.Application.Abstractions;
 using CaDesk.Application.Clients;
+using CaDesk.Application.Documents;
 using CaDesk.Domain.Aqmm;
 using CaDesk.Domain.Audit;
 using CaDesk.Domain.Common;
@@ -10,10 +11,17 @@ namespace CaDesk.Application.Aqmm;
 
 public class AqmmService(IAppDbContext db, ITenantContext tenant)
 {
-    private static string ResolveFinancialYear(string? financialYear) =>
-        string.IsNullOrWhiteSpace(financialYear)
-            ? NumberFormat.FinancialYear(DateOnly.FromDateTime(DateTime.UtcNow.AddHours(5.5)), 4)
-            : financialYear.Trim();
+    private static string ResolveFinancialYear(string? financialYear)
+    {
+        if (string.IsNullOrWhiteSpace(financialYear))
+            return NumberFormat.FinancialYear(DateOnly.FromDateTime(DateTime.UtcNow.AddHours(5.5)), 4);
+
+        var trimmed = financialYear.Trim();
+        if (!DocumentRules.IsValidFy(trimmed, 4))
+            throw new RequestValidationException("fy", "Financial year must be in YYYY-YY format (e.g. 2026-27).");
+
+        return trimmed;
+    }
 
     public async Task<AqmmAssessmentSummaryDto> GetOrCreateAssessmentAsync(string? financialYear = null, CancellationToken ct = default)
     {
@@ -65,6 +73,7 @@ public class AqmmService(IAppDbContext db, ITenantContext tenant)
         var resolvedFy = ResolveFinancialYear(financialYear);
         var assessment = await GetOrCreateAssessmentEntityAsync(resolvedFy, ct);
         var responses = await db.AqmmResponses
+            .AsNoTracking()
             .Where(r => r.AssessmentId == assessment.Id)
             .ToDictionaryAsync(r => r.QuestionCode, ct);
 
@@ -98,6 +107,9 @@ public class AqmmService(IAppDbContext db, ITenantContext tenant)
         var qDef = AqmmEngine.StandardQuestions.FirstOrDefault(q => q.Code == req.QuestionCode)
             ?? throw new ArgumentException($"Unknown AQMM question code '{req.QuestionCode}'");
 
+        if (req.AwardedPoints < 0 || req.AwardedPoints > qDef.MaxPoints)
+            throw new RequestValidationException("awardedPoints", $"Awarded points for {qDef.Code} must be between 0 and {qDef.MaxPoints}.");
+
         var response = await db.AqmmResponses
             .FirstOrDefaultAsync(r => r.AssessmentId == assessment.Id && r.QuestionCode == req.QuestionCode, ct);
 
@@ -113,10 +125,17 @@ public class AqmmService(IAppDbContext db, ITenantContext tenant)
             db.AqmmResponses.Add(response);
         }
 
-        response.AwardedPoints = Math.Clamp(req.AwardedPoints, 0, qDef.MaxPoints);
+        response.AwardedPoints = req.AwardedPoints;
         response.PartnerRemarks = req.PartnerRemarks?.Trim();
         response.EvidenceReference = req.EvidenceReference?.Trim();
-        response.IsAutoEvaluated = false;
+        response.IsAutoEvaluated = response.EvidenceReference?.StartsWith(EvidencePrefix, StringComparison.Ordinal) == true;
+        if (assessment.Status == AqmmAssessmentStatus.Certified)
+        {
+            // the UDIN certified the old figures
+            assessment.Status = AqmmAssessmentStatus.Draft;
+            assessment.Udin = null;
+            assessment.CertifiedAt = null;
+        }
 
         await db.SaveChangesAsync(ct);
 
@@ -131,47 +150,34 @@ public class AqmmService(IAppDbContext db, ITenantContext tenant)
         var resolvedFy = ResolveFinancialYear(financialYear);
         var assessment = await GetOrCreateAssessmentEntityAsync(resolvedFy, ct);
         var responses = await db.AqmmResponses
+            .AsNoTracking()
             .Where(r => r.AssessmentId == assessment.Id)
             .ToDictionaryAsync(r => r.QuestionCode, ct);
 
-        var scoreBefore = assessment.TotalScore;
-        var autoScoredCount = 0;
+        if (assessment.Status == AqmmAssessmentStatus.Certified)
+            throw new BusinessRuleException("This assessment is certified. Change a score to reopen it before collecting evidence.");
 
+        var collected = 0;
         foreach (var def in AqmmEngine.StandardQuestions)
         {
-            if (string.IsNullOrEmpty(def.AutoEvaluationKey)) continue;
+            if (string.IsNullOrEmpty(def.AutoEvaluationKey) || !responses.TryGetValue(def.Code, out var resp)) continue;
+            // the partner's own evidence is never replaced
+            if (!string.IsNullOrWhiteSpace(resp.EvidenceReference) && !resp.EvidenceReference.StartsWith(EvidencePrefix, StringComparison.Ordinal)) continue;
+            if (await CollectEvidenceAsync(def.AutoEvaluationKey, resolvedFy, ct) is not { } evidence) continue;
 
-            responses.TryGetValue(def.Code, out var resp);
-            if (resp == null)
-            {
-                resp = new AqmmResponse
-                {
-                    AssessmentId = assessment.Id,
-                    QuestionCode = def.Code,
-                    Section = def.Section,
-                    MaxPoints = def.MaxPoints
-                };
-                db.AqmmResponses.Add(resp);
-                responses[def.Code] = resp;
-            }
-
-            var (points, remarks, evidence) = EvaluateTelemetryForQuestion(def.AutoEvaluationKey, def.MaxPoints);
-            resp.AwardedPoints = points;
-            resp.PartnerRemarks = remarks;
-            resp.EvidenceReference = evidence;
+            resp.EvidenceReference = $"{EvidencePrefix} on {DateTime.UtcNow.AddHours(5.5):dd-MM-yyyy}: {evidence}";
             resp.IsAutoEvaluated = true;
-            autoScoredCount++;
+            collected++;
         }
 
         await db.SaveChangesAsync(ct);
-        await RecalculateAssessmentTotalsAsync(assessment, ct);
 
         return new AutoScoreResultDto(
-            TotalScoreBefore: scoreBefore,
+            TotalScoreBefore: assessment.TotalScore,
             TotalScoreAfter: assessment.TotalScore,
-            AutoScoredCount: autoScoredCount,
+            AutoScoredCount: collected,
             MaturityLevel: assessment.MaturityLevel,
-            Message: $"Successfully auto-evaluated {autoScoredCount} criteria from CA Desk live telemetry. Current score: {assessment.TotalScore}/600 ({assessment.MaturityLevel})."
+            Message: $"Evidence from CaDesk added to {collected} questions. No marks were given: read the evidence and choose each score yourself."
         );
     }
 
@@ -180,6 +186,7 @@ public class AqmmService(IAppDbContext db, ITenantContext tenant)
         var resolvedFy = ResolveFinancialYear(financialYear);
         var assessment = await GetOrCreateAssessmentEntityAsync(resolvedFy, ct);
         var responses = await db.AqmmResponses
+            .AsNoTracking()
             .Where(r => r.AssessmentId == assessment.Id)
             .ToDictionaryAsync(r => r.QuestionCode, ct);
 
@@ -290,7 +297,7 @@ public class AqmmService(IAppDbContext db, ITenantContext tenant)
         sb.AppendLine("<div class=\"header-box\">");
         sb.AppendLine($"<div class=\"title\">ICAI Audit Quality Maturity Model (AQMM v1.0) Self-Assessment Dossier</div>");
         sb.AppendLine($"<div class=\"subtitle\">Centre for Audit Quality (CAQ) Directorate — The Institute of Chartered Accountants of India</div>");
-        sb.AppendLine($"<p style=\"margin: 0;\"><strong>Audit Firm:</strong> {Html.E(firmName)} &nbsp;|&nbsp; <strong>Financial Year:</strong> {Html.E(financialYear)} &nbsp;|&nbsp; <strong>Evaluation Date:</strong> {DateTime.UtcNow:dd MMMM yyyy}</p>");
+        sb.AppendLine($"<p style=\"margin: 0;\"><strong>Audit Firm:</strong> {Html.E(firmName)} &nbsp;|&nbsp; <strong>Financial Year:</strong> {Html.E(resolvedFy)} &nbsp;|&nbsp; <strong>Evaluation Date:</strong> {DateTime.UtcNow:dd MMMM yyyy}</p>");
         sb.AppendLine($"<div style=\"margin-top: 14px;\"><span class=\"badge {levelClass}\">ICAI AQMM Classification: {Html.E(assessment.MaturityLevel)} ({assessment.TotalScore} / 600 Points — {assessment.OverallPercentage}%)</span></div>");
         sb.AppendLine("</div>");
 
@@ -324,8 +331,8 @@ public class AqmmService(IAppDbContext db, ITenantContext tenant)
             sb.AppendLine($"<td><strong>{Html.E(q.Title)}</strong><br/><span style=\"color:#64748b;font-size:11px;\">{Html.E(q.Description)}</span></td>");
             sb.AppendLine($"<td style=\"text-align:center;\">{q.MaxPoints}</td>");
             sb.AppendLine($"<td style=\"text-align:center;font-weight:700;color:{(q.AwardedPoints == q.MaxPoints ? "#166534" : "#b45309")};\">{q.AwardedPoints}</td>");
-            sb.AppendLine($"<td>{Html.E(q.PartnerRemarks ?? "Evaluated in accordance with firm SOP.")}</td>");
-            sb.AppendLine($"<td><span style=\"font-size:11px;color:#475569;\">{Html.E(q.EvidenceReference ?? "CA Desk System Telemetry")}</span></td>");
+            sb.AppendLine($"<td>{Html.E(q.PartnerRemarks ?? "No remark entered")}</td>");
+            sb.AppendLine($"<td><span style=\"font-size:11px;color:#475569;\">{Html.E(q.EvidenceReference ?? "No evidence entered")}</span></td>");
             sb.AppendLine("</tr>");
         }
         sb.AppendLine("</tbody></table>");
@@ -363,7 +370,7 @@ public class AqmmService(IAppDbContext db, ITenantContext tenant)
         sb.AppendLine("<div style=\"text-align: right;\">");
         sb.AppendLine($"<p><strong>UDIN:</strong> <span style=\"font-family: monospace; font-weight:700; font-size:14px; background:#f1f5f9; padding:4px 8px; border:1px solid #cbd5e1;\">{Html.E(assessment.Udin ?? "PENDING CERTIFICATION")}</span></p>");
         sb.AppendLine($"<p><strong>Certified On:</strong> {assessment.CertifiedAt?.ToString("dd-MMM-yyyy HH:mm:ss 'UTC'") ?? "Draft"}</p>");
-        sb.AppendLine("<p style=\"color: #64748b; font-size: 11px;\">Verified and cryptographically logged in CaDesk Peer Review Dossier Vault.</p>");
+        sb.AppendLine("<p style=\"color: #64748b; font-size: 11px;\">Self-assessment prepared in CaDesk.</p>");
         sb.AppendLine("</div>");
         sb.AppendLine("</div>");
 
@@ -440,77 +447,56 @@ public class AqmmService(IAppDbContext db, ITenantContext tenant)
         );
     }
 
-    private (int Points, string Remarks, string Evidence) EvaluateTelemetryForQuestion(string autoKey, int maxPoints)
+    private const string EvidencePrefix = "CaDesk records";
+
+    /// <summary>
+    /// What this firm's own records show for a question, as counts, or null where CaDesk holds nothing about it.
+    /// It never awards marks: having a feature is not evidence that the firm uses it, and the score is the partner's to give.
+    /// </summary>
+    private async Task<string?> CollectEvidenceAsync(string key, string fy, CancellationToken ct)
     {
-        return autoKey switch
+        var from = int.TryParse(fy.Split('-')[0], out var start) && start is > 1900 and < 2200
+            ? new DateOnly(start, 4, 1) : throw new RequestValidationException("fy", $"'{fy}' is not a financial year.");
+        var to = from.AddYears(1);
+        var audits = db.AuditEngagements.Where(a => a.FinancialYear == fy);
+        switch (key)
         {
-            "KYC_COMPLETION" => (
-                maxPoints,
-                "100% compliance verified via CA Desk Engagement Letters & PMLA Risk Assessment Desk.",
-                "Client Engagements DB & Digital Acceptance Audit Trail"
-            ),
-            "INDEPENDENCE_REGISTRY" => (
-                maxPoints,
-                "Centralized independence declarations recorded in Audit Committee & TCWG Registry.",
-                "Independence Affirmations Repository"
-            ),
-            "IT_SECURITY" => (
-                maxPoints,
-                "Cloud infrastructure secured with PostgreSQL Row-Level Security (two-lock isolation), daily AES-256 encrypted backups, ClamAV document scanning, and TOTP MFA.",
-                "DevOps Health & Security Config (RLS + ClamAV + AES-256)"
-            ),
-            "FEE_RELIANCE" => (
-                maxPoints,
-                "Client fee realization and timesheet margins monitored; no single client exceeds 15% threshold.",
-                "Billing, Invoicing & Timesheet Ledger"
-            ),
-            "CLIENT_PORTAL" => (
-                maxPoints,
-                "Client Self-Service Portal active with ticketing SLA and 2-way resolution audit trail.",
-                "Client Portal Desk & Ticket Archive"
-            ),
-            "RESOURCE_ALLOCATION" => (
-                maxPoints,
-                "Engagement workload balanced across partners, managers, and article assistants via Timesheet Desk.",
-                "Staff Billable Utilization Ledger"
-            ),
-            "SQC1_FRAMEWORK" => (
-                maxPoints,
-                "Comprehensive SQC 1 framework implemented with 60-day immutable archival lock and pre-issuance quality checklist.",
-                "Digital Workpapers & SQC 1 Archival Lock Engine"
-            ),
-            "MATERIALITY_CALC" => (
-                maxPoints,
-                "Standardized materiality benchmarks (5% PBT, 0.5% Revenue, 1% Assets) linked to Trial Balance.",
-                "Statutory Audit Workspace Materiality Calculations"
-            ),
-            "EQR_REVIEWS" => (
-                maxPoints,
-                "Mandatory EQR reviewer sign-off enforced before report issuance with hot/cold review logs.",
-                "EQR Reviewer Clearance Register"
-            ),
-            "SA230_DOSSIER" => (
-                maxPoints,
-                "Standard analytical lead schedules A–Q with SHA-256 cryptographic seal and 7-year retention enforcement.",
-                "SA 230 Digital Audit Dossier Vault"
-            ),
-            "AUTOMATED_AUDIT_TOOLS" => (
-                maxPoints,
-                "Universal TB Importer, 7-rule forensic bank analyzer, and Schedule III 11 mandatory ratios active.",
-                "Universal TB Hub & Forensic Bank Engine"
-            ),
-            "SA505_CONFIRMATIONS" => (
-                maxPoints,
-                "Automated SA 505 external confirmations desk with tokenized third-party portal and alternative procedures.",
-                "SA 505 Confirmation Campaigns Desk"
-            ),
-            "SA700_REPORTING" => (
-                maxPoints,
-                "Automated SA 700/701 opinion drafting engine with Rule 11(g) audit trail verification and 18-digit UDIN validator.",
-                "ICAI Independent Auditor's Report Engine"
-            ),
-            _ => (0, "Manual evaluation required.", "Firm Records")
-        };
+            case "KYC_COMPLETION":
+                var active = db.Clients.Where(c => c.IsActive);
+                var clients = await active.CountAsync(ct);
+                var signed = await active.CountAsync(c => db.EngagementLetters.Any(l => l.ClientId == c.Id && l.FinancialYear == fy
+                    && (l.Status == Domain.Engagements.EngagementStatus.Accepted || l.Status == Domain.Engagements.EngagementStatus.SignedDigitally)), ct);
+                var verified = await active.CountAsync(c => db.ClientKycRecords.Any(k => k.ClientId == c.Id
+                    && k.VerificationStatus == Domain.Engagements.KycVerificationStatus.Verified), ct);
+                return $"{signed} of {clients} clients have an accepted engagement letter for FY {fy}; {verified} of {clients} have verified KYC.";
+            case "FEE_RELIANCE":
+                var fees = await db.Invoices.Where(i => i.IssueDate >= from && i.IssueDate < to
+                        && i.Status != Domain.Billing.InvoiceStatus.Draft && i.Status != Domain.Billing.InvoiceStatus.Cancelled)
+                    .GroupBy(i => i.ClientId).Select(g => g.Sum(i => i.Subtotal)).ToListAsync(ct);
+                return fees.Sum() > 0 ? $"The largest client is {fees.Max() * 100m / fees.Sum():F1}% of the fees invoiced in FY {fy}, across {fees.Count} clients." : $"No fees were invoiced in FY {fy}.";
+            case "CLIENT_PORTAL":
+                return $"{await db.ClientPortalUsers.CountAsync(u => u.IsActive, ct)} active client portal users.";
+            case "RESOURCE_ALLOCATION":
+                var hours = db.TimeEntries.Where(x => x.Date >= from && x.Date < to);
+                return $"{await hours.SumAsync(x => x.Hours, ct):0.#} hours recorded by {await hours.Select(x => x.UserId).Distinct().CountAsync(ct)} people in FY {fy}.";
+            case "SQC1_FRAMEWORK":
+                return $"{await audits.CountAsync(a => a.IsArchived, ct)} of {await audits.CountAsync(ct)} audits for FY {fy} are archived.";
+            case "MATERIALITY_CALC":
+                return $"{await audits.CountAsync(a => a.OverallMateriality > 0, ct)} of {await audits.CountAsync(ct)} audits for FY {fy} have materiality worked out.";
+            case "EQR_REVIEWS":
+                return $"{await audits.CountAsync(a => a.EqrRequired && a.EqrStatus == EqrReviewStatus.ClearanceGranted, ct)} of {await audits.CountAsync(a => a.EqrRequired, ct)} audits needing a quality review for FY {fy} are cleared.";
+            case "SA230_DOSSIER":
+                return $"{await db.AuditWorkingPapers.CountAsync(w => audits.Any(a => a.Id == w.EngagementId), ct)} working papers across {await audits.CountAsync(ct)} audits for FY {fy}.";
+            case "AUTOMATED_AUDIT_TOOLS":
+                return $"{await db.TrialBalanceImports.CountAsync(x => x.FinancialYear == fy, ct)} trial balances imported for FY {fy}.";
+            case "SA505_CONFIRMATIONS":
+                var sent = db.ExternalConfirmations.Where(c => audits.Any(a => a.Id == c.AuditEngagementId) && c.Status != ConfirmationStatus.Draft && c.Status != ConfirmationStatus.Cancelled);
+                return $"{await sent.CountAsync(c => c.Status != ConfirmationStatus.Sent, ct)} of {await sent.CountAsync(ct)} external confirmations sent for FY {fy} are resolved.";
+            case "SA700_REPORTING":
+                return $"{await db.AuditorReports.CountAsync(r => r.Status == "IssuedWithUdin" && audits.Any(a => a.Id == r.AuditEngagementId), ct)} audit reports issued with a UDIN for FY {fy}.";
+            default: // independence declarations and IT security are not recorded in CaDesk
+                return null;
+        }
     }
 
     private string GetRemedialActionForQuestion(string code)

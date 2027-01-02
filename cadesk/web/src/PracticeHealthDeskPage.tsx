@@ -187,27 +187,28 @@ export function PracticeHealthDeskPage() {
   const handleSaveValuation = async (e: FormEvent) => {
     e.preventDefault()
     setErrorMsg(null)
+    const num = (v: number, fallback: number) => (Number.isFinite(Number(v)) ? Number(v) : fallback)
     try {
       const req: SaveValuationRequest = {
         valuationName: valScenarioName,
         valuationDate: new Date().toISOString().split('T')[0],
         method: calcForm.method,
-        annualGrossRevenue: Number(calcForm.annualGrossRevenue) || 0,
-        recurringComplianceRevenue: Number(calcForm.recurringComplianceRevenue) || 0,
-        advisoryAndOneOffRevenue: Number(calcForm.advisoryAndOneOffRevenue) || 0,
-        ebitda: Number(calcForm.ebitda) || 0,
-        partnerNormalizedCompensation: Number(calcForm.partnerNormalizedCompensation) || 0,
-        netWorkingCapital: Number(calcForm.netWorkingCapital) || 0,
-        netTangibleAssets: Number(calcForm.netTangibleAssets) || 0,
-        projectedRevenueGrowthRate: Number(calcForm.projectedRevenueGrowthRate) || 0.12,
-        discountRateWacc: Number(calcForm.discountRateWacc) || 0.14,
-        terminalGrowthRate: Number(calcForm.terminalGrowthRate) || 0.05,
-        forecastYears: Number(calcForm.forecastYears) || 5,
-        revenueMultipleBase: Number(calcForm.revenueMultipleBase) || 1.35,
-        ebitdaMultipleBase: Number(calcForm.ebitdaMultipleBase) || 5.50,
-        auditFranchiseStickinessPremiumPct: Number(calcForm.auditFranchiseStickinessPremiumPct) || 0.10,
-        partnerConcentrationDiscountPct: Number(calcForm.partnerConcentrationDiscountPct) || 0.10,
-        recurringRevenuePremiumPct: Number(calcForm.recurringRevenuePremiumPct) || 0.15,
+        annualGrossRevenue: num(calcForm.annualGrossRevenue, 0),
+        recurringComplianceRevenue: num(calcForm.recurringComplianceRevenue, 0),
+        advisoryAndOneOffRevenue: num(calcForm.advisoryAndOneOffRevenue, 0),
+        ebitda: num(calcForm.ebitda, 0),
+        partnerNormalizedCompensation: num(calcForm.partnerNormalizedCompensation, 0),
+        netWorkingCapital: num(calcForm.netWorkingCapital, 0),
+        netTangibleAssets: num(calcForm.netTangibleAssets, 0),
+        projectedRevenueGrowthRate: num(calcForm.projectedRevenueGrowthRate, 0),
+        discountRateWacc: num(calcForm.discountRateWacc, 0.14),
+        terminalGrowthRate: num(calcForm.terminalGrowthRate, 0),
+        forecastYears: num(calcForm.forecastYears, 5),
+        revenueMultipleBase: num(calcForm.revenueMultipleBase, 1.35),
+        ebitdaMultipleBase: num(calcForm.ebitdaMultipleBase, 5.50),
+        auditFranchiseStickinessPremiumPct: num(calcForm.auditFranchiseStickinessPremiumPct, 0),
+        partnerConcentrationDiscountPct: num(calcForm.partnerConcentrationDiscountPct, 0),
+        recurringRevenuePremiumPct: num(calcForm.recurringRevenuePremiumPct, 0),
         notes: valNotes
       }
       const saved = await practiceHealthApi.saveValuation(req)
