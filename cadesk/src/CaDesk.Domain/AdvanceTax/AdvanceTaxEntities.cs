@@ -201,6 +201,9 @@ public static class AdvanceTaxInterestEngine
         return list;
     }
 
+    /// <summary>Rule 119A(b): interest is charged on the tax rounded down to a multiple of Rs 100.</summary>
+    private static decimal ToHundred(decimal tax) => Math.Floor(tax / 100m) * 100m;
+
     public static void RecalculateSection234C(
         IList<AdvanceTaxInstallment> installments,
         decimal assessedTax,
@@ -229,7 +232,7 @@ public static class AdvanceTaxInterestEngine
                 var shortfall = Math.Max(0m, assessedTax - PaidBy(inst.DueDate));
                 inst.ShortfallAmount = shortfall;
                 // 1% for 1 month on shortfall
-                inst.Interest234c = shortfall > 0m ? Math.Round(shortfall * 0.01m * 1m, 2) : 0m;
+                inst.Interest234c = shortfall > 0m ? Math.Round(ToHundred(shortfall) * 0.01m * 1m, 2) : 0m;
             }
             return;
         }
@@ -248,7 +251,7 @@ public static class AdvanceTaxInterestEngine
                 {
                     var shortfall = Math.Max(0m, target - runningPaid);
                     inst.ShortfallAmount = shortfall;
-                    inst.Interest234c = Math.Round(shortfall * 0.01m * 3m, 2); // 1% per month for 3 months
+                    inst.Interest234c = Math.Round(ToHundred(shortfall) * 0.01m * 3m, 2); // 1% per month for 3 months
                 }
                 else
                 {
@@ -265,7 +268,7 @@ public static class AdvanceTaxInterestEngine
                 {
                     var shortfall = Math.Max(0m, target - runningPaid);
                     inst.ShortfallAmount = shortfall;
-                    inst.Interest234c = Math.Round(shortfall * 0.01m * 3m, 2); // 1% per month for 3 months
+                    inst.Interest234c = Math.Round(ToHundred(shortfall) * 0.01m * 3m, 2); // 1% per month for 3 months
                 }
                 else
                 {
@@ -281,7 +284,7 @@ public static class AdvanceTaxInterestEngine
                 {
                     var shortfall = Math.Max(0m, target - runningPaid);
                     inst.ShortfallAmount = shortfall;
-                    inst.Interest234c = Math.Round(shortfall * 0.01m * 3m, 2); // 1% per month for 3 months
+                    inst.Interest234c = Math.Round(ToHundred(shortfall) * 0.01m * 3m, 2); // 1% per month for 3 months
                 }
                 else
                 {
@@ -297,7 +300,7 @@ public static class AdvanceTaxInterestEngine
                 {
                     var shortfall = Math.Max(0m, target - runningPaid);
                     inst.ShortfallAmount = shortfall;
-                    inst.Interest234c = Math.Round(shortfall * 0.01m * 1m, 2); // 1% per month for 1 month
+                    inst.Interest234c = Math.Round(ToHundred(shortfall) * 0.01m * 1m, 2); // 1% per month for 1 month
                 }
                 else
                 {
@@ -337,7 +340,7 @@ public static class AdvanceTaxInterestEngine
         if (months < 1) months = 1;
 
         var shortfall = Math.Max(0m, assessedTax - totalAdvanceTaxPaid);
-        var interest = Math.Round(shortfall * 0.01m * months, 2);
+        var interest = Math.Round(ToHundred(shortfall) * 0.01m * months, 2);
 
         return (true, months, interest);
     }
@@ -358,7 +361,7 @@ public static class AdvanceTaxInterestEngine
         if (months < 1) months = 1;
 
         var baseAmount = Math.Max(0m, assessedTax - advanceTaxPaid - selfAssessmentTaxPaidBeforeDueDate);
-        var interest = Math.Round(baseAmount * 0.01m * months, 2);
+        var interest = Math.Round(ToHundred(baseAmount) * 0.01m * months, 2);
 
         return (months, interest);
     }

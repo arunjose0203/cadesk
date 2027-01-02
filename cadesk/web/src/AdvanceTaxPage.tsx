@@ -760,7 +760,7 @@ export const AdvanceTaxPage: React.FC<AdvanceTaxPageProps> = ({ can }) => {
                 {selectedPlan ? `Quarterly Installments for ${selectedPlan.clientName} (FY ${selectedPlan.financialYear})` : 'Select a Plan'}
               </h3>
               <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: 'var(--muted)' }}>
-                Section 211 statutory milestones. Section 234C interest applies at 1% per month for 3 months (1 month for March).
+                Section 211 statutory milestones. Section 234C interest applies at 1% per month for 3 months (1 month for March). The interest shown is what falls due if nothing more is paid.
               </p>
             </div>
 

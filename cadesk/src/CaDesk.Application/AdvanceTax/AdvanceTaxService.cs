@@ -112,6 +112,8 @@ public class AdvanceTaxService(IAppDbContext db) : IAdvanceTaxService
         {
             plan.Installments.Add(inst);
         }
+        // as after every edit or payment: the interest if nothing more is paid
+        AdvanceTaxInterestEngine.RecalculateSection234C(installments, plan.AssessedTax, plan.IsPresumptive, plan.IsSeniorCitizen);
 
         db.AdvanceTaxPlans.Add(plan);
         await db.SaveChangesAsync(ct);
