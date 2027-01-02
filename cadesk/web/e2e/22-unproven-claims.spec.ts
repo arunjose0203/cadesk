@@ -31,12 +31,12 @@ test('a new secretarial audit starts not reviewed and its certificate is refused
 
   // a change made on the screen is still there after a reload
   await page.reload()
-  await openDesk(page, 'secretarialaudit')
+  await expect(page.locator('.sidebar-footer')).toBeVisible()
   const saved = page.waitForResponse(r => r.url().includes('/checklist') && r.request().method() !== 'GET')
   await statuses.first().selectOption('Complied')
   expect((await saved).ok()).toBeTruthy()
   await page.reload()
-  await openDesk(page, 'secretarialaudit')
+  await expect(page.locator('.sidebar-footer')).toBeVisible()
   await expect(statuses.first()).toHaveValue('Complied')
 })
 

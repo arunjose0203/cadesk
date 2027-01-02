@@ -58,7 +58,7 @@ test('new assets are numbered one after another', async ({ page }) => {
     shiftType: 'SingleShift', incomeTaxBlockRatePercent: 15,
   })
   await page.reload()
-  await openDesk(page, 'fixed-assets')
+  await expect(page.locator('.sidebar-footer')).toBeVisible()
   await open.click()
   await expect(tag).toHaveValue(`FA-${year}-002`)
 })
