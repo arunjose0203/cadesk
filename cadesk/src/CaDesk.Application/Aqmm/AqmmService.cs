@@ -149,8 +149,7 @@ public class AqmmService(IAppDbContext db, ITenantContext tenant)
     {
         var resolvedFy = ResolveFinancialYear(financialYear);
         var assessment = await GetOrCreateAssessmentEntityAsync(resolvedFy, ct);
-        var responses = await db.AqmmResponses
-            .AsNoTracking()
+        var responses = await db.AqmmResponses // tracked: the evidence is written onto these rows
             .Where(r => r.FirmId == tenant.FirmId && r.AssessmentId == assessment.Id)
             .ToDictionaryAsync(r => r.QuestionCode, ct);
 

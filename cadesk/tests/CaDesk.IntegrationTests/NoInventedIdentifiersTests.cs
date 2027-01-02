@@ -253,8 +253,8 @@ public class NoInventedIdentifiersTests(ApiFactory api) : IClassFixture<ApiFacto
             ClientId: client.Id,
             TaskId: null,
             Date: today,
-            Hours: 40m,
-            HourlyRate: 2_500m,
+            Hours: 10m,
+            HourlyRate: 10_000m,
             Description: "Unbilled statutory audit fieldwork",
             Billable: true))).EnsureSuccessStatusCode();
 
@@ -265,7 +265,7 @@ public class NoInventedIdentifiersTests(ApiFactory api) : IClassFixture<ApiFacto
 
         var benchRes = await http.PostAsJsonAsync("/api/practice-health/benchmarks/generate", new GenerateBenchmarkRequest(
             BenchmarkYear: today.Year,
-            FirmTier: FirmTierBenchmark.MidSizeFirm,
+            FirmTier: FirmTierBenchmark.Tier2MidSizedMultiPartner,
             OverrideActualRevenuePerPartner: null,
             OverrideActualRealizationRate: null,
             OverrideActualDsoDays: null,
@@ -273,7 +273,8 @@ public class NoInventedIdentifiersTests(ApiFactory api) : IClassFixture<ApiFacto
             OverrideActualEbitdaMargin: null));
         benchRes.EnsureSuccessStatusCode();
         var bench = (await benchRes.Content.ReadFromJsonAsync<PracticeBenchmarkDto>())!;
-        Assert.Equal(Math.Round(100_000m / 118_000m * 365m, 1), bench.ActualWipLockupDays);
+        // lock-up = days waiting for payment + days of unbilled work
+        Assert.Equal(telemetry.EstimatedDsoDays + Math.Round(100_000m / 118_000m * 365m, 1), bench.ActualWipLockupDays);
 
         var badValuation = await http.PostAsJsonAsync("/api/practice-health/valuation", new SaveValuationRequest(
             ValuationName: "Negative Revenue Case",
@@ -321,7 +322,7 @@ public class NoInventedIdentifiersTests(ApiFactory api) : IClassFixture<ApiFacto
             SuccessorPartnerId: sharedPartnerId,
             ClientId: client.Id,
             AnnualClientFees: 100_000m,
-            Stage: TransitionStage.Planned,
+            Stage: TransitionStage.Identified,
             Risk: ClientRetentionRisk.Low,
             TargetHandoverDate: today.AddDays(30),
             HandoverNotes: null));
@@ -333,7 +334,7 @@ public class NoInventedIdentifiersTests(ApiFactory api) : IClassFixture<ApiFacto
             SuccessorPartnerId: Guid.NewGuid(),
             ClientId: client.Id,
             AnnualClientFees: 100_000m,
-            Stage: TransitionStage.Planned,
+            Stage: TransitionStage.Identified,
             Risk: ClientRetentionRisk.Low,
             TargetHandoverDate: today.AddDays(30),
             HandoverNotes: null));

@@ -225,6 +225,18 @@ public class NoUnprovenClaimsTests(ApiFactory api) : IClassFixture<ApiFactory>
         }
     }
 
+    [Fact]
+    public async Task A_new_advance_tax_plan_shows_the_interest_due_when_nothing_is_paid()
+    {
+        var http = await NewFirmAsync();
+        var plan = await OkAsync(http.PostAsJsonAsync("/api/advance-tax/plans", new
+        {
+            clientId = await ClientAsync(http), financialYear = "2025-26", assessmentYear = "2026-27", regime = "NewRegime", isPresumptive = false, isSeniorCitizen = false,
+            estimatedGrossIncome = 1500000, estimatedDeductions = 0, estimatedTaxBeforeCredits = 100000, estimatedTdsTcs = 0, otherReliefs = 0,
+        }));
+        Assert.Equal(5050m, plan.GetProperty("totalInterest234c").GetDecimal()); // 450 + 1,350 + 2,250 + 1,000
+    }
+
     // ---- FEMA ----
     [Theory]
     [InlineData("FcGpr", null, HttpStatusCode.BadRequest)]
@@ -237,7 +249,7 @@ public class NoUnprovenClaimsTests(ApiFactory api) : IClassFixture<ApiFactory>
             indianEntityCin = "U74999KL2018PTC123456", indianEntityName = "Bharat", pan = "AAACB1234F", nonResidentPartyName = "Globex", nonResidentCountry = "UAE",
             instrumentType = "EquityShares", numberOfInstruments = 10, faceValuePerInstrument = 10, issueOrTransferPricePerInstrument = 100, fairValuePerInstrument = 0,
             totalConsiderationInr = 1000, totalConsiderationFc = 12, currency = "USD", exchangeRate = 83, valuationMethod = "DCF",
-            valuationReportDate = "2026-04-01", dateOfAllotmentOrTransfer = "2026-05-01", fdiRoute = "Automatic", sectoralCapPct = 100, postAllotmentForeignShareholdingPct = 10,
+            valuationReportDate = "2026-04-01", dateOfAllotmentOrTransfer = "2026-05-01", fdiRoute = "AutomaticRoute", transferMode = "Sale", valuerName = "S. Rao", sectoralCapPct = 100, postAllotmentForeignShareholdingPct = 10,
         }), expected);
         Assert.True(body.Contains("fair value", StringComparison.OrdinalIgnoreCase), body);
     }

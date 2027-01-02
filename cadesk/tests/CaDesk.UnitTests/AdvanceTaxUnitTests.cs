@@ -194,4 +194,17 @@ public class AdvanceTaxUnitTests
             Assert.Equal(0m, inst.ShortfallAmount);
         }
     }
+
+    /// <summary>Rule 119A(b): interest is charged on the tax rounded down to a multiple of Rs 100.</summary>
+    [Fact]
+    public void Interest_is_worked_out_on_tax_rounded_down_to_a_hundred_rupees()
+    {
+        var inst = AdvanceTaxInterestEngine.GenerateInstallmentSchedule(Guid.NewGuid(), "2025-26", 123_456m, false);
+        AdvanceTaxInterestEngine.RecalculateSection234C(inst, 123_456m, false);
+        Assert.Equal([555m, 1_665m, 2_775m, 1_234m], inst.Select(i => i.Interest234c)); // on 18,500, 55,500, 92,500 and 1,23,400
+        Assert.Equal(18_518.40m, inst[0].ShortfallAmount); // the shortfall itself is shown in full
+
+        Assert.Equal(4_936m, AdvanceTaxInterestEngine.CalculateSection234B(123_456m, 0m, new DateOnly(2026, 7, 31), 2026).Interest); // 1,23,400 x 4 months
+        Assert.Equal(1_234m, AdvanceTaxInterestEngine.CalculateSection234A(123_456m, 0m, 0m, new DateOnly(2026, 7, 31), new DateOnly(2026, 8, 20)).Interest);
+    }
 }

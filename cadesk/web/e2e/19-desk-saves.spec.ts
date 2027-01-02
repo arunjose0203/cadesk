@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { addClient, api, openDesk, setFirmPlanViaOps, signUpFirm } from './helpers'
+import { addClient, api, openDesk, PASSWORD, setFirmPlanViaOps, signUpFirm } from './helpers'
 
 /* One real save on each desk whose form sends choices by name. The server used to refuse all of them with
    "The request could not be read". */
@@ -186,8 +186,19 @@ test('CSR: a project saves with its Schedule VII category', async ({ page }) => 
   await saveForm(page, /Add Schedule VII Project/, /Add Project/, '/api/esg-csr/projects')
 })
 
-test('practice health: a valuation, partner, client transition and benchmark save', async ({ page }) => {
-  await start(page, 'practice-health')
+test('practice health: a valuation, partner, client transition and benchmark save', async ({ page, browser }) => {
+  const { firm } = await start(page, 'practice-health')
+  // clients pass from one partner to another, so the firm needs two
+  const roles = await api(page.request, firm, 'GET', '/api/roles') as { id: string; name: string }[]
+  const invite = await api(page.request, firm, 'POST', '/api/invitations', {
+    email: `second-${firm.email}`, roleId: roles.find(r => r.name === 'Partner')!.id,
+  }) as { inviteToken: string }
+  const other = await browser.newContext()
+  const joined = await other.request.post('/api/auth/accept-invite', { data: { token: invite.inviteToken, name: 'Second Partner', password: PASSWORD } })
+  expect(joined.ok(), await joined.text()).toBeTruthy()
+  await other.close()
+  await page.reload()
+  await page.waitForLoadState('networkidle')
   const scenario = page.locator('form').filter({ has: page.getByRole('button', { name: /Save Scenario/ }) })
   await fillRequired(scenario)
   await save(page, '/api/practice-health/valuation', scenario.getByRole('button', { name: /Save Scenario/ }))

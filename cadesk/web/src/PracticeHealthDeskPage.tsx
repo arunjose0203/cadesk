@@ -1484,6 +1484,8 @@ export function PracticeHealthDeskPage() {
                   <input
                     type="number"
                     step="0.01"
+                    min="0.01"
+                    max="100"
                     value={equityForm.equityPercentage}
                     onChange={(e) => setEquityForm({ ...equityForm, equityPercentage: Number(e.target.value) })}
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
@@ -1769,7 +1771,11 @@ export function PracticeHealthDeskPage() {
                   <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>Retiring Partner</label>
                   <select
                     value={transitionForm.retiringPartnerId}
-                    onChange={(e) => setTransitionForm({ ...transitionForm, retiringPartnerId: e.target.value })}
+                    onChange={(e) => setTransitionForm({
+                      ...transitionForm,
+                      retiringPartnerId: e.target.value,
+                      successorPartnerId: transitionForm.successorPartnerId === e.target.value ? '' : transitionForm.successorPartnerId
+                    })}
                     style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}
                     required
                   >
@@ -1788,7 +1794,7 @@ export function PracticeHealthDeskPage() {
                     required
                   >
                     <option value="">-- Select Successor Partner --</option>
-                    {users.map(u => (
+                    {users.filter(u => u.id !== transitionForm.retiringPartnerId).map(u => (
                       <option key={u.id} value={u.id}>{u.name}</option>
                     ))}
                   </select>
