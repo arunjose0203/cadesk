@@ -500,8 +500,8 @@ public static class SecretarialAuditEngine
                 ClauseCode = "FEMA-ECB",
                 SubjectArea = "External Commercial Borrowings (ECB) & Monthly Form ECB-2",
                 StatutoryRequirement = "Compliance with ECB framework parameters and monthly filing of Form ECB-2 return through AD Bank to RBI.",
-                ComplianceStatus = SecretarialAuditConstants.ComplianceNotApplicable,
-                AuditorRemarks = "Company has not availed any ECB during the audit period.",
+                ComplianceStatus = SecretarialAuditConstants.ComplianceNotReviewed,
+                AuditorRemarks = "",
                 DeviationRisk = SecretarialAuditConstants.RiskNone
             },
 

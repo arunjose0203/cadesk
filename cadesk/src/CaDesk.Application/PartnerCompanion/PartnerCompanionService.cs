@@ -17,7 +17,7 @@ public sealed class PartnerCompanionService(
 {
     private DateTime NowUtc => clock.GetUtcNow().UtcDateTime;
 
-    public async Task<PartnerActionCenterResponse> GetActionCenterPulseAsync(Guid partnerUserId, CancellationToken ct = default)
+    public async Task<PartnerActionCenterResponse> GetActionCenterPulseAsync(Guid partnerUserId, PulseAccess access, CancellationToken ct = default)
     {
         var today = DateOnly.FromDateTime(NowUtc);
         int daysSinceMonday = ((int)today.DayOfWeek - (int)DayOfWeek.Monday + 7) % 7;
@@ -65,7 +65,7 @@ public sealed class PartnerCompanionService(
             .Where(ls => ls.FirmId == tenant.FirmId)
             .ToListAsync(ct);
 
-        var pendingAudits = audits.Select(a =>
+        var pendingAudits = audits.Where(_ => access.Audits).Select(a =>
         {
             var schedules = leadSchedules.Where(ls => ls.EngagementId == a.Id).ToList();
             int totalSchedules = schedules.Count;
@@ -93,7 +93,7 @@ public sealed class PartnerCompanionService(
             .ToDictionaryAsync(u => u.Id, u => u.Name, ct);
 
         var pendingTimesheets = timeEntries
-            .Where(t => t.Billable && !t.IsBilled)
+            .Where(t => access.Timesheets && t.Billable && !t.IsBilled)
             .OrderByDescending(t => t.Date)
             .Take(20)
             .Select(t => new PendingTimesheetItemDto(
@@ -114,7 +114,7 @@ public sealed class PartnerCompanionService(
             .Take(15)
             .ToListAsync(ct);
 
-        var pendingInvoices = pendingInvoicesList.Select(i => new PendingInvoiceItemDto(
+        var pendingInvoices = pendingInvoicesList.Where(_ => access.Billing).Select(i => new PendingInvoiceItemDto(
             i.Id,
             i.InvoiceNumber,
             clients.GetValueOrDefault(i.ClientId, "Client"),
@@ -135,7 +135,7 @@ public sealed class PartnerCompanionService(
             .Where(b => b.FirmId == tenant.FirmId)
             .ToDictionaryAsync(b => b.Id, b => b.ClientId, ct);
 
-        var forensicAlerts = forensicAlertsList.Select(f =>
+        var forensicAlerts = forensicAlertsList.Where(_ => access.Bank).Select(f =>
         {
             string cName = "Corporate Client";
             if (bankAccounts.TryGetValue(f.BankAccountId, out var cId) && clients.TryGetValue(cId, out var name))
@@ -190,9 +190,9 @@ public sealed class PartnerCompanionService(
         );
 
         var pulse = new PartnerPulseSummaryDto(
-            TodayCollections: todayCollections,
-            MonthCollections: monthCollections,
-            UnbilledWipAmount: unbilledWip,
+            TodayCollections: access.Billing ? todayCollections : null,
+            MonthCollections: access.Billing ? monthCollections : null,
+            UnbilledWipAmount: access.Billing ? unbilledWip : null,
             BillableHoursThisWeek: weekHours,
             ActiveStaffCount: activeStaff,
             CriticalDeadlinesCount: criticalDeadlinesCount,
@@ -282,7 +282,7 @@ public sealed class PartnerCompanionService(
         if (timeEntryIds == null || timeEntryIds.Count == 0) return 0;
 
         var entries = await db.TimeEntries
-            .Where(t => t.FirmId == tenant.FirmId && timeEntryIds.Contains(t.Id))
+            .Where(t => t.FirmId == tenant.FirmId && timeEntryIds.Contains(t.Id) && !t.IsBilled)
             .ToListAsync(ct);
 
         foreach (var entry in entries)
@@ -301,6 +301,9 @@ public sealed class PartnerCompanionService(
 
         if (invoice is null) return false;
 
+        // approving a paid or cancelled invoice again would show it as unpaid
+        if (invoice.Status != InvoiceStatus.Draft)
+            throw new BusinessRuleException("Only a draft invoice can be approved.");
         invoice.Status = InvoiceStatus.Sent;
         await db.SaveChangesAsync(ct);
         return true;
@@ -313,6 +316,8 @@ public sealed class PartnerCompanionService(
 
         if (anomaly is null) return false;
 
+        if (!ForensicAnomalyStatus.All.Contains(req.Status))
+            throw new RequestValidationException("status", $"'{req.Status}' is not an alert status.");
         anomaly.Status = req.Status;
         if (!string.IsNullOrWhiteSpace(req.AuditorNotes))
         {

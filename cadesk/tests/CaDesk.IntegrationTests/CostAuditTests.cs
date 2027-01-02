@@ -95,9 +95,10 @@ public class CostAuditTests(ApiFactory api) : IClassFixture<ApiFactory>
         Assert.Equal(new DateTime(2024, 5, 20).AddDays(30), engagement.Cra2FilingDueDate);
 
         // 4. Update a CRA-1 Cost Record Head
-        var firstHead = engagement.RecordHeads[0];
+        foreach (var head in engagement.RecordHeads)
+        {
         var updateHeadRes = await httpA.PutAsJsonAsync(
-            $"/api/cost-audit/engagements/{engagement.Id}/heads/{firstHead.Id}",
+            $"/api/cost-audit/engagements/{engagement.Id}/heads/{head.Id}",
             new UpdateRecordHeadRequest(
                 Status: CostAuditConstants.HeadCompliant,
                 RecordMaintenanceSystem: "SAP S/4HANA Material Ledger",
@@ -105,6 +106,7 @@ public class CostAuditTests(ApiFactory api) : IClassFixture<ApiFactory>
                 DeficiencyOrAnomaly: null,
                 CorrectiveActionRequired: null));
         updateHeadRes.EnsureSuccessStatusCode();
+        }
 
         // 5. Add Product Cost Statement (Part B)
         var addProdRes = await httpA.PostAsJsonAsync(

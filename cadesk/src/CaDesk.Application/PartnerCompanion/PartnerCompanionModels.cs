@@ -1,9 +1,9 @@
 namespace CaDesk.Application.PartnerCompanion;
 
 public sealed record PartnerPulseSummaryDto(
-    decimal TodayCollections,
-    decimal MonthCollections,
-    decimal UnbilledWipAmount,
+    decimal? TodayCollections, // null when the reader may not see billing
+    decimal? MonthCollections,
+    decimal? UnbilledWipAmount,
     decimal BillableHoursThisWeek,
     int ActiveStaffCount,
     int CriticalDeadlinesCount,
@@ -76,6 +76,9 @@ public sealed record PartnerMobileSecurityDto(
     bool BiometricEnabled,
     int AutoLockMinutes
 );
+
+/// <summary>What the person opening the partner desk may see. The same permissions as the full screens.</summary>
+public sealed record PulseAccess(bool Billing, bool Timesheets, bool Audits, bool Bank);
 
 public sealed record PartnerActionCenterResponse(
     PartnerPulseSummaryDto Pulse,

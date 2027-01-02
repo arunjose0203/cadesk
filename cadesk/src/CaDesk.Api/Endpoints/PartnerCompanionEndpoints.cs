@@ -16,7 +16,11 @@ public static class PartnerCompanionEndpoints
         g.MapGet("/pulse", async (ClaimsPrincipal user, PartnerCompanionService svc, CancellationToken ct) =>
         {
             var userId = GetUserId(user);
-            var result = await svc.GetActionCenterPulseAsync(userId, ct);
+            var result = await svc.GetActionCenterPulseAsync(userId, new PulseAccess(
+                Billing: user.HasClaim(AppClaims.Permission, Perms.BillingRead),
+                Timesheets: user.HasClaim(AppClaims.Permission, Perms.TimesheetsManage),
+                Audits: user.HasClaim(AppClaims.Permission, Perms.AuditRead),
+                Bank: user.HasClaim(AppClaims.Permission, Perms.BankRead)), ct);
             return Results.Ok(result);
         }).RequireAuthorization(Policies.FirmMember);
 
@@ -45,7 +49,7 @@ public static class PartnerCompanionEndpoints
             var userId = GetUserId(user);
             int count = await svc.QuickApproveTimesheetsAsync(req.TimeEntryIds, userId, ct);
             return Results.Ok(new { success = true, approvedCount = count });
-        }).RequireAuthorization(Policies.FirmMember);
+        }).RequirePermission(Perms.TimesheetsManage);
 
         // Quick Approve Draft Invoice
         g.MapPost("/invoice/{id:guid}/quick-approve", async (Guid id, ClaimsPrincipal user, PartnerCompanionService svc, CancellationToken ct) =>
@@ -53,7 +57,7 @@ public static class PartnerCompanionEndpoints
             var userId = GetUserId(user);
             var success = await svc.QuickApproveInvoiceAsync(id, userId, ct);
             return success ? Results.Ok(new { success = true, message = "Invoice approved and marked as Sent." }) : Results.NotFound();
-        }).RequireAuthorization(Policies.FirmMember);
+        }).RequirePermission(Perms.BillingManage);
 
         // Quick Triage Bank Forensic Alert
         g.MapPost("/forensic-alert/{id:guid}/triage", async (Guid id, [FromBody] TriageForensicAlertRequest req, ClaimsPrincipal user, PartnerCompanionService svc, CancellationToken ct) =>
@@ -61,7 +65,7 @@ public static class PartnerCompanionEndpoints
             var userId = GetUserId(user);
             var success = await svc.TriageForensicAlertAsync(id, req, userId, ct);
             return success ? Results.Ok(new { success = true, message = "Forensic alert triage status updated." }) : Results.NotFound();
-        }).RequireAuthorization(Policies.FirmMember);
+        }).RequirePermission(Perms.BankReconcile);
 
         // Setup Quick PIN
         g.MapPost("/quick-pin/setup", async ([FromBody] SetupQuickPinRequest req, ClaimsPrincipal user, PartnerCompanionService svc, CancellationToken ct) =>

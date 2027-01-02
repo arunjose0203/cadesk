@@ -239,6 +239,6 @@ public class NoUnprovenClaimsTests(ApiFactory api) : IClassFixture<ApiFactory>
             totalConsiderationInr = 1000, totalConsiderationFc = 12, currency = "USD", exchangeRate = 83, valuationMethod = "DCF",
             valuationReportDate = "2026-04-01", dateOfAllotmentOrTransfer = "2026-05-01", fdiRoute = "Automatic", sectoralCapPct = 100, postAllotmentForeignShareholdingPct = 10,
         }), expected);
-        Assert.Contains("fair value", body, StringComparison.OrdinalIgnoreCase);
+        Assert.True(body.Contains("fair value", StringComparison.OrdinalIgnoreCase), body);
     }
 }

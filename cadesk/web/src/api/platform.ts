@@ -497,9 +497,10 @@ export const securityComplianceApi = {
 
 // Sprint 53: Partner Mobile Companion Desk & PWA
 export type PartnerPulseSummary = {
-  todayCollections: number
-  monthCollections: number
-  unbilledWipAmount: number
+  /** null when this user may not see billing */
+  todayCollections: number | null
+  monthCollections: number | null
+  unbilledWipAmount: number | null
   billableHoursThisWeek: number
   activeStaffCount: number
   criticalDeadlinesCount: number

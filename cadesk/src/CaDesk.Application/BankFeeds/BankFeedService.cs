@@ -463,6 +463,8 @@ public class BankFeedService : IBankFeedService
             .FirstOrDefaultAsync(a => a.Id == anomalyId, ct)
             ?? throw new KeyNotFoundException($"Forensic anomaly {anomalyId} not found.");
 
+        if (!ForensicAnomalyStatus.All.Contains(req.Status))
+            throw new RequestValidationException("status", $"'{req.Status}' is not an alert status.");
         anomaly.Status = req.Status;
         if (!string.IsNullOrWhiteSpace(req.AuditorNotes))
             anomaly.AuditorNotes = req.AuditorNotes;

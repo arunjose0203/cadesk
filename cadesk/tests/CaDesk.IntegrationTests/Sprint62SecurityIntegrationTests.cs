@@ -1,8 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using CaDesk.Api.Auth;
+using CaDesk.Application.Aqmm;
 using CaDesk.Application.PartnerCompanion;
 using CaDesk.Domain.Features;
+using CaDesk.Domain.Users;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -143,5 +145,31 @@ public class Sprint62SecurityIntegrationTests(ApiFactory api) : IClassFixture<Ap
                 res.StatusCode == HttpStatusCode.NotFound || res.StatusCode == HttpStatusCode.Forbidden,
                 $"Expected 403/404 for '{method} {url}', but got {res.StatusCode}");
         }
+    }
+
+    [Fact]
+    public async Task Aqmm_Endpoints_Enforce_ReadAndManagePermissions()
+    {
+        var staffToken = api.Services.GetRequiredService<TokenIssuer>()
+            .Issue(Guid.NewGuid(), api.FirmA.FirmId, ["Staff"], [Perms.ClientsRead, Perms.AuditRead]);
+        var staff = api.WithToken(staffToken);
+
+        foreach (var readUrl in new[] { "/api/aqmm/current", "/api/aqmm/questions", "/api/aqmm/gap-analysis", "/api/aqmm/dossier" })
+        {
+            var res = await staff.GetAsync(readUrl);
+            Assert.Equal(HttpStatusCode.Forbidden, res.StatusCode);
+        }
+
+        var managerToken = api.Services.GetRequiredService<TokenIssuer>()
+            .Issue(Guid.NewGuid(), api.FirmA.FirmId, ["Manager"], [Perms.AqmmRead]);
+        var manager = api.WithToken(managerToken);
+
+        Assert.Equal(HttpStatusCode.OK, (await manager.GetAsync("/api/aqmm/current")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await manager.PostAsJsonAsync("/api/aqmm/responses", new UpdateAqmmResponseRequest("1.1.1", 0, "Test", "Ref"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await manager.PostAsync("/api/aqmm/auto-score", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await manager.PostAsJsonAsync("/api/aqmm/certify", new CertifyAqmmAssessmentRequest("Partner", "123456", "000001W", "26123456AAAA123456"))).StatusCode);
     }
 }

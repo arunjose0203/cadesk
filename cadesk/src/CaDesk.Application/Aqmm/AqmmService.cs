@@ -27,7 +27,7 @@ public class AqmmService(IAppDbContext db, ITenantContext tenant)
     {
         var resolvedFy = ResolveFinancialYear(financialYear);
         var assessment = await db.AqmmAssessments
-            .FirstOrDefaultAsync(a => a.FinancialYear == resolvedFy, ct);
+            .FirstOrDefaultAsync(a => a.FirmId == tenant.FirmId && a.FinancialYear == resolvedFy, ct);
 
         if (assessment == null)
         {
@@ -74,7 +74,7 @@ public class AqmmService(IAppDbContext db, ITenantContext tenant)
         var assessment = await GetOrCreateAssessmentEntityAsync(resolvedFy, ct);
         var responses = await db.AqmmResponses
             .AsNoTracking()
-            .Where(r => r.AssessmentId == assessment.Id)
+            .Where(r => r.FirmId == tenant.FirmId && r.AssessmentId == assessment.Id)
             .ToDictionaryAsync(r => r.QuestionCode, ct);
 
         var list = new List<AqmmQuestionResponseDto>();
@@ -111,7 +111,7 @@ public class AqmmService(IAppDbContext db, ITenantContext tenant)
             throw new RequestValidationException("awardedPoints", $"Awarded points for {qDef.Code} must be between 0 and {qDef.MaxPoints}.");
 
         var response = await db.AqmmResponses
-            .FirstOrDefaultAsync(r => r.AssessmentId == assessment.Id && r.QuestionCode == req.QuestionCode, ct);
+            .FirstOrDefaultAsync(r => r.FirmId == tenant.FirmId && r.AssessmentId == assessment.Id && r.QuestionCode == req.QuestionCode, ct);
 
         if (response == null)
         {
@@ -151,7 +151,7 @@ public class AqmmService(IAppDbContext db, ITenantContext tenant)
         var assessment = await GetOrCreateAssessmentEntityAsync(resolvedFy, ct);
         var responses = await db.AqmmResponses
             .AsNoTracking()
-            .Where(r => r.AssessmentId == assessment.Id)
+            .Where(r => r.FirmId == tenant.FirmId && r.AssessmentId == assessment.Id)
             .ToDictionaryAsync(r => r.QuestionCode, ct);
 
         if (assessment.Status == AqmmAssessmentStatus.Certified)
@@ -187,7 +187,7 @@ public class AqmmService(IAppDbContext db, ITenantContext tenant)
         var assessment = await GetOrCreateAssessmentEntityAsync(resolvedFy, ct);
         var responses = await db.AqmmResponses
             .AsNoTracking()
-            .Where(r => r.AssessmentId == assessment.Id)
+            .Where(r => r.FirmId == tenant.FirmId && r.AssessmentId == assessment.Id)
             .ToDictionaryAsync(r => r.QuestionCode, ct);
 
         var (l2Gap, l3Gap) = AqmmEngine.CalculateGaps(assessment.TotalScore);
@@ -382,11 +382,13 @@ public class AqmmService(IAppDbContext db, ITenantContext tenant)
 
     private async Task<AqmmAssessment> GetOrCreateAssessmentEntityAsync(string financialYear, CancellationToken ct)
     {
-        var assessment = await db.AqmmAssessments.FirstOrDefaultAsync(a => a.FinancialYear == financialYear, ct);
+        var assessment = await db.AqmmAssessments
+            .FirstOrDefaultAsync(a => a.FirmId == tenant.FirmId && a.FinancialYear == financialYear, ct);
         if (assessment == null)
         {
             await GetOrCreateAssessmentAsync(financialYear, ct);
-            assessment = await db.AqmmAssessments.FirstAsync(a => a.FinancialYear == financialYear, ct);
+            assessment = await db.AqmmAssessments
+                .FirstAsync(a => a.FirmId == tenant.FirmId && a.FinancialYear == financialYear, ct);
         }
         return assessment;
     }
@@ -394,7 +396,7 @@ public class AqmmService(IAppDbContext db, ITenantContext tenant)
     private async Task RecalculateAssessmentTotalsAsync(AqmmAssessment assessment, CancellationToken ct)
     {
         var responses = await db.AqmmResponses
-            .Where(r => r.AssessmentId == assessment.Id)
+            .Where(r => r.FirmId == tenant.FirmId && r.AssessmentId == assessment.Id)
             .ToListAsync(ct);
 
         var secA = responses.Where(r => r.Section == AqmmSection.PracticeManagement).Sum(r => r.AwardedPoints);
@@ -415,7 +417,8 @@ public class AqmmService(IAppDbContext db, ITenantContext tenant)
     {
         var (l2Gap, l3Gap) = AqmmEngine.CalculateGaps(assessment.TotalScore);
         var responses = await db.AqmmResponses
-            .Where(r => r.AssessmentId == assessment.Id)
+            .AsNoTracking()
+            .Where(r => r.FirmId == tenant.FirmId && r.AssessmentId == assessment.Id)
             .ToListAsync(ct);
 
         var totalQuestions = AqmmEngine.StandardQuestions.Count;

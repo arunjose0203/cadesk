@@ -77,11 +77,8 @@ public class SecretarialAuditTests(ApiFactory api) : IClassFixture<ApiFactory>
         Assert.NotEmpty(checklist);
 
         // 4. Batch Update Checklist Item
-        var firstItem = checklist[0];
-        var batchReq = new BatchUpdateChecklistRequest(new List<BatchChecklistUpdateItem>
-        {
-            new(firstItem.Id, "Complied", "Verified with ROC records and board registers.", false, "None")
-        });
+        var batchReq = new BatchUpdateChecklistRequest(checklist.Select(item =>
+            new BatchChecklistUpdateItem(item.Id, "Complied", "Verified with ROC records and board registers.", false, "None")).ToList());
         var batchRes = await httpA.PostAsJsonAsync($"/api/secretarial-audit/engagements/{eng.Id}/checklist/batch", batchReq);
         batchRes.EnsureSuccessStatusCode();
 

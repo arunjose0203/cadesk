@@ -4,10 +4,12 @@ using System.Text.Json;
 using CaDesk.Application.AntiProfiteering;
 using CaDesk.Application.Aqmm;
 using CaDesk.Application.Audit;
+using CaDesk.Application.Billing;
 using CaDesk.Application.Clients;
 using CaDesk.Application.PracticeHealth;
 using CaDesk.Application.TaxNotices;
 using CaDesk.Domain.Audit;
+using CaDesk.Domain.Billing;
 using CaDesk.Domain.Features;
 using CaDesk.Domain.PracticeHealth;
 using CaDesk.Domain.TaxNotices;
@@ -202,5 +204,139 @@ public class NoInventedIdentifiersTests(ApiFactory api) : IClassFixture<ApiFacto
         var approved = (await approvedRes.Content.ReadFromJsonAsync<TaxDefenseDraftDto>())!;
         Assert.Equal("Test Partner", approved.ApprovedByName);
         Assert.NotEqual("Managing Partner", approved.ApprovedByName);
+    }
+
+    [Fact]
+    public async Task Aqmm_validates_fy_format_and_awarded_points_bounds()
+    {
+        var http = await FirmAsync("Valid AQMM Bounds");
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await http.GetAsync("/api/aqmm/current?fy=not-an-fy")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await http.GetAsync("/api/aqmm/current?fy=2026-28")).StatusCode);
+
+        var questions = await http.GetFromJsonAsync<List<AqmmQuestionResponseDto>>("/api/aqmm/questions");
+        Assert.NotNull(questions);
+        Assert.NotEmpty(questions);
+        var first = questions[0];
+
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await http.PostAsJsonAsync("/api/aqmm/responses",
+                new UpdateAqmmResponseRequest(first.QuestionCode, -1, null, null))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await http.PostAsJsonAsync("/api/aqmm/responses",
+                new UpdateAqmmResponseRequest(first.QuestionCode, first.MaxPoints + 1, null, null))).StatusCode);
+    }
+
+    [Fact]
+    public async Task PracticeHealth_telemetry_and_benchmark_use_real_sent_invoices_unbilled_wip_and_reject_invalid_inputs()
+    {
+        var http = await FirmAsync("Real Health WIP Co");
+        (await http.PostAsJsonAsync($"/api/features/{FeatureKeys.PracticeHealth}", new { enabled = true })).EnsureSuccessStatusCode();
+        var client = await ClientAsync(http, "Malabar Spices Pvt Ltd");
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(5.5));
+        var invRes = await http.PostAsJsonAsync("/api/invoices", new CreateInvoiceRequest(
+            ClientId: client.Id,
+            IssueDate: today,
+            DueDate: today.AddDays(30),
+            Currency: "INR",
+            Notes: null,
+            Terms: null,
+            Items: [new InvoiceItemInput("Statutory Audit Fee", "998221", 1m, 100_000m, 18m)]));
+        invRes.EnsureSuccessStatusCode();
+        var invoice = (await invRes.Content.ReadFromJsonAsync<InvoiceDto>())!;
+
+        (await http.PutAsJsonAsync($"/api/invoices/{invoice.Id}/status",
+            new InvoiceStatusUpdateRequest(InvoiceStatus.Sent))).EnsureSuccessStatusCode();
+
+        (await http.PostAsJsonAsync("/api/timesheets", new CreateTimeEntryRequest(
+            ClientId: client.Id,
+            TaskId: null,
+            Date: today,
+            Hours: 40m,
+            HourlyRate: 2_500m,
+            Description: "Unbilled statutory audit fieldwork",
+            Billable: true))).EnsureSuccessStatusCode();
+
+        var telemetry = (await http.GetFromJsonAsync<FirmTelemetryDto>("/api/practice-health/telemetry"))!;
+        Assert.Equal(118_000m, telemetry.AnnualGrossBillings);
+        Assert.Equal(118_000m, telemetry.TotalOutstandingReceivables);
+        Assert.True(telemetry.EstimatedDsoDays > 0m);
+
+        var benchRes = await http.PostAsJsonAsync("/api/practice-health/benchmarks/generate", new GenerateBenchmarkRequest(
+            BenchmarkYear: today.Year,
+            FirmTier: FirmTierBenchmark.MidSizeFirm,
+            OverrideActualRevenuePerPartner: null,
+            OverrideActualRealizationRate: null,
+            OverrideActualDsoDays: null,
+            OverrideActualStaffLeverage: null,
+            OverrideActualEbitdaMargin: null));
+        benchRes.EnsureSuccessStatusCode();
+        var bench = (await benchRes.Content.ReadFromJsonAsync<PracticeBenchmarkDto>())!;
+        Assert.Equal(Math.Round(100_000m / 118_000m * 365m, 1), bench.ActualWipLockupDays);
+
+        var badValuation = await http.PostAsJsonAsync("/api/practice-health/valuation", new SaveValuationRequest(
+            ValuationName: "Negative Revenue Case",
+            ValuationDate: today,
+            Method: ValuationMethod.BlendedWeight,
+            AnnualGrossRevenue: -100m,
+            RecurringComplianceRevenue: 0m,
+            AdvisoryAndOneOffRevenue: 0m,
+            Ebitda: 0m,
+            PartnerNormalizedCompensation: 0m,
+            NetWorkingCapital: 0m,
+            NetTangibleAssets: 0m,
+            ProjectedRevenueGrowthRate: 0.10m,
+            DiscountRateWacc: 0.14m,
+            TerminalGrowthRate: 0.05m,
+            ForecastYears: 5,
+            RevenueMultipleBase: 1.5m,
+            EbitdaMultipleBase: 5.0m,
+            AuditFranchiseStickinessPremiumPct: 0m,
+            PartnerConcentrationDiscountPct: 0m,
+            RecurringRevenuePremiumPct: 0m,
+            Notes: null));
+        Assert.Equal(HttpStatusCode.BadRequest, badValuation.StatusCode);
+
+        var missingPartnerRes = await http.PostAsJsonAsync("/api/practice-health/partners", new SavePartnerEquityRequest(
+            Id: null,
+            UserId: Guid.NewGuid(),
+            PartnerName: "Missing Partner",
+            PartnerEmail: "missing@example.com",
+            PartnerMembershipNo: "123456",
+            EquityPercentage: 50m,
+            CapitalAccountBalance: 100_000m,
+            JoiningDate: today.AddYears(-3),
+            TargetRetirementDate: null,
+            VestingStatus: PartnerVestingStatus.FullyVested,
+            VestedPercentage: 100m,
+            AnnualDrawShare: 50_000m,
+            Role: PartnerTransitionRole.ManagingPartner));
+        Assert.Equal(HttpStatusCode.NotFound, missingPartnerRes.StatusCode);
+
+        var sharedPartnerId = Guid.NewGuid();
+        var selfTransitionRes = await http.PostAsJsonAsync("/api/practice-health/transitions", new SaveClientTransitionRequest(
+            Id: null,
+            RetiringPartnerId: sharedPartnerId,
+            SuccessorPartnerId: sharedPartnerId,
+            ClientId: client.Id,
+            AnnualClientFees: 100_000m,
+            Stage: TransitionStage.Planned,
+            Risk: ClientRetentionRisk.Low,
+            TargetHandoverDate: today.AddDays(30),
+            HandoverNotes: null));
+        Assert.Equal(HttpStatusCode.BadRequest, selfTransitionRes.StatusCode);
+
+        var missingTransitionUserRes = await http.PostAsJsonAsync("/api/practice-health/transitions", new SaveClientTransitionRequest(
+            Id: null,
+            RetiringPartnerId: Guid.NewGuid(),
+            SuccessorPartnerId: Guid.NewGuid(),
+            ClientId: client.Id,
+            AnnualClientFees: 100_000m,
+            Stage: TransitionStage.Planned,
+            Risk: ClientRetentionRisk.Low,
+            TargetHandoverDate: today.AddDays(30),
+            HandoverNotes: null));
+        Assert.Equal(HttpStatusCode.NotFound, missingTransitionUserRes.StatusCode);
     }
 }

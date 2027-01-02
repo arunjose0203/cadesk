@@ -292,9 +292,9 @@ public class PracticeHealthService : IPracticeHealthService
             throw new RequestValidationException("vestedPercentage", "Vested percentage must be between 0% and 100%.");
         if (req.CapitalAccountBalance < 0m || req.AnnualDrawShare < 0m)
             throw new RequestValidationException("capitalAccountBalance", "Capital account and annual draw cannot be negative.");
-        if (req.UserId.HasValue && req.UserId.Value != Guid.Empty)
+        if (req.UserId != Guid.Empty)
         {
-            var userExists = await _db.Users.AsNoTracking().AnyAsync(u => u.FirmId == _tenant.FirmId && u.Id == req.UserId.Value, ct);
+            var userExists = await _db.Users.AsNoTracking().AnyAsync(u => u.FirmId == _tenant.FirmId && u.Id == req.UserId, ct);
             if (!userExists) throw new KeyNotFoundException("Selected user was not found in this firm.");
         }
 

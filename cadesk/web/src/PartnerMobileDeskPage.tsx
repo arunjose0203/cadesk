@@ -14,6 +14,8 @@ type BeforeInstallPromptEvent = Event & {
 
 type TabKey = 'pulse' | 'audits' | 'timesheets' | 'invoices' | 'forensics' | 'deadlines'
 
+const rupees = (n: number | null) => (n === null ? '–' : `₹${n.toLocaleString('en-IN')}`)
+
 export default function PartnerMobileDeskPage({ isFeatureEnabled }: { isFeatureEnabled?: (key: string) => boolean } = {}) {
   const connectedBankingEnabled = isFeatureEnabled?.('connected-banking') ?? false
   const [data, setData] = useState<PartnerActionCenterData | null>(null)
@@ -751,10 +753,10 @@ export default function PartnerMobileDeskPage({ isFeatureEnabled }: { isFeatureE
                 Today's Collections
               </div>
               <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#10b981', marginTop: '0.25rem' }}>
-                ₹{data.pulse.todayCollections.toLocaleString('en-IN')}
+                {rupees(data.pulse.todayCollections)}
               </div>
               <div style={{ color: 'var(--muted)', fontSize: '0.75rem', marginTop: '0.25rem' }}>
-                Month: ₹{data.pulse.monthCollections.toLocaleString('en-IN')}
+                Month: {rupees(data.pulse.monthCollections)}
               </div>
             </div>
 
@@ -768,7 +770,7 @@ export default function PartnerMobileDeskPage({ isFeatureEnabled }: { isFeatureE
                 Unbilled WIP Balance
               </div>
               <div style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--accent)', marginTop: '0.25rem' }}>
-                ₹{data.pulse.unbilledWipAmount.toLocaleString('en-IN')}
+                {rupees(data.pulse.unbilledWipAmount)}
               </div>
               <div style={{ color: 'var(--muted)', fontSize: '0.75rem', marginTop: '0.25rem' }}>
                 {data.pulse.billableHoursThisWeek} billable hrs this week
